@@ -1,15 +1,46 @@
-import { readFileSync } from 'node:fs';
+import { configFile, readConfig } from '../src/config.mjs';
+import { initProject } from '../src/init.mjs';
+import { version } from '../src/owned-parts.mjs';
+import { updateProject } from '../src/update.mjs';
+import { UserError } from '../src/user-error.mjs';
 
-const manifest = JSON.parse(readFileSync(new URL('../extension.json', import.meta.url), 'utf8'));
+function showState(project) {
+  console.log(`aif-workflow ${version}`);
+  const found = readConfig(project);
+  console.log(found ? `${configFile} is correct.` : 'The project is not set up. Run "ai-factory flow init".');
+}
+
+// Shows an error that the user can correct without a stack trace.
+function action(run) {
+  return async options => {
+    try {
+      await run(process.cwd(), options);
+    } catch (error) {
+      if (!(error instanceof UserError)) throw error;
+      console.error(`\n${error.message}`);
+      process.exitCode = 1;
+    }
+  };
+}
 
 // ai-factory calls this function with its own command line program.
 export function register(program) {
-  program
+  const flow = program
     .command('flow')
     .description('Set up and manage the aif-workflow extension')
     .allowExcessArguments(false)
-    .action(() => {
-      console.log(`${manifest.name} ${manifest.version}`);
-      console.log('This version has no flow subcommands.');
-    });
+    .action(action(showState));
+  flow
+    .command('init')
+    .description('Select what the project uses, and write the settings')
+    .option('--defaults', 'Ask nothing, and keep each file that you changed')
+    .allowExcessArguments(false)
+    .action(action(initProject));
+  flow
+    .command('update')
+    .description('Install the newest version of the extension, and update its files in the project')
+    .option('--defaults', 'Ask nothing, and keep each file that you changed')
+    .option('--no-download', 'Use the installed version of the extension')
+    .allowExcessArguments(false)
+    .action(action(updateProject));
 }

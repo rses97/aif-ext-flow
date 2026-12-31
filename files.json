@@ -1,0 +1,21 @@
+[
+  "commands/flow.mjs",
+  "extension.json",
+  "skills/aif-flow/SKILL.md",
+  "src/ai-factory.mjs",
+  "src/block.mjs",
+  "src/changes.mjs",
+  "src/checks.mjs",
+  "src/config.mjs",
+  "src/init.mjs",
+  "src/owned-parts.mjs",
+  "src/project-facts.mjs",
+  "src/schema.mjs",
+  "src/terminal.mjs",
+  "src/update.mjs",
+  "src/user-error.mjs",
+  "src/wizard.mjs",
+  "templates/agents-block.md",
+  "templates/ai-factory/skill-context/global-skill-context.md",
+  "third-party/yaml.mjs"
+]

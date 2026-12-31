@@ -25,7 +25,12 @@ ai-factory extension add https://github.com/rses97/aif-workflow.git
 ai-factory flow
 ```
 
-The last command shows the installed version. To install a branch or a tag, add `#<name>` to the address.
+The last command shows the installed version. To install a branch or a tag, add `#<name>` to the address. Later updates
+use the same branch or tag.
+
+Without the variable `GITHUB_TOKEN`, an install and an update show the warning "Failed to fetch extension manifest via
+GitHub API" with status 404. The API does not show a private repository without a token. ai-factory then clones the
+repository with the credentials of Git, and the command continues.
 
 Commit `.ai-factory.json`, `.ai-factory/extensions/` and the skill folders of your agents. Thus other developers and
 CI do not need access to this repository.
@@ -42,8 +47,6 @@ ai-factory extension update aif-workflow
 - ai-factory installs the new files only when the version in `extension.json` is higher. To install the same version
   again, add `--force`.
 - An update replaces the files of the extension, but it keeps a file that the new version does not have.
-- Without the variable `GITHUB_TOKEN`, ai-factory shows a warning, because it cannot read a private repository through
-  the GitHub API. Then it clones the repository, and the update continues.
 
 ## Remove
 

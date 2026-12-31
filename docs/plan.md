@@ -13,14 +13,14 @@ Status: draft for review, 2026-12-31. The decisions and their reasons are in [de
 
 Goal: an empty extension that installs and updates in every test project.
 
-- [ ] 1.1 Create the private repository, `README.md`, `.gitignore` and the folder layout.
-- [ ] 1.2 Add `extension.json` with the command `flow` and an empty skill `aif-flow`.
-- [ ] 1.3 Add four test projects: TypeScript, Python, empty, and a monorepo with frontend and backend.
-- [ ] 1.4 Add an install test: init, add the extension, update it, remove it.
-- [ ] 1.5 Add a test that fails when the core contains a name of a framework, language, tracker or company. The git
+- [x] 1.1 Create the private repository, `README.md`, `.gitignore` and the folder layout.
+- [x] 1.2 Add `extension.json` with the command `flow` and an empty skill `aif-flow`.
+- [x] 1.3 Add four test projects: TypeScript, Python, empty, and a monorepo with frontend and backend.
+- [x] 1.4 Add an install test: init, add the extension, update it, remove it.
+- [x] 1.5 Add a test that fails when the core contains a name of a framework, language, tracker or company. The git
   tools and the examples in the documentation are exceptions.
-- [ ] 1.6 Run the prototype checks again with ai-factory 2.25.0 and fix the version.
-- [ ] 1.7 Add CI for the tests.
+- [x] 1.6 Run the prototype checks again with ai-factory 2.25.0 and fix the version.
+- [x] 1.7 Add CI for the tests.
 
 Done when: the install test passes in the four projects, and an install from the private repository works.
 

@@ -1,6 +1,6 @@
 # Design
 
-Status: draft for review, 2026-12-31. No code exists yet. The work order is in [plan.md](plan.md).
+Status: draft for review, 2026-12-31. Phase 1 of the plan is complete. The work order is in [plan.md](plan.md).
 
 ## 1. Purpose
 
@@ -231,12 +231,23 @@ hooks and subagents are not guaranteed. `CLAUDE.md` contains `@AGENTS.md`. No mo
 
 ## 14. Verified by prototype
 
-ai-factory 2.24.0, temporary projects, 2026-12-31:
+ai-factory 2.25.0, temporary projects, 2026-12-31. `package.json` fixes this version. The tests repeat the checks with
+the mark (T).
 
-- an extension installs a skill, an injection, an MCP server and an interactive command, and its update works;
-- `ai-factory` clones a private GitHub repository with the git credentials of the user;
-- the git packages work in a Go project without a root `package.json`, with a Python version file, and with a tag
+- (T) An extension installs a skill, an injection, an MCP server and a command, and its update works. A command can ask
+  questions in a terminal.
+- `ai-factory` clones a private GitHub repository with the git credentials of the user. Without `GITHUB_TOKEN` it shows
+  a warning about the GitHub API, and then it continues.
+- The git packages work in a Go project without a root `package.json`, with a Python version file, and with a tag
   after a squash merge. `Changelog: skip` needs a JavaScript configuration file.
+
+These limits have an effect on later phases:
+
+- (T) An update keeps a file that the new version does not have. Thus `flow update` must delete it.
+- An install copies the full repository, with `docs/`, `tests/` and `.github/`, into the project of the user.
+- ai-factory changes `/aif-flow` to `$aif-flow` in the skill for Codex.
+- release-it 21.3.0 needs Node 22.22.2 or later in version 22, 24.15.0 or later in version 24, or version 26. The
+  extension itself needs only Node 22.
 
 ## 15. Not in version 1
 

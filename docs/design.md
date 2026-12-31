@@ -1,0 +1,254 @@
+# Design
+
+Status: draft for review, 2026-12-31. No code exists yet. The work order is in [plan.md](plan.md).
+
+## 1. Purpose
+
+`aif-workflow` is one workflow for AI agents: request → plan → code → check → review → commit → release.
+It does not depend on a language, a framework or a product. A project adds its own skills, rules and MCP
+servers.
+
+It is a private extension of the official [ai-factory](https://github.com/lee-to/ai-factory). It is not a
+fork. The `a3ui` repository was only a source of ideas and has no link to this project.
+
+**Core test.** A rule or a feature enters the core only when it is equally useful for a web app, a backend, a
+mobile app and infrastructure code. All other content belongs to the project.
+
+## 2. Parts
+
+| Part | Owner | On update |
+| --- | --- | --- |
+| Upstream skills `aif-*` | ai-factory | replaced by `ai-factory update` |
+| Skill `aif-flow`, scripts, templates | this extension | replaced |
+| `skill-context/global-skill-context.md`, `build-skill-context.md` | this extension | replaced, after a diff |
+| Marked block in `AGENTS.md` | this extension | only the block is replaced |
+| `flow.yaml`, `rules/`, `areas/`, `skill-context/<skill>/` | the project | never changed |
+
+- A file of the project is stronger than a file of the extension. Upstream already reads the layers in this
+  order: skill, then build, then global.
+- `aif-review` does not read the build layer, so the extension adds a pointer with an upstream injection.
+- If a user changed a file that the extension owns, the update shows the difference and asks.
+- The extension lives in `.ai-factory/extensions/aif-workflow/` and is committed. Thus other developers and CI
+  do not need access to the private repository.
+
+## 3. Setup wizard
+
+`ai-factory flow init` asks what to install. The quick path shows all defaults on one screen. The detailed path
+asks one item at a time. `--defaults` asks nothing, for CI.
+
+Each item says what it is, which files and packages it adds, their size, and what occurs without it. The wizard
+shows all changes before it writes, and it does not overwrite an existing file without a question. The answers
+go to `flow.yaml`, so other developers are not asked again. A second run changes single items.
+
+| Item | Options, the default first |
+| --- | --- |
+| Agents | Claude Code · opencode · Codex · Cursor (more than one is possible) |
+| Skills | minimum for the flow · all · own list |
+| Git flow | `staged` · `simple` · own |
+| Branch names | Conventional Branch · own pattern |
+| Git tools | packages · built-in script · own commands · none |
+| Host for merge requests | from the `origin` address: GitHub · GitLab · none |
+| Checks | found commands · own · none yet |
+| Areas | none · list of folders |
+| MCP | none · `docs` · `browser` · `browser-diagnostics` · own |
+| Plans in git | no · yes |
+| Limits for `auto` | 3 fix rounds, no budget · own |
+| Push and draft merge request | not permitted · permitted |
+
+Automatic search finds commands only in `package.json` and `composer.json`. For other projects the user types
+them, or the agent proposes them in the first `/aif-flow` run.
+
+## 4. Configuration
+
+`.ai-factory/flow.yaml` is separate from the upstream `config.yaml`. This is the planned shape:
+
+```yaml
+git:
+  flow: staged # staged | simple | own
+  branches: { production: master, integration: release, qa: staging }
+  ticket_case: lower # lower | keep
+  tools: packages # packages | builtin | own | none
+  host: github # github | gitlab | none
+  push: false
+  draft_request: false
+plans:
+  tracked: false
+checks:
+  - { name: test, run: 'make test', proves: behaviour }
+  - { name: lint, run: 'make lint', proves: style }
+areas:
+  frontend:
+    paths: ['apps/web/**']
+    skills: []
+    checks: []
+finish: []
+auto:
+  fix_rounds: 3
+  budget: null
+```
+
+`auto: off` forbids the autonomous mode in the project.
+
+`finish` is a list of the project's own steps after the review and before the commit. A step is an instruction
+for the agent, or a command. If a command fails, there is no commit.
+
+## 5. The flow
+
+There is one entry, `/aif-flow`. The upstream skills also work alone.
+
+| Command | Result |
+| --- | --- |
+| `/aif-flow <request>` | normal mode, with questions |
+| `/aif-flow auto <request>` | the whole task without questions |
+| `/aif-flow epic <request>`, `single <request>` | the user decides the size |
+| `/aif-flow next`, `auto next` | continue, or take the next feature |
+| `/aif-flow release`, `hotfix` | release steps, only for a person |
+
+**Size.** An epic is necessary when there are two or more results that can be checked and merged alone. A bug or
+a small task always has one plan and one branch. In normal mode the agent proposes and the user confirms. If a
+small task grows during the work, the agent stops and proposes an epic. A plan that is too large is also such a
+signal.
+
+**Epic rules.**
+
+- Compare the sources (specification, API guide, prototype) and ask about contradictions before the plan.
+- Cut vertical slices, not layers. A slice leaves the product in a working state.
+- Plan each feature in its own run. Plan a dependent feature only after the previous one is merged.
+- Before a feature starts, make sure that its plan still agrees with the merged code.
+
+**One writer.** One agent writes code, one feature at a time. Each plan task ends with a commit. Thus, when a
+usage limit stops the run, at most one task is not complete.
+
+**Review.** The reviewer starts with a clean context. The flow reads only the last `aif-gate-result` block of a
+gate, not its prose.
+
+## 6. Autonomous mode
+
+The mode is on only for the task that the user starts with `auto`.
+
+It does not start in these conditions:
+
+- there is no check that proves behaviour (tests, types or a build). Lint alone is not sufficient;
+- there is no git repository, or the working tree is not clean;
+- `auto: off` is set.
+
+| Situation | Action |
+| --- | --- |
+| A choice that can be undone | take the recommended option and record decision, reason and cost of an error |
+| A choice that cannot be undone, a missing secret or access, contradictory requirements | mark the task `blocked`, continue with independent tasks |
+| Checks fail | fix, maximum 3 rounds for each feature |
+| The same error two times in sequence | `blocked` |
+| Two blocked features in sequence | stop the run |
+
+- The final report starts with the assumptions and the blocked tasks.
+- It never releases, and it never merges into a shared branch. Push and a draft request need permission.
+- The state is in a local file, so `next` continues after a stop.
+- The skill switches off only its own questions. Claude Code asks for tool permissions itself, thus the
+  extension supplies a permission list and a start command. It never switches off all permission checks.
+
+## 7. Areas in a monorepo
+
+Shared rules are in `.ai-factory/rules/` and always apply. Rules of one part are in
+`.ai-factory/areas/<area>/rules/`.
+
+- A change in one area loads the shared rules and the rules of that area, and runs its checks.
+- For a change in two areas, each plan task names its area. A feature is not cut into frontend and backend when
+  they work only together.
+- An area rule is stronger than a shared rule. A file outside all areas uses only the shared rules.
+- The files are in the root because Codex, started in the root, does not find skills in nested folders.
+- Limit: an agent sees the descriptions of all installed skills. An area decides which ones the flow calls.
+  Outside Claude Code this is only an instruction.
+
+## 8. Git flows
+
+**`staged` (default).** The names are roles, and the project can change them.
+
+- `production` receives only releases and hotfixes. `integration` receives accepted work. `qa` is a disposable
+  branch for tests, never merges into `integration`, and is optional.
+- `feature/`, `bugfix/` and `chore/` start from the fresh `integration`.
+- `epic/` starts from `integration`, and its features start from the fresh epic. A feature enters the epic as one
+  squash commit. In normal mode the agent asks first. In autonomous mode it does this locally.
+- After a squash merge the branch is used up. A correction gets a new branch.
+
+**`simple`.** Based on GitHub flow: `main` and short branches. An epic is only a plan. In normal mode each feature
+has its own branch. In autonomous mode the epic uses one branch, and a blocked feature moves to its own branch.
+
+**`own`.** The project supplies branch names and a rule file. The release commands do not work.
+
+**Names** follow Conventional Branch 1.1.0 with lowercase ticket keys. Two documented additions exist: `epic/`
+and `rc/`. `release/vX.Y.Z` is impossible while a branch `release` exists.
+
+## 9. Release
+
+1. `release start` derives the version from Conventional Commits and cuts `rc/vX.Y.Z` from `integration`. For
+   `simple` the branch is `chore/release-vX.Y.Z` from `main`.
+2. `release cut` updates the version file and `CHANGELOG.md` and makes the release commit. It makes no tag.
+3. A person merges the request into `production`.
+4. `release finish` makes the tag on `production`, publishes the release page with `gh` or `glab`, and creates
+   `integration` and `qa` again. It stops if `integration` has work that is not in the release.
+
+A hotfix starts from `production`. Its finish step merges forward into `integration` and `qa` and never
+creates them again. If an `rc/` branch is open, the command gives a warning.
+
+- `fix` gives a patch, `feat` a minor, a breaking change a major. `Changelog: skip` hides a correction of
+  unreleased work.
+- The tag comes after the merge, so a squash merge cannot detach it.
+- Before a release, the command lists commits that are not conventional, because the changelog drops them.
+- Each push, tag and new creation of a shared branch needs the agreement of a person. Deployment is not included.
+
+**Known weak point.** `qa` tests features together, but `integration` can receive only some of them. Thus test the
+`rc/` branch before the release.
+
+## 10. Git tools
+
+- **Packages (default):** commitlint, lefthook, release-it and its changelog plugin, with exact versions. They are
+  in `.ai-factory/tools/` with their own `package.json`, about 87 MB, not in git. Each developer runs `npm ci` there.
+- **Built-in script:** version, changelog and message check with fewer functions and no packages.
+- Both pass the same tests.
+- If the packages are not installed, lefthook only prints a warning and the commit passes. Thus `/aif-flow` checks
+  this at the start, and CI examples check the commits again.
+- If the project has another hook manager, the wizard asks and does not replace it.
+
+## 11. MCP
+
+The core has no server. `docs` is context7, `browser` is Playwright, `browser-diagnostics` is Chrome DevTools for
+performance, memory, Lighthouse and the CSS cascade. A filesystem server is not offered, because Claude Code already
+has file tools. GitHub and GitLab use `gh` and `glab`.
+
+The wizard writes the MCP files itself, because an extension manifest always installs its servers and cannot
+describe an HTTP server.
+
+## 12. Agents
+
+Claude Code has full support. opencode, Codex and Cursor get the same flow through `AGENTS.md` and skills, but
+hooks and subagents are not guaranteed. `CLAUDE.md` contains `@AGENTS.md`. No model name is fixed.
+
+## 13. Rules and lessons
+
+- Each rule topic says when to read it. A script finds the topics for the changed files and checks sizes and links.
+- A lesson is a short record after a corrected error. It stays in its project. The agent marks a lesson that looks
+  general, and the user decides if it goes to this repository, without client data.
+
+## 14. Verified by prototype
+
+ai-factory 2.24.0, temporary projects, 2026-12-31:
+
+- an extension installs a skill, an injection, an MCP server and an interactive command, and its update works;
+- `ai-factory` clones a private GitHub repository with the git credentials of the user;
+- the git packages work in a Go project without a root `package.json`, with a Python version file, and with a tag
+  after a squash merge. `Changelog: skip` needs a JavaScript configuration file.
+
+## 15. Not in version 1
+
+Parallel writers, `ai-factory swarm` in the flow, an epic across two repositories, a web interface, reports and
+estimates for a manager, deployment.
+
+## 16. Risks
+
+| Risk | Protection |
+| --- | --- |
+| Upstream depends mainly on one person | fixed version, install tests before each upgrade |
+| Upstream has no LICENSE file, only `MIT` in `package.json` | do not copy its code into this repository |
+| The autonomous mode is not proven on a real task | trial run before version 1.0.0 |
+| `staged` is heavy for a small project | the wizard explains both flows |
+| Instructions are not a hard limit for an agent | scripts and CI check what a machine can check |

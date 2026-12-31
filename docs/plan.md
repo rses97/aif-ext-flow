@@ -1,0 +1,136 @@
+# Implementation plan
+
+Status: draft for review, 2026-12-31. The decisions and their reasons are in [design.md](design.md).
+
+## How we work
+
+- The phases go in sequence. After each phase the work stops, and the user sees the result.
+- Each phase includes its tests and its documentation page.
+- The code is plain JavaScript modules for Node. Tests use the test runner of Node.
+- A phase is done only when all tests pass in all test projects.
+
+## Phase 1. Repository and test base
+
+Goal: an empty extension that installs and updates in every test project.
+
+- [ ] 1.1 Create the private repository, `README.md`, `.gitignore` and the folder layout.
+- [ ] 1.2 Add `extension.json` with the command `flow` and an empty skill `aif-flow`.
+- [ ] 1.3 Add four test projects: TypeScript, Python, empty, and a monorepo with frontend and backend.
+- [ ] 1.4 Add an install test: init, add the extension, update it, remove it.
+- [ ] 1.5 Add a test that fails when the core contains a name of a framework, language, tracker or company. The git
+  tools and the examples in the documentation are exceptions.
+- [ ] 1.6 Run the prototype checks again with ai-factory 2.25.0 and fix the version.
+- [ ] 1.7 Add CI for the tests.
+
+Done when: the install test passes in the four projects, and an install from the private repository works.
+
+## Phase 2. Configuration and wizard
+
+Goal: a user understands and selects what is installed.
+
+- [ ] 2.1 Define `flow.yaml`: reader, defaults, and errors that name the incorrect key. The scripts must read YAML
+  without an install, so include a parser, and make sure that its licence permits this.
+- [ ] 2.2 Build `ai-factory flow init`: quick path, detailed path, `--defaults`, second run.
+- [ ] 2.3 Show all changes before the write. Record which files the extension owns.
+- [ ] 2.4 Build `ai-factory flow update`: replace own files, show a difference for changed ones, keep project files.
+- [ ] 2.5 Write the marked block in `AGENTS.md` and the `@AGENTS.md` line in `CLAUDE.md`. Keep existing text.
+- [ ] 2.6 Find check commands with `ai-factory commands`, and let the user correct them.
+- [ ] 2.7 Find the minimum skill set, and prove that the flow works without the other skills.
+- [ ] 2.8 Write `docs/getting-started.md` and `docs/configuration.md`. A test fails when a key has no description.
+
+Done when: init works in a new and in an existing project, and an update does not change a project file.
+
+## Phase 3. Rules, areas and MCP
+
+Goal: an agent reads only the rules that fit the change.
+
+- [ ] 3.1 Write the topic script: map, search by changed files, size and link check. The base branch, groups and
+  limits come from the configuration.
+- [ ] 3.2 Add areas: shared rules, area rules, skills and checks for each area.
+- [ ] 3.3 Write the global and build layers with rules that pass the core test. Add the pointer to `aif-review`.
+- [ ] 3.4 Add the way from a lesson to a rule, with a mark for a general lesson.
+- [ ] 3.5 Add the MCP sets for Claude Code, opencode, Codex and Cursor.
+- [ ] 3.6 Write `docs/customization.md`: skills, rules, areas, MCP, hooks.
+
+Done when: in the monorepo, a frontend change does not list a backend rule, and a shared rule is always listed.
+
+## Phase 4. Git flows and git tools
+
+Goal: safe branches and correct commit messages in any project.
+
+- [ ] 4.1 Write the branch commands for `staged` and `simple`: clean tree, fresh base, free name, correct name.
+- [ ] 4.2 Add epic branches: start, refresh from the base, squash of a feature.
+- [ ] 4.3 Add the `packages` option in `.ai-factory/tools/`.
+- [ ] 4.4 Add the `builtin` option, and run the same tests for both.
+- [ ] 4.5 Find an existing hook manager and ask. Detect packages that are not installed.
+- [ ] 4.6 Add CI examples for commit messages on GitHub and GitLab.
+- [ ] 4.7 Write `docs/git-flow.md` with both flows.
+
+Done when: the tests cover each refusal (dirty tree, old base, existing branch, incorrect name) in both flows.
+
+## Phase 5. Normal mode, one plan
+
+Goal: `/aif-flow <request>` goes from the request to the commit.
+
+- [ ] 5.1 Write the skill `aif-flow`: a short main file, and one file for each step.
+- [ ] 5.2 Add the size decision with one question to the user.
+- [ ] 5.3 Connect plan, implement, verify, review and commit. Give the plan path to each skill directly, because
+  upstream finds a plan by its own branch rule.
+- [ ] 5.4 Read the last `aif-gate-result` block, and send a blocked result to a fix round.
+- [ ] 5.5 Add `finish` steps, a commit for each plan task, and the state file for `next`.
+- [ ] 5.6 Add hooks for Claude Code that keep the state after a context summary.
+- [ ] 5.7 Write `docs/how-it-works.md`.
+
+Done when: a small feature and a bug pass the whole flow in the TypeScript and Python projects, and `next` continues
+after a forced stop.
+
+## Phase 6. Epic
+
+Goal: a large request becomes features that are planned and delivered in sequence.
+
+- [ ] 6.1 Compare the sources, and ask about contradictions.
+- [ ] 6.2 Cut vertical slices, and write the epic plan with the order and the dependencies.
+- [ ] 6.3 Plan each feature in its own run, and a dependent one only after the merge.
+- [ ] 6.4 Find an old plan by the files that changed after it was written.
+- [ ] 6.5 Change a small task into an epic during the work.
+
+Done when: an epic with three features passes in the monorepo, in `staged` and in `simple`.
+
+## Phase 7. Release and hotfix
+
+Goal: a person releases with a few commands, in any language.
+
+- [ ] 7.1 `release start`, `cut` and `finish` for both flows.
+- [ ] 7.2 Tag after the merge, for merge commit, squash and rebase.
+- [ ] 7.3 Publish the release page with `gh` and `glab`. A second run is safe.
+- [ ] 7.4 `hotfix start` and `finish`, with a warning for an open `rc/` branch.
+- [ ] 7.5 Recovery after a stop at each step.
+- [ ] 7.6 Write `docs/releasing.md`.
+
+Done when: release and hotfix pass with a local test remote, and `finish` refuses to delete work that is not released.
+
+## Phase 8. Autonomous mode
+
+Goal: `/aif-flow auto` completes a task without questions, or stops with a clear reason.
+
+- [ ] 8.1 Add the start conditions, the limits and the assumption log.
+- [ ] 8.2 Add `blocked` tasks, and continue with independent work.
+- [ ] 8.3 Prove the no-questions mode of the upstream skills. It was read in the source, but it was not run.
+- [ ] 8.4 Add the permission list and the start command for Claude Code.
+- [ ] 8.5 Test a stop by a usage limit, and the next run.
+- [ ] 8.6 Trial run: one small task and one epic in a test project. Record cost, assumptions and errors.
+- [ ] 8.7 Write `docs/modes.md`.
+
+Done when: both trial runs end as complete or `blocked`, with no question, no push and no change in a shared branch.
+
+## Phase 9. Version 1.0.0
+
+- [ ] 9.1 Run the flow in opencode, and write down what is different. Codex and Cursor need an installed copy.
+- [ ] 9.2 Read all documentation as a new user, and install from the start with only these pages.
+- [ ] 9.3 Write the upgrade procedure for a new ai-factory version.
+- [ ] 9.4 Release 1.0.0 with the release commands of this workflow.
+
+## Documentation set
+
+`README.md`, `docs/getting-started.md`, `docs/how-it-works.md`, `docs/modes.md`, `docs/git-flow.md`,
+`docs/releasing.md`, `docs/customization.md`, `docs/configuration.md`. English only.

@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import { rmSync } from 'node:fs';
+import path from 'node:path';
+import { test } from 'node:test';
+import { answer, contextFile, hasFile, installExtension, installOldVersion, publishNextVersion, readParts, readProject } from './support/flow.mjs';
+import { aiFactory, tryAiFactory, writeFiles } from './support/sandbox.mjs';
+
+test('an update shows the difference of a changed file, and asks', t => {
+  const { repository, project } = installOldVersion(t, 'empty');
+  writeFiles(project, { [contextFile]: 'My line.\n', '.ai-factory/old-rules.md': 'My old rules.\n' });
+  publishNextVersion(repository);
+
+  const refused = aiFactory(project, ['flow', 'update'], answer('n', 'n', 'y'));
+  assert.match(refused, /-My line\.\n\s+\+New global rules\./);
+  assert.match(refused, /Replace it\?/);
+  assert.match(refused, /Delete it\?/);
+  assert.equal(readProject(project, contextFile), 'My line.\n');
+  assert.equal(readProject(project, '.ai-factory/old-rules.md'), 'My old rules.\n');
+  assert.equal(readParts(project)[contextFile], null);
+  assert.match(readProject(project, 'AGENTS.md'), /New block/);
+
+  // The file belongs to the project now, so an update does not ask again. "flow init" asks.
+  assert.doesNotMatch(aiFactory(project, ['flow', 'update', '--no-download'], answer()), /Replace it\?/);
+  aiFactory(project, ['flow', 'init'], answer('', 'y', 'y'));
+  assert.equal(readProject(project, contextFile), 'New global rules.\n');
+  assert.equal(typeof readParts(project)[contextFile], 'string');
+});
+
+test('an update without questions keeps a changed file and a deleted file', t => {
+  const { repository, project } = installOldVersion(t, 'empty');
+  writeFiles(project, { [contextFile]: 'My line.\n' });
+  rmSync(path.join(project, 'AGENTS.md'));
+  publishNextVersion(repository);
+  const output = aiFactory(project, ['flow', 'update', '--defaults']);
+  assert.ok(output.includes(`Not changed, because it contains your changes: ${contextFile}`));
+  assert.ok(output.includes('Not changed, because it contains your changes: the aif-workflow block in AGENTS.md'));
+  assert.equal(readProject(project, contextFile), 'My line.\n');
+  assert.equal(hasFile(project, 'AGENTS.md'), false);
+});
+
+test('different line ends are not a change of the user', t => {
+  const { repository, project } = installOldVersion(t, 'empty');
+  for (const file of ['AGENTS.md', contextFile]) {
+    writeFiles(project, { [file]: readProject(project, file).replaceAll('\n', '\r\n') });
+  }
+  publishNextVersion(repository);
+  aiFactory(project, ['flow', 'update', '--defaults']);
+  assert.equal(readProject(project, contextFile), 'New global rules.\r\n');
+  assert.equal(readProject(project, 'AGENTS.md'), '<!-- aif-workflow:start -->\r\nNew block.\r\n<!-- aif-workflow:end -->\r\n');
+});
+
+test('an update needs a configuration and a source', t => {
+  const { repository, project } = installExtension(t, 'empty');
+  const early = tryAiFactory(project, ['flow', 'update']);
+  assert.equal(early.code, 1);
+  assert.match(early.output, /Run "ai-factory flow init" first/);
+
+  aiFactory(project, ['flow', 'init', '--defaults']);
+  const before = readProject(project, '.ai-factory/flow-files.json');
+  repository.destroy();
+  assert.equal(tryAiFactory(project, ['flow', 'update', '--defaults']).code, 1);
+  assert.equal(readProject(project, '.ai-factory/flow-files.json'), before);
+});

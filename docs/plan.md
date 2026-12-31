@@ -21,8 +21,7 @@ Goal: an empty extension that installs and updates in every test project.
   tools and the examples in the documentation are exceptions.
 - [x] 1.6 Run the prototype checks again with ai-factory 2.25.0 and fix the version.
 - [x] 1.7 Add CI for the tests.
-- [ ] 1.8 Publish only the extension files to the branch `dist`. The script and its tests are ready. The first run in
-  CI occurs after the merge into `main`.
+- [x] 1.8 Publish only the extension files to the branch `dist`. CI does this after each push to `main`.
 
 Done when: the install test passes in the four projects, and an install from the private repository works.
 
@@ -30,15 +29,16 @@ Done when: the install test passes in the four projects, and an install from the
 
 Goal: a user understands and selects what is installed.
 
-- [ ] 2.1 Define `flow.yaml`: reader, defaults, and errors that name the incorrect key. The scripts must read YAML
+- [x] 2.1 Define `flow.yaml`: reader, defaults, and errors that name the incorrect key. The scripts must read YAML
   without an install, so include a parser, and make sure that its licence permits this.
-- [ ] 2.2 Build `ai-factory flow init`: quick path, detailed path, `--defaults`, second run.
-- [ ] 2.3 Show all changes before the write. Record which files the extension owns.
-- [ ] 2.4 Build `ai-factory flow update`: replace own files, show a difference for changed ones, keep project files.
-- [ ] 2.5 Write the marked block in `AGENTS.md` and the `@AGENTS.md` line in `CLAUDE.md`. Keep existing text.
-- [ ] 2.6 Find check commands with `ai-factory commands`, and let the user correct them.
-- [ ] 2.7 Find the minimum skill set, and prove that the flow works without the other skills.
-- [ ] 2.8 Write `docs/getting-started.md` and `docs/configuration.md`. A test fails when a key has no description.
+- [x] 2.2 Build `ai-factory flow init`: quick path, detailed path, `--defaults`, second run.
+- [x] 2.3 Show all changes before the write. Record which files the extension owns.
+- [x] 2.4 Build `ai-factory flow update`: replace own files, show a difference for changed ones, keep project files.
+- [x] 2.5 Write the marked block in `AGENTS.md` and the `@AGENTS.md` line in `CLAUDE.md`. Keep existing text.
+- [x] 2.6 Find check commands with `ai-factory commands`, and let the user correct them.
+- [ ] 2.7 Find the minimum skill set, and prove that the flow works without the other skills. The set has six skills,
+  and a test shows that they do not read a file of another skill. A live run of the five steps is not done yet.
+- [x] 2.8 Write `docs/getting-started.md` and `docs/configuration.md`. A test fails when a key has no description.
 
 Done when: init works in a new and in an existing project, and an update does not change a project file.
 
@@ -49,9 +49,11 @@ Goal: an agent reads only the rules that fit the change.
 - [ ] 3.1 Write the topic script: map, search by changed files, size and link check. The base branch, groups and
   limits come from the configuration.
 - [ ] 3.2 Add areas: shared rules, area rules, skills and checks for each area.
-- [ ] 3.3 Write the global and build layers with rules that pass the core test. Add the pointer to `aif-review`.
+- [ ] 3.3 Complete the global layer from phase 2, and write the build layer, with rules that pass the core test. Add
+  the pointer to `aif-review`.
 - [ ] 3.4 Add the way from a lesson to a rule, with a mark for a general lesson.
-- [ ] 3.5 Add the MCP sets for Claude Code, opencode, Codex and Cursor.
+- [ ] 3.5 Add the MCP sets for Claude Code, opencode, Codex and Cursor, the key `mcp` in `flow.yaml`, and the question
+  in the wizard.
 - [ ] 3.6 Write `docs/customization.md`: skills, rules, areas, MCP, hooks.
 
 Done when: in the monorepo, a frontend change does not list a backend rule, and a shared rule is always listed.

@@ -4,9 +4,14 @@ One workflow for AI agents: request → plan → code → check → review → c
 extension of [ai-factory](https://github.com/lee-to/ai-factory) and does not depend on a language, a framework or a
 product.
 
-**Status: 0.1.0, phase 1 of 9.** The extension installs, updates and uninstalls. The skill `aif-flow` has no steps
-yet, and the command `ai-factory flow` shows only the version. The design is in [docs/design.md](docs/design.md) and
-the work order is in [docs/plan.md](docs/plan.md).
+**Status: 0.2.0, phase 2 of 9.** The extension installs, updates and uninstalls, and a wizard sets up a project. The
+skill `aif-flow` has no steps yet. The design is in [docs/design.md](docs/design.md) and the work order is in
+[docs/plan.md](docs/plan.md).
+
+| Page | Content |
+| --- | --- |
+| [Getting started](docs/getting-started.md) | install, set up, update and remove |
+| [Configuration](docs/configuration.md) | each key of `.ai-factory/flow.yaml` |
 
 ## Requirements
 
@@ -20,12 +25,13 @@ Run these commands in the root folder of your project:
 
 ```sh
 npm install --global ai-factory@2.25.0
-ai-factory init
+ai-factory init --agents claude --skills aif-plan,aif-implement,aif-verify,aif-review,aif-commit,aif-fix --config
 ai-factory extension add "https://github.com/rses97/aif-workflow.git#dist"
-ai-factory flow
+ai-factory flow init
 ```
 
-The last command shows the installed version.
+If the project already uses ai-factory, do not run `ai-factory init` again. The last command shows all changes before it
+writes. [Getting started](docs/getting-started.md) describes each step.
 
 The branch `dist` contains only the files of the extension. Without `#dist`, ai-factory copies the full repository into
 your project, with the documentation and the tests. Later updates use the same branch.
@@ -34,18 +40,14 @@ Without the variable `GITHUB_TOKEN`, an install and an update show the warning "
 GitHub API" with status 404. The API does not show a private repository without a token. ai-factory then clones the
 repository with the credentials of Git, and the command continues.
 
-Commit `.ai-factory.json`, `.ai-factory/extensions/` and the skill folders of your agents. Thus other developers and
-CI do not need access to this repository.
-
 ## Update
 
 ```sh
-ai-factory extension update aif-workflow
+ai-factory flow update
 ```
 
-- ai-factory installs the new files only when the version in `extension.json` is higher. To install the same version
-  again, add `--force`.
-- An update replaces the files of the extension, but it keeps a file that the new version does not have.
+This installs the newest version, and then updates the files of the extension in the project. It asks before it
+replaces a file that you changed, and it never changes `flow.yaml` or your rules.
 
 ## Remove
 
@@ -53,7 +55,8 @@ ai-factory extension update aif-workflow
 ai-factory extension remove aif-workflow
 ```
 
-This deletes the extension and its skills. The upstream skills and the files of your project stay.
+This deletes the extension and its skills. The upstream skills, the files of your project, and the files that `flow
+init` wrote stay.
 
 ## Development
 
@@ -66,13 +69,20 @@ npm test
 | --- | --- |
 | `extension.json` | the manifest that ai-factory reads |
 | `commands/` | the `ai-factory flow` command |
+| `src/` | the code of the command: configuration, wizard, update |
+| `templates/` | the texts that the extension writes into a project |
+| `third-party/` | the YAML parser in one file, with its licence |
 | `skills/` | the skills of the extension |
-| `build/` | the script that writes the branch `dist` |
+| `build/` | the scripts that write the branch `dist` and the YAML parser |
 | `tests/*.test.mjs` | the tests |
 | `tests/projects/` | four test projects: TypeScript, Python, empty, and a monorepo |
 | `tests/support/` | functions and lists that the tests use |
 
 - `install.test.mjs` installs, updates and removes the extension in each test project for four agents.
+- `init-*.test.mjs`, `wizard.test.mjs` and `update-*.test.mjs` run the commands in temporary projects.
+- `config.test.mjs` tests the reader and the writer of `flow.yaml`.
+- `documentation.test.mjs` fails when a key or a question has no description.
+- `minimum-skills.test.mjs` fails when an upstream skill gets a new dependency.
 - `publish.test.mjs` makes sure that `dist` contains only the files of the extension.
 - `upstream.test.mjs` shows that ai-factory has the functions that the design needs.
 - `core.test.mjs` finds names of frameworks, languages, trackers and companies in the core. The list is in
@@ -81,5 +91,10 @@ npm test
 After each push to `main`, CI runs the tests and then `build/publish.mjs`, which updates `dist`. Do not change `dist` by
 hand. A new file or folder goes to `dist` automatically, unless `build/extension-files.mjs` excludes it.
 
-Command modules must have the extension `.mjs`. ai-factory imports them directly, and the project of the user can use
-CommonJS.
+Rules for a new file in `dist`:
+
+- A module must have the extension `.mjs`. ai-factory imports it directly, and the project of the user can use CommonJS.
+- Do not use the folder names `build`, `dist`, `lib` or `vendor`. Many projects ignore them in Git, but they must
+  commit the extension.
+
+After a change of the `yaml` version in `package.json`, run `npm run third-party`.

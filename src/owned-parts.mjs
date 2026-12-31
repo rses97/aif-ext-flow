@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { isMap, parseDocument } from '../third-party/yaml.mjs';
 import { readBlock, replaceBlock } from './block.mjs';
 import { diffTexts, hashText, isSameText, makeChange, readText } from './changes.mjs';
+import { pathProblem } from './schema.mjs';
 import { UserError } from './user-error.mjs';
 
 export const recordFile = '.ai-factory/flow-files.json';
@@ -64,12 +65,16 @@ function changePart(project, id, content) {
   return makeChange(project, file, block ? replaceBlock(readText(project, file), blockStyle(file), content, file) : content);
 }
 
+// An update deletes parts from the record, so an incorrect path in it must not lead to other files.
+const isOwnedPlace = id => ['AGENTS.md#block', '.gitignore#block'].includes(id)
+  || (id.startsWith('.ai-factory/') && !id.includes('#') && !pathProblem(id));
+
 function readRecord(project) {
   const text = readText(project, recordFile);
   if (text === null) return {};
   try {
     const { parts } = JSON.parse(text);
-    if (parts && typeof parts === 'object') return parts;
+    if (parts && typeof parts === 'object' && Object.keys(parts).every(isOwnedPlace)) return parts;
   } catch { /* The error below names the file. */ }
   throw new UserError(`${recordFile} is incorrect. Get the file from Git again. If this is not possible, delete it, and run "ai-factory flow init".`);
 }

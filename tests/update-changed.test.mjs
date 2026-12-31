@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { rmSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
+import { hashText } from '../src/changes.mjs';
 import { answer, contextFile, hasFile, installExtension, installOldVersion, publishNextVersion, readParts, readProject } from './support/flow.mjs';
 import { aiFactory, tryAiFactory, writeFiles } from './support/sandbox.mjs';
 
@@ -60,4 +61,17 @@ test('an update needs a configuration and a source', t => {
   repository.destroy();
   assert.equal(tryAiFactory(project, ['flow', 'update', '--defaults']).code, 1);
   assert.equal(readProject(project, '.ai-factory/flow-files.json'), before);
+});
+
+test('an update refuses a record with a path that the extension cannot own', t => {
+  const { project } = installOldVersion(t, 'empty');
+  const text = 'A file of the user.\n';
+  writeFiles(project, { 'notes.md': text });
+  for (const id of ['notes.md', '../notes.md', '.ai-factory/../notes.md', '/notes.md', 'notes.md#block']) {
+    writeFiles(project, { '.ai-factory/flow-files.json': { version: '0.1.0', parts: { [id]: hashText(text) } } });
+    const result = tryAiFactory(project, ['flow', 'update', '--no-download', '--defaults']);
+    assert.equal(result.code, 1, id);
+    assert.match(result.output, /flow-files\.json is incorrect/);
+    assert.equal(readProject(project, 'notes.md'), text);
+  }
 });

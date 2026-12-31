@@ -1,28 +1,14 @@
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
+import { isExtensionFile } from '../build/extension-files.mjs';
 import { findNames } from './support/neutral-names.mjs';
-import { readJson, repoRoot } from './support/sandbox.mjs';
-
-// All other content of the repository is the core. Thus a new folder is examined automatically.
-const notCore = new Set([
-  '.git', '.github', '.gitignore', 'README.md', 'docs', 'node_modules', 'package-lock.json', 'package.json', 'tests',
-]);
-
-function coreFiles() {
-  return readdirSync(repoRoot, { withFileTypes: true })
-    .filter(entry => !notCore.has(entry.name))
-    .flatMap(entry => entry.isDirectory()
-      ? readdirSync(path.join(repoRoot, entry.name), { recursive: true, withFileTypes: true })
-        .filter(child => child.isFile())
-        .map(child => path.relative(repoRoot, path.join(child.parentPath, child.name)))
-      : [entry.name]);
-}
+import { readJson, repoRoot, repositoryFiles } from './support/sandbox.mjs';
 
 test('the core contains no name of a framework, language, tracker or company', () => {
-  const files = coreFiles();
-  assert.ok(files.includes('extension.json') && files.includes(path.join('skills', 'aif-flow', 'SKILL.md')));
+  const files = repositoryFiles().filter(isExtensionFile);
+  assert.ok(files.includes('extension.json') && files.includes('skills/aif-flow/SKILL.md'));
   const found = files.flatMap(file => {
     const text = `${file}\n${readFileSync(path.join(repoRoot, file), 'utf8')}`;
     return findNames(text).map(name => `${file}: ${name}`);

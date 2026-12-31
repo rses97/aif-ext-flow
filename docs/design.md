@@ -28,6 +28,8 @@ mobile app and infrastructure code. All other content belongs to the project.
   order: skill, then build, then global.
 - `aif-review` does not read the build layer, so the extension adds a pointer with an upstream injection.
 - If a user changed a file that the extension owns, the update shows the difference and asks.
+- Users install from the branch `dist`. CI writes it from `main` after the tests pass, and it contains only the files
+  of the extension. A tag on `main` contains the full repository, so users must not install from it.
 - The extension lives in `.ai-factory/extensions/aif-workflow/` and is committed. Thus other developers and CI
   do not need access to the private repository.
 
@@ -244,7 +246,7 @@ the mark (T).
 These limits have an effect on later phases:
 
 - (T) An update keeps a file that the new version does not have. Thus `flow update` must delete it.
-- An install copies the full repository, with `docs/`, `tests/` and `.github/`, into the project of the user.
+- An install copies each file of the installed branch into the project of the user. The branch `dist` is the solution.
 - ai-factory changes `/aif-flow` to `$aif-flow` in the skill for Codex.
 - release-it 21.3.0 needs Node 22.22.2 or later in version 22, 24.15.0 or later in version 24, or version 26. The
   extension itself needs only Node 22.

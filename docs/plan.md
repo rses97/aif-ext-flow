@@ -21,6 +21,8 @@ Goal: an empty extension that installs and updates in every test project.
   tools and the examples in the documentation are exceptions.
 - [x] 1.6 Run the prototype checks again with ai-factory 2.25.0 and fix the version.
 - [x] 1.7 Add CI for the tests.
+- [ ] 1.8 Publish only the extension files to the branch `dist`. The script and its tests are ready. The first run in
+  CI occurs after the merge into `main`.
 
 Done when: the install test passes in the four projects, and an install from the private repository works.
 

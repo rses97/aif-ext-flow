@@ -62,23 +62,33 @@ export function initProject(t, name) {
   return project;
 }
 
-function commitAll(dir) {
-  runOrFail('git', ['add', '--all'], { cwd: dir });
-  runOrFail('git', ['commit', '--quiet', '--message', 'test'], { cwd: dir });
+export function repositoryFiles() {
+  const files = runOrFail('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z'], { cwd: repoRoot });
+  return files.split('\0').filter(file => file && existsSync(path.join(repoRoot, file)));
 }
 
-// Makes a Git repository from the files that Git does not ignore. ai-factory clones it,
-// so the test gets the same files as a user who installs from the remote repository.
-export function publishRepository(t) {
+// Copies this repository, also the changes without a commit, and gives it an empty local remote.
+// "publish" makes a commit and runs the real publish script. ai-factory then clones the remote,
+// so the test gets the same files as a user.
+export function makeRepository(t) {
   const dir = makeTempDir(t);
-  const files = runOrFail('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z'], { cwd: repoRoot });
-  for (const file of files.split('\0').filter(Boolean)) {
-    const source = path.join(repoRoot, file);
-    if (existsSync(source)) cpSync(source, path.join(dir, file));
-  }
+  const remote = makeTempDir(t);
+  for (const file of repositoryFiles()) cpSync(path.join(repoRoot, file), path.join(dir, file));
+  runOrFail('git', ['init', '--quiet', '--bare'], { cwd: remote });
   runOrFail('git', ['init', '--quiet'], { cwd: dir });
-  commitAll(dir);
-  return { dir, url: `git+${pathToFileURL(dir)}`, commitAll: () => commitAll(dir) };
+  runOrFail('git', ['remote', 'add', 'origin', pathToFileURL(remote).href], { cwd: dir });
+  return {
+    dir,
+    url: `git+${pathToFileURL(remote)}#dist`,
+    publish() {
+      runOrFail('git', ['add', '--all'], { cwd: dir });
+      runOrFail('git', ['commit', '--quiet', '--allow-empty', '--message', 'test'], { cwd: dir });
+      return runOrFail(process.execPath, ['build/publish.mjs'], { cwd: dir });
+    },
+    publishedFiles: () => runOrFail('git', ['ls-tree', '-r', '--name-only', 'dist'], { cwd: remote }).trim().split('\n'),
+    publishedCommits: () => runOrFail('git', ['log', '--format=%s', 'dist'], { cwd: remote }).trim().split('\n'),
+    status: () => runOrFail('git', ['status', '--porcelain'], { cwd: dir }),
+  };
 }
 
 export function writeFiles(dir, files) {

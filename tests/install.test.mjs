@@ -3,7 +3,7 @@ import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs
 import path from 'node:path';
 import { test } from 'node:test';
 import {
-  agentIds, aiFactory, initProject, projectNames, publishRepository, readJson, repoRoot, snapshot, tryAiFactory,
+  agentIds, aiFactory, initProject, makeRepository, projectNames, readJson, repoRoot, snapshot, tryAiFactory,
 } from './support/sandbox.mjs';
 
 const { version } = readJson(path.join(repoRoot, 'extension.json'));
@@ -47,7 +47,8 @@ function readState(project) {
 
 for (const name of projectNames) {
   test(`${name}: init, add, update and remove`, t => {
-    const repository = publishRepository(t);
+    const repository = makeRepository(t);
+    repository.publish();
     const project = initProject(t, name);
     const beforeAdd = projectFiles(project);
     const stateBeforeAdd = readState(project);
@@ -60,7 +61,7 @@ for (const name of projectNames) {
     const manifestFile = path.join(repository.dir, 'extension.json');
     writeFileSync(manifestFile, JSON.stringify({ ...readJson(manifestFile), version: nextVersion }));
     appendFileSync(path.join(repository.dir, 'skills/aif-flow/SKILL.md'), '\nA line from the next version.\n');
-    repository.commitAll();
+    repository.publish();
     // ai-factory reads the version of a remote repository only on github.com. Other sources need --force.
     aiFactory(project, ['extension', 'update', 'aif-workflow', '--force']);
     assertInstalled(project, repository, nextVersion);
@@ -76,7 +77,8 @@ for (const name of projectNames) {
 }
 
 test('flow refuses an unknown subcommand', t => {
-  const repository = publishRepository(t);
+  const repository = makeRepository(t);
+  repository.publish();
   const project = initProject(t, 'empty');
   aiFactory(project, ['extension', 'add', repository.url]);
   assert.notEqual(tryAiFactory(project, ['flow', 'unknown']).code, 0);

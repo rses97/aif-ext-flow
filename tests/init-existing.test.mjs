@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import { rmSync, symlinkSync } from 'node:fs';
+import { mkdirSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { contextFile, installExtension, minimumSkills, readFlow, readParts, readProject } from './support/flow.mjs';
-import { aiFactory, git, readJson, snapshot, tryAiFactory, writeFiles } from './support/sandbox.mjs';
+import { aiFactory, git, makeTempDir, readJson, snapshot, tryAiFactory, writeFiles } from './support/sandbox.mjs';
 
 test('init keeps all text of an existing project', t => {
   const { project } = installExtension(t, 'typescript');
@@ -78,6 +78,28 @@ test('init stops at an incorrect file and changes nothing', t => {
     assert.match(result.output, message);
     assert.doesNotMatch(result.output, /\n\s+at /);
     assert.deepEqual(snapshot(project), before);
+    rmSync(path.join(project, file));
+  }
+});
+
+test('init refuses a link that leads outside the project', t => {
+  const { project } = installExtension(t, 'empty');
+  const outside = makeTempDir(t);
+  writeFiles(outside, { 'file.md': 'Outside.\n' });
+  mkdirSync(path.join(outside, 'folder'));
+  const links = [
+    ['AGENTS.md', 'file.md'],
+    ['CLAUDE.md', 'missing.md'],
+    ['.ai-factory/skill-context', 'folder'],
+  ];
+  const before = snapshot(outside);
+  for (const [file, target] of links) {
+    symlinkSync(path.join(outside, target), path.join(project, file));
+    const result = tryAiFactory(project, ['flow', 'init', '--defaults']);
+    assert.equal(result.code, 1, file);
+    assert.match(result.output, /is a link to a place outside the project, or a broken link/);
+    assert.deepEqual(snapshot(outside), before);
+    assert.deepEqual(readdirSync(outside).toSorted(), ['file.md', 'folder']);
     rmSync(path.join(project, file));
   }
 });

@@ -1,11 +1,28 @@
 // Plans the changes in the project, shows them, and writes them only after an agreement.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { UserError } from './user-error.mjs';
+
+// A link in the repository can lead to a different place on the computer, and a write must not go there.
+// A link to a place inside the project is correct, for example from CLAUDE.md to AGENTS.md.
+function assertInside(project, file) {
+  const root = realpathSync(project);
+  let place = path.join(root, file);
+  while (!lstatSync(place, { throwIfNoEntry: false })) place = path.dirname(place);
+  // A broken link has no real path, but a write creates its target.
+  const real = existsSync(place) ? realpathSync(place) : null;
+  if (real !== root && !real?.startsWith(root + path.sep)) {
+    throw new UserError(`${file} is a link to a place outside the project, or a broken link. Replace the link, and run the command again.`);
+  }
+}
 
 export function readText(project, file) {
+  assertInside(project, file);
   const target = path.join(project, file);
   return existsSync(target) ? readFileSync(target, 'utf8') : null;
 }
@@ -53,6 +70,8 @@ export function diffTexts(before, after) {
 
 export function writeChanges(project, changes) {
   for (const { file, after } of changes) {
+    // To delete a link does not change its target, so only the folder is important.
+    assertInside(project, after === null ? path.dirname(file) : file);
     const target = path.join(project, file);
     if (after === null) {
       rmSync(target);

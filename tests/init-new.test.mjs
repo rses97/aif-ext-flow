@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { test } from 'node:test';
+import { hasFile, installExtension, minimumSkills, readFlow, readProject } from './support/flow.mjs';
+import { aiFactory, projectNames, readJson, snapshot } from './support/sandbox.mjs';
+
+const expectedChecks = {
+  typescript: ['test', 'typecheck', 'build'],
+  python: [],
+  empty: [],
+  monorepo: [],
+};
+
+for (const name of projectNames) {
+  test(`${name}: init in a new project, and a second run changes nothing`, t => {
+    const { project } = installExtension(t, name);
+    const before = snapshot(project);
+    aiFactory(project, ['flow', 'init', '--defaults']);
+
+    const config = readFlow(project);
+    assert.deepEqual(config.checks.map(check => check.name), expectedChecks[name]);
+    assert.equal(readProject(project, 'CLAUDE.md'), '@AGENTS.md\n');
+    assert.match(readProject(project, 'AGENTS.md'), /aif-workflow:start[\s\S]*flow\.yaml[\s\S]*aif-workflow:end/);
+    assert.match(readProject(project, '.gitignore'), /^\/\.ai-factory\/plans\/$/m);
+    for (const agent of readJson(path.join(project, '.ai-factory.json')).agents) {
+      assert.deepEqual(agent.installedSkills.toSorted(), minimumSkills.toSorted(), agent.id);
+      // ai-factory does not record the skills of an extension.
+      for (const skill of [...minimumSkills, 'aif-flow']) assert.ok(hasFile(project, path.join(agent.skillsDir, skill, 'SKILL.md')));
+    }
+
+    const after = snapshot(project);
+    for (const file of Object.keys(before)) {
+      if (file !== '.ai-factory.json') assert.equal(after[file], before[file], `${file} changed`);
+    }
+    assert.match(aiFactory(project, ['flow', 'init', '--defaults']), /nothing to change/);
+    assert.deepEqual(snapshot(project), after);
+    assert.match(aiFactory(project, ['flow']), /flow\.yaml is correct/);
+  });
+}

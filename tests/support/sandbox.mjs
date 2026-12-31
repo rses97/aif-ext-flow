@@ -44,8 +44,12 @@ export function aiFactory(project, args, options = {}) {
   return runOrFail(process.execPath, [cli, ...args], { cwd: project, ...options });
 }
 
-export function tryAiFactory(project, args) {
-  return run(process.execPath, [cli, ...args], { cwd: project });
+export function tryAiFactory(project, args, options = {}) {
+  return run(process.execPath, [cli, ...args], { cwd: project, ...options });
+}
+
+export function git(project, args) {
+  return runOrFail('git', args, { cwd: project });
 }
 
 export function makeTempDir(t) {
@@ -87,6 +91,7 @@ export function makeRepository(t) {
     },
     publishedFiles: () => runOrFail('git', ['ls-tree', '-r', '--name-only', 'dist'], { cwd: remote }).trim().split('\n'),
     publishedCommits: () => runOrFail('git', ['log', '--format=%s', 'dist'], { cwd: remote }).trim().split('\n'),
+    destroy: () => rmSync(remote, { recursive: true }),
     status: () => runOrFail('git', ['status', '--porcelain'], { cwd: dir }),
   };
 }

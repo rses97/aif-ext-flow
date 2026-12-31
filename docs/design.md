@@ -1,6 +1,6 @@
 # Design
 
-Status: draft for review, 2026-12-31. Phase 1 of the plan is complete. The work order is in [plan.md](plan.md).
+Status: draft for review, 2026-12-31. The work order is in [plan.md](plan.md).
 
 ## 1. Purpose
 
@@ -21,13 +21,16 @@ mobile app and infrastructure code. All other content belongs to the project.
 | Upstream skills `aif-*` | ai-factory | replaced by `ai-factory update` |
 | Skill `aif-flow`, scripts, templates | this extension | replaced |
 | `skill-context/global-skill-context.md`, `build-skill-context.md` | this extension | replaced, after a diff |
-| Marked block in `AGENTS.md` | this extension | only the block is replaced |
+| Marked blocks in `AGENTS.md` and `.gitignore` | this extension | only the block is replaced |
 | `flow.yaml`, `rules/`, `areas/`, `skill-context/<skill>/` | the project | never changed |
 
 - A file of the project is stronger than a file of the extension. Upstream already reads the layers in this
   order: skill, then build, then global.
 - `aif-review` does not read the build layer, so the extension adds a pointer with an upstream injection.
-- If a user changed a file that the extension owns, the update shows the difference and asks.
+- If a user changed a file that the extension owns, the update shows the difference and asks. If the user keeps the
+  file, it belongs to the project from then on. `.ai-factory/flow-files.json` records a hash of each part for this.
+- The branch `dist` contains `files.json`, the list of its files. `flow update` deletes each other file in the folder of
+  the extension, because ai-factory does not do this.
 - Users install from the branch `dist`. CI writes it from `main` after the tests pass, and it contains only the files
   of the extension. A tag on `main` contains the full repository, so users must not install from it.
 - The extension lives in `.ai-factory/extensions/aif-workflow/` and is committed. Thus other developers and CI
@@ -42,10 +45,13 @@ Each item says what it is, which files and packages it adds, their size, and wha
 shows all changes before it writes, and it does not overwrite an existing file without a question. The answers
 go to `flow.yaml`, so other developers are not asked again. A second run changes single items.
 
+Agents and skills are not in `flow.yaml`, because `.ai-factory.json` already records them. The wizard changes them with
+`ai-factory init`, and only when the selection is different, because that command installs all selected skills again.
+
 | Item | Options, the default first |
 | --- | --- |
 | Agents | Claude Code · opencode · Codex · Cursor (more than one is possible) |
-| Skills | minimum for the flow · all · own list |
+| Skills | the installed ones and the minimum for the flow · only the minimum · all · own list |
 | Git flow | `staged` · `simple` · own |
 | Branch names | Conventional Branch · own pattern |
 | Git tools | packages · built-in script · own commands · none |
@@ -62,12 +68,14 @@ them, or the agent proposes them in the first `/aif-flow` run.
 
 ## 4. Configuration
 
-`.ai-factory/flow.yaml` is separate from the upstream `config.yaml`. This is the planned shape:
+`.ai-factory/flow.yaml` is separate from the upstream `config.yaml`. [configuration.md](configuration.md)
+describes each key. This is the shape:
 
 ```yaml
 git:
   flow: staged # staged | simple | own
-  branches: { production: master, integration: release, qa: staging }
+  branches: { production: main, integration: integration, qa: staging }
+  branch_names: conventional # conventional | a regular expression
   ticket_case: lower # lower | keep
   tools: packages # packages | builtin | own | none
   host: github # github | gitlab | none
@@ -89,7 +97,8 @@ auto:
   budget: null
 ```
 
-`auto: off` forbids the autonomous mode in the project.
+`auto: off` forbids the autonomous mode in the project. `budget` is in US dollars. `git.flow: own` also needs
+`git.rules`, the path of the rule file.
 
 `finish` is a list of the project's own steps after the review and before the commit. A step is an instruction
 for the agent, or a command. If a command fails, there is no commit.

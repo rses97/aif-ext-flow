@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { test } from 'node:test';
+import { parseConfig } from '../src/config.mjs';
+import { schema } from '../src/schema.mjs';
+import { items } from '../src/wizard.mjs';
+import { minimumSkills } from './support/flow.mjs';
+import { repoRoot } from './support/sandbox.mjs';
+
+const read = file => readFileSync(path.join(repoRoot, file), 'utf8');
+const configuration = read('docs/configuration.md');
+
+function listKeys(rule, name = '') {
+  if (rule.type === 'group') {
+    return Object.entries(rule.keys).flatMap(([key, child]) => {
+      const full = name ? `${name}.${key}` : key;
+      return [full, ...listKeys(child, full)];
+    });
+  }
+  if (rule.type === 'list') return listKeys(rule.of, `${name}[]`);
+  return rule.type === 'map' ? listKeys(rule.of, `${name}.<name>`) : [];
+}
+
+test('docs/configuration.md describes each key, and no other key', () => {
+  const described = [...configuration.matchAll(/^\| `([^`]+)` \|/gm)].map(match => match[1]);
+  // "checks" has the same keys in an area, so the page describes them one time.
+  const keys = listKeys(schema).filter(key => !key.startsWith('areas.<name>.checks[]'));
+  assert.deepEqual(described.toSorted(), keys.toSorted());
+});
+
+test('docs/configuration.md contains the correct values and default values', () => {
+  for (const [key, rule] of Object.entries(schema.keys.git.keys)) {
+    const row = configuration.split('\n').find(line => line.startsWith(`| \`git.${key}\` |`));
+    for (const value of rule.values ?? []) assert.ok(row.includes(`\`${value}\``), `git.${key}: ${value}`);
+    if (rule.fallback !== undefined) assert.ok(row.includes(`| \`${rule.fallback}\` |`), `git.${key}: default value`);
+  }
+});
+
+test('each YAML example is correct', () => {
+  const examples = [...configuration.matchAll(/```yaml\n([\s\S]*?)```/g)];
+  assert.ok(examples.length > 0);
+  for (const [, text] of examples) parseConfig(text);
+});
+
+test('docs/getting-started.md describes each question, and has the correct install command', () => {
+  const page = read('docs/getting-started.md');
+  for (const { title } of items) assert.ok(page.includes(`| ${title} |`), title);
+  for (const file of ['docs/getting-started.md', 'README.md']) {
+    assert.ok(read(file).includes(`--skills ${minimumSkills.join(',')}`), file);
+  }
+});
+
+test('each link to a file in the documentation works', () => {
+  const pages = ['README.md', ...readdirSync(path.join(repoRoot, 'docs')).map(file => `docs/${file}`)];
+  for (const page of pages) {
+    for (const [, target] of read(page).matchAll(/\]\((?!https?:|#)([^)#]+)/g)) {
+      assert.ok(existsSync(path.join(repoRoot, path.dirname(page), target)), `${page}: ${target}`);
+    }
+  }
+});

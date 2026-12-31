@@ -7,7 +7,8 @@ import { findNames } from './support/neutral-names.mjs';
 import { readJson, repoRoot, repositoryFiles } from './support/sandbox.mjs';
 
 test('the core contains no name of a framework, language, tracker or company', () => {
-  const files = repositoryFiles().filter(isExtensionFile);
+  // The included parser is not our text.
+  const files = repositoryFiles().filter(file => isExtensionFile(file) && !file.startsWith('third-party/'));
   assert.ok(files.includes('extension.json') && files.includes('skills/aif-flow/SKILL.md'));
   const found = files.flatMap(file => {
     const text = `${file}\n${readFileSync(path.join(repoRoot, file), 'utf8')}`;

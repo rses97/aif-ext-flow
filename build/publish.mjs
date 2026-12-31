@@ -24,6 +24,10 @@ function findPublishedCommit() {
 try {
   const entries = git(['ls-tree', '-r', '-z', '--full-tree', 'HEAD']).split('\0').filter(Boolean)
     .filter(entry => isExtensionFile(entry.slice(entry.indexOf('\t') + 1)));
+  // "ai-factory flow update" deletes each file of an older version that is not in this list.
+  const list = entries.map(entry => entry.slice(entry.indexOf('\t') + 1));
+  const listHash = git(['hash-object', '-w', '--stdin'], `${JSON.stringify(list, null, 2)}\n`);
+  entries.push(`100644 blob ${listHash}\tfiles.json`);
   git(['update-index', '-z', '--index-info'], entries.map(entry => `${entry}\0`).join(''));
   const tree = git(['write-tree']);
 

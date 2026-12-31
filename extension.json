@@ -1,0 +1,14 @@
+{
+  "$schema": "https://raw.githubusercontent.com/lee-to/ai-factory/2.x/schemas/extension.schema.json",
+  "name": "aif-workflow",
+  "version": "0.1.0",
+  "description": "One workflow for AI agents, from a request to a release.",
+  "commands": [
+    {
+      "name": "flow",
+      "description": "Set up and manage the aif-workflow extension",
+      "module": "commands/flow.mjs"
+    }
+  ],
+  "skills": ["skills/aif-flow"]
+}

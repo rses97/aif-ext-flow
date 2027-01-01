@@ -36,8 +36,9 @@ Goal: a user understands and selects what is installed.
 - [x] 2.4 Build `ai-factory flow update`: replace own files, show a difference for changed ones, keep project files.
 - [x] 2.5 Write the marked block in `AGENTS.md` and the `@AGENTS.md` line in `CLAUDE.md`. Keep existing text.
 - [x] 2.6 Find check commands with `ai-factory commands`, and let the user correct them.
-- [ ] 2.7 Find the minimum skill set, and prove that the flow works without the other skills. The set has six skills,
-  and a test shows that they do not read a file of another skill. A live run of the five steps is not done yet.
+- [x] 2.7 Find the minimum skill set, and prove that the flow works without the other skills. The set has six skills,
+  and a test shows that they do not read a file of another skill. A live run in the Python project went from the plan
+  to the commit on 2026-12-31. It did not use `aif-fix`.
 - [x] 2.8 Write `docs/getting-started.md` and `docs/configuration.md`. A test fails when a key has no description.
 
 Done when: init works in a new and in an existing project, and an update does not change a project file.

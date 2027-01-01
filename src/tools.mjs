@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { readGit } from './git.mjs';
-import { hasMessageCheck, findLefthookFile, findLocalManager, isHookOfExtension, MESSAGE_COMMAND, readHook } from './hooks.mjs';
+import { findLefthookFile, findLocalManager, hasMessageCheck, isHookOfExtension, MESSAGE_COMMAND, readHook } from './hooks.mjs';
 import { SCRIPTS_FOLDER } from './script.mjs';
 import { UserError } from './user-error.mjs';
 
@@ -19,24 +19,36 @@ const HOOK_TEXT = `#!/bin/sh
 exec ${MESSAGE_COMMAND}
 `;
 
-const readVersion = (file, read) => {
+const LEFTHOOK_PROGRAM = `${TOOLS_FOLDER}/node_modules/lefthook/bin/index.js`;
+
+/**
+ * @param {{ tools: string }} settings - The group "git" of flow.yaml.
+ * @returns {boolean} True when the extension supplies the Git tools.
+ */
+export const hasGitTools = ({ tools }) => ['packages', 'builtin'].includes(tools);
+
+const usesPackages = ({ tools }) => tools === 'packages';
+const getHookOwner = settings => (usesPackages(settings) ? 'lefthook' : 'extension');
+
+// A file that does not exist or is incorrect is the same as a package that is not installed.
+function findManifest(...folders) {
   try {
-    return read(JSON.parse(readFileSync(file, 'utf8')));
+    return JSON.parse(readFileSync(path.join(...folders, 'package.json'), 'utf8'));
   } catch {
     return null;
   }
-};
+}
 
 function findPackageProblems(project) {
   const folder = path.join(project, TOOLS_FOLDER);
-  const wanted = readVersion(path.join(folder, 'package.json'), content => content.devDependencies);
+  const wanted = findManifest(folder)?.devDependencies;
 
   if (!wanted) {
     return [`${TOOLS_FOLDER}/package.json does not exist or is incorrect. Run "ai-factory flow init".`];
   }
 
   const incorrect = Object.entries(wanted)
-    .filter(([name, version]) => readVersion(path.join(folder, 'node_modules', name, 'package.json'), content => content.version) !== version)
+    .filter(([name, version]) => findManifest(folder, 'node_modules', name)?.version !== version)
     .map(([name, version]) => `${name} ${version}`);
 
   return incorrect.length > 0 ? [`These packages are not installed: ${incorrect.join(', ')}. Run "${INSTALL_COMMAND}".`] : [];
@@ -44,10 +56,9 @@ function findPackageProblems(project) {
 
 function findHookProblems(project, settings) {
   if (isHookOfExtension(project, settings)) {
-    const wanted = settings.tools === 'packages' ? 'lefthook' : 'extension';
-    const correct = readHook(project).owner === wanted && !findLocalManager(project);
+    const isInstalled = readHook(project).owner === getHookOwner(settings) && !findLocalManager(project);
 
-    return correct ? [] : [`No Git hook examines the commit messages on this computer. Run "${INSTALL_COMMAND}".`];
+    return isInstalled ? [] : [`No Git hook examines the commit messages on this computer. Run "${INSTALL_COMMAND}".`];
   }
 
   if (hasMessageCheck(project)) {
@@ -57,13 +68,17 @@ function findHookProblems(project, settings) {
   return [`The hook manager of the project does not examine the commit messages. Add this command to its hook "commit-msg": ${MESSAGE_COMMAND}`];
 }
 
-// Returns one text for each part that is not ready on this computer.
+/**
+ * @param {string} project - The root folder of the project.
+ * @param {object} settings - The group "git" of flow.yaml.
+ * @returns {string[]} One text for each part that is not ready on this computer.
+ */
 export function findToolProblems(project, settings) {
-  if (!['packages', 'builtin'].includes(settings.tools)) {
+  if (!hasGitTools(settings)) {
     return [];
   }
 
-  return [...(settings.tools === 'packages' ? findPackageProblems(project) : []), ...findHookProblems(project, settings)];
+  return [...(usesPackages(settings) ? findPackageProblems(project) : []), ...findHookProblems(project, settings)];
 }
 
 function runOrFail(command, args, options) {
@@ -106,72 +121,105 @@ function assertHookIsPossible(project) {
   }
 }
 
-function installHook(project, settings) {
-  const { file, owner } = readHook(project);
-  const wanted = settings.tools === 'packages' ? 'lefthook' : 'extension';
+function writeOwnHook(file) {
+  mkdirSync(path.dirname(file), { recursive: true });
+  writeFileSync(file, HOOK_TEXT);
+  chmodSync(file, 0o755);
+}
 
-  // lefthook keeps a copy of each other hook, so an old hook of the extension must go first.
-  if (owner && owner !== wanted) {
-    rmSync(file);
-  }
-
-  if (wanted === 'extension') {
-    mkdirSync(path.dirname(file), { recursive: true });
-    writeFileSync(file, HOOK_TEXT);
-    chmodSync(file, 0o755);
-
-    return;
-  }
-
+function runLefthook(project) {
   // Without this file, lefthook creates an empty one.
   if (!findLefthookFile(project)) {
     throw new UserError('The file "lefthook.yml" does not exist. Run "ai-factory flow init".');
   }
 
-  runOrFail(process.execPath, [path.join(project, TOOLS_FOLDER, 'node_modules/lefthook/bin/index.js'), 'install'], { cwd: project });
+  runOrFail(process.execPath, [path.join(project, LEFTHOOK_PROGRAM), 'install'], { cwd: project });
 }
 
-// Makes this computer agree with flow.yaml. Returns the changes as texts.
-export function installTools(project, settings) {
-  const done = [];
-  const active = ['packages', 'builtin'].includes(settings.tools);
-  const ownHook = active && isHookOfExtension(project, settings);
+function installHook(project, settings) {
+  const { file, owner } = readHook(project);
+  const wantedOwner = getHookOwner(settings);
 
-  if (ownHook) {
+  // lefthook keeps a copy of each other hook, so an old hook of the extension must go first.
+  if (owner && owner !== wantedOwner) {
+    rmSync(file);
+  }
+
+  if (wantedOwner === 'extension') {
+    writeOwnHook(file);
+  } else {
+    runLefthook(project);
+  }
+}
+
+// The functions below return a text for each change.
+
+function updatePackages(project) {
+  if (!existsSync(path.join(project, TOOLS_FOLDER, 'package-lock.json'))) {
+    throw new UserError(`${TOOLS_FOLDER}/package-lock.json does not exist. Run "ai-factory flow init".`);
+  }
+
+  if (findPackageProblems(project).length === 0) {
+    return [];
+  }
+
+  installPackages(project);
+
+  return [`Installed the packages in ${TOOLS_FOLDER}.`];
+}
+
+function deleteOldPackages(project) {
+  const folder = path.join(project, TOOLS_FOLDER);
+  const packages = path.join(folder, 'node_modules');
+
+  // With a "package.json", the folder belongs to the project.
+  if (!existsSync(packages) || existsSync(path.join(folder, 'package.json'))) {
+    return [];
+  }
+
+  rmSync(packages, { recursive: true });
+
+  return [`Deleted the packages in ${TOOLS_FOLDER}, because flow.yaml does not use them.`];
+}
+
+function updateHook(project, settings) {
+  if (findHookProblems(project, settings).length === 0) {
+    return [];
+  }
+
+  installHook(project, settings);
+
+  return ['Installed the Git hook "commit-msg".'];
+}
+
+function deleteOldHook(project) {
+  const { file, owner } = readHook(project);
+
+  if (!['extension', 'orphan'].includes(owner)) {
+    return [];
+  }
+
+  rmSync(file);
+
+  return ['Deleted the Git hook "commit-msg" of the extension.'];
+}
+
+/**
+ * Makes this computer agree with flow.yaml.
+ * @param {string} project - The root folder of the project.
+ * @param {object} settings - The group "git" of flow.yaml.
+ * @returns {string[]} One text for each change.
+ * @throws {UserError} When the extension cannot write the hook, or an install fails.
+ */
+export function installTools(project, settings) {
+  const needsHook = hasGitTools(settings) && isHookOfExtension(project, settings);
+
+  if (needsHook) {
     assertHookIsPossible(project);
   }
 
-  const packages = path.join(project, TOOLS_FOLDER, 'node_modules');
-
-  if (settings.tools === 'packages') {
-    if (!existsSync(path.join(project, TOOLS_FOLDER, 'package-lock.json'))) {
-      throw new UserError(`${TOOLS_FOLDER}/package-lock.json does not exist. Run "ai-factory flow init".`);
-    }
-
-    if (findPackageProblems(project).length > 0) {
-      installPackages(project);
-      done.push(`Installed the packages in ${TOOLS_FOLDER}.`);
-    }
-  } else if (existsSync(packages) && !existsSync(path.join(project, TOOLS_FOLDER, 'package.json'))) {
-    rmSync(packages, { recursive: true });
-    done.push(`Deleted the packages in ${TOOLS_FOLDER}, because flow.yaml does not use them.`);
-  }
-
-  if (ownHook) {
-    if (findHookProblems(project, settings).length > 0) {
-      installHook(project, settings);
-      done.push('Installed the Git hook "commit-msg".');
-    }
-
-    return done;
-  }
-
-  const { file, owner } = readHook(project);
-
-  if (['extension', 'orphan'].includes(owner)) {
-    rmSync(file);
-    done.push('Deleted the Git hook "commit-msg" of the extension.');
-  }
-
-  return done;
+  return [
+    ...(usesPackages(settings) ? updatePackages(project) : deleteOldPackages(project)),
+    ...(needsHook ? updateHook(project, settings) : deleteOldHook(project)),
+  ];
 }

@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { callGit, findCommit } from './git.mjs';
-import { INSTALL_COMMAND, TOOLS_FOLDER } from './tools.mjs';
+import { hasGitTools, INSTALL_COMMAND, TOOLS_FOLDER } from './tools.mjs';
 import { UserError } from './user-error.mjs';
 
 const MESSAGE_TYPES = ['build', 'chore', 'ci', 'docs', 'feat', 'fix', 'perf', 'refactor', 'revert', 'style', 'test'];
@@ -75,31 +75,76 @@ function runCommitlint(project, args, input) {
   return result.status === 0 ? null : (result.stdout + result.stderr).trim();
 }
 
-export const examinesMessages = ({ tools }) => ['packages', 'builtin'].includes(tools);
+function findPackageRangeProblems(project, { start, end }) {
+  return runCommitlint(project, ['--from', start, '--to', end]);
+}
 
-// Returns a text, or null when the message is correct or the extension does not examine messages.
-export function findMessageProblems(project, settings, message) {
-  if (!examinesMessages(settings)) {
-    return null;
-  }
-
-  if (settings.tools === 'packages') {
-    return runCommitlint(project, [], message);
-  }
-
+function findBuiltinProblems(_project, message) {
   const problems = findRuleViolations(message.replace(/\n+$/, ''));
 
   return problems.length > 0 ? problems.map(problem => `- ${problem}`).join('\n') : null;
 }
 
-// The file of an open commit also contains the comments of Git, and possibly the difference below a cut line.
+function findBuiltinRangeProblems(project, { commits }) {
+  const problems = commits.flatMap(({ hash, message }) => {
+    const found = findBuiltinProblems(project, message);
+
+    return found ? [`${hash.slice(0, 7)} ${message.split('\n')[0]}\n${found}`] : [];
+  });
+
+  return problems.join('\n\n') || null;
+}
+
+// One entry for each value of "git.tools" that examines messages.
+const CHECKERS = {
+  packages: { findProblems: (project, message) => runCommitlint(project, [], message), findRangeProblems: findPackageRangeProblems },
+  builtin: { findProblems: findBuiltinProblems, findRangeProblems: findBuiltinRangeProblems },
+};
+
+/**
+ * Examines one message.
+ * @param {string} project - The root folder of the project.
+ * @param {{ tools: string }} settings - The group "git" of flow.yaml.
+ * @param {string} message - The complete message, without comments.
+ * @returns {string | null} The problems, or null when the message is correct or the extension does not examine messages.
+ * @throws {UserError} When the packages are not installed.
+ */
+export function findMessageProblems(project, settings, message) {
+  return hasGitTools(settings) ? CHECKERS[settings.tools].findProblems(project, message) : null;
+}
+
+/**
+ * Deletes the comments of Git, and the difference below a cut line, from the file of an open commit.
+ * @param {string} project - The root folder of the project.
+ * @param {string} text - The content of the file.
+ * @returns {string} The message that Git will use.
+ */
 export function cleanMessage(project, text) {
   const [message] = text.split(/^.{1,10} -{24} >8 -{24}$/m);
 
   return callGit(project, ['stripspace', '--strip-comments'], { input: message });
 }
 
-// Examines the commits that are in HEAD and not in "from".
+function listCommits(project, start) {
+  return callGit(project, ['log', '--format=%H%n%B%x00', `${start}..HEAD`])
+    .split('\0')
+    .map(text => text.trimStart())
+    .filter(Boolean)
+    .map(text => {
+      const [hash, ...lines] = text.split('\n');
+
+      return { hash, message: lines.join('\n') };
+    });
+}
+
+/**
+ * Examines the commits that are in HEAD and not in "from".
+ * @param {string} project - The root folder of the project.
+ * @param {{ tools: string }} settings - The group "git" of flow.yaml, with a tool that examines messages.
+ * @param {string} from - A commit or a branch.
+ * @returns {{ count: number, problems: string | null }} The number of commits, and their problems.
+ * @throws {UserError} When "from" does not exist, or the packages are not installed.
+ */
 export function findRangeProblems(project, settings, from) {
   const start = findCommit(project, from);
 
@@ -107,22 +152,13 @@ export function findRangeProblems(project, settings, from) {
     throw new UserError(`The commit "${from}" does not exist. In CI, get the full history of the repository.`);
   }
 
-  const commits = callGit(project, ['log', '--format=%H%n%B%x00', `${start}..HEAD`]).split('\0').map(text => text.trimStart()).filter(Boolean);
+  const commits = listCommits(project, start);
 
   if (commits.length === 0) {
     return { count: 0, problems: null };
   }
 
-  if (settings.tools === 'packages') {
-    return { count: commits.length, problems: runCommitlint(project, ['--from', start, '--to', findCommit(project, 'HEAD')]) };
-  }
+  const range = { start, end: findCommit(project, 'HEAD'), commits };
 
-  const problems = commits.flatMap(text => {
-    const [commit, ...lines] = text.split('\n');
-    const found = findMessageProblems(project, settings, lines.join('\n'));
-
-    return found ? [`${commit.slice(0, 7)} ${lines[0]}\n${found}`] : [];
-  });
-
-  return { count: commits.length, problems: problems.join('\n\n') || null };
+  return { count: commits.length, problems: CHECKERS[settings.tools].findRangeProblems(project, range) };
 }

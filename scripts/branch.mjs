@@ -1,5 +1,6 @@
 // Starts, refreshes, joins and examines branches. It needs only Node and Git.
-import { checkBranchName, refreshEpic, squashFeature, startBranch } from '../src/branches.mjs';
+import { AutoMode } from '../src/auto-mode.mjs';
+import { checkBranchName, pushBranch, refreshEpic, squashFeature, startBranch } from '../src/branches.mjs';
 import { readConfig } from '../src/config.mjs';
 import { Repository } from '../src/repository.mjs';
 import { findProject, readArguments, runScript } from '../src/script.mjs';
@@ -11,10 +12,11 @@ const USAGE = `Usage: node branch.mjs <command> [options]
   start <type>/<text>      create a branch from the newest base, and select it
     --epic <branch>        start a feature from this epic branch
     --base <branch>        the base, only in the flow "own"
-  refresh <epic branch>    merge the newest integration branch into the epic
+  refresh <epic branch>    merge the newest base into the epic
   squash <branch>          put a feature into its epic as one commit
     --into <branch>        the epic branch
     --message <text>       the message of the commit
+  push                     push the selected work branch, if flow.yaml permits it
   check [<branch>]         examine the name of the branch, or of the current one
 
   --offline                use the last known state of "origin"
@@ -34,6 +36,7 @@ const COMMANDS = {
   },
   refresh: { options: ['offline'], run: refreshEpic },
   squash: { options: ['into', 'message', 'offline'], necessary: ['into', 'message'], run: squashFeature },
+  push: { options: [], hasNoName: true, run: pushBranch },
   check: { options: [], nameIsOptional: true, run: checkBranchName },
 };
 
@@ -47,7 +50,7 @@ function run() {
   }
 
   const command = Object.hasOwn(COMMANDS, commandName ?? '') ? COMMANDS[commandName] : null;
-  const isCorrect = command && rest.length === 0 && (name || command.nameIsOptional)
+  const isCorrect = command && rest.length === 0 && (command.hasNoName ? !name : name || command.nameIsOptional)
     && Object.keys(values).every(option => command.options.includes(option))
     && (command.necessary ?? []).every(option => values[option]);
 
@@ -56,8 +59,11 @@ function run() {
   }
 
   const project = findProject();
+  const { config } = readConfig(project);
 
-  const context = { project, settings: readConfig(project).config.git, repository: new Repository(project, { offline: values.offline }) };
+  // For example, an agent must not permit its own push.
+  new AutoMode(project, config).assertSameSettings();
+  const context = { project, settings: config.git, repository: new Repository(project, { offline: values.offline }) };
 
   return console.log(command.run(context, name, values));
 }

@@ -1,8 +1,9 @@
 // The work of one branch in "aif-flow": records the facts, and refuses a step when the previous one is not complete.
 import { spawnSync } from 'node:child_process';
+import { AutoMode } from './auto-mode.mjs';
 import { findNameProblem, isReleaseWork, listBaseBranches, listSharedBranches } from './branch-names.mjs';
 import { readText } from './changes.mjs';
-import { findNextStep } from './flow-steps.mjs';
+import { findNextStep, getTaskNumber, listPossibleTasks } from './flow-steps.mjs';
 import { assertStateIgnored, readEpics, readRuns, saveEpic, saveRun } from './flow-state.mjs';
 import { GATES, parseGateResult } from './gate-result.mjs';
 import { findChangedPlanFiles } from './plan-age.mjs';
@@ -19,6 +20,7 @@ export class FlowRun {
   #repository;
   #branch;
   #run;
+  #auto;
 
   /**
    * @param {string} project - The root folder of the project.
@@ -30,6 +32,7 @@ export class FlowRun {
     this.#repository = new Repository(project);
     this.#branch = this.#repository.findCurrentBranch();
     this.#run = readRuns(project).get(this.#branch) ?? null;
+    this.#auto = new AutoMode(project, config);
   }
 
   /** @returns {boolean} True when the selected branch has open work. */
@@ -60,7 +63,13 @@ export class FlowRun {
     this.#assertWorkBranch();
     assertStateIgnored(this.#project);
     this.#repository.assertReady(epic ? [epic.file] : []);
-    this.#save({ request: request.trim(), start: this.#repository.getCurrentCommit(), plan: null, gates: {}, finished: 0, ...(epic && { epic }) });
+    const start = this.#repository.getCurrentCommit();
+
+    this.#save({ request: request.trim(), start, plan: null, gates: {}, finished: 0, ...(epic && { epic }) });
+
+    if (this.#auto.isOpen) {
+      this.#auto.addWork({ branch: this.#branch, start });
+    }
   }
 
   /**
@@ -91,6 +100,52 @@ export class FlowRun {
     const rounds = status === 'fail' ? (previous?.rounds ?? 0) + (isNewRound ? 1 : 0) : 0;
 
     this.#save({ ...this.#run, gates: { ...this.#run.gates, [gate]: { status, commit, blockers, rounds } }, finished: 0 });
+
+    if (isNewRound && this.#isAuto) {
+      this.#countFailure(gate, blockers, previous);
+    }
+  }
+
+  /**
+   * Records why the agent cannot continue without the user.
+   * @param {string} reason
+   * @param {number | null} task - The number of the task, or null for the complete work.
+   * @throws {UserError} When the run is not autonomous, the task is not open, or a file is not in a commit.
+   */
+  block(reason, task) {
+    this.#assertOpen();
+
+    if (!this.#isAuto) {
+      throw new UserError('The user can answer now, so ask the user. Only an autonomous run records a blocked task.');
+    }
+
+    if (reason.trim() === '') {
+      throw new UserError('The reason is empty. Give it on the standard input: what is missing, and what the user must decide or do.');
+    }
+
+    if (task !== null && !listPossibleTasks(this.#run, this.#readTasks()).some(item => getTaskNumber(item) === task)) {
+      throw new UserError(`The plan has no open task ${task}.`);
+    }
+
+    if (this.#repository.listOpenFiles().length > 0) {
+      throw new UserError('Some files are not in a commit, and the next work must start from a clean state. Do not delete them. Make a commit on this branch first, for example "chore: save the incomplete work".');
+    }
+
+    this.#addBlocked({ task, reason: reason.replace(/\s+/g, ' ').trim() });
+  }
+
+  /**
+   * Deletes the recorded reasons, because the user solved the problem.
+   * @throws {UserError} When nothing is blocked.
+   */
+  unblock() {
+    this.#assertOpen();
+
+    if (!this.#run.blocked?.length) {
+      throw new UserError('Nothing on this branch is blocked.');
+    }
+
+    this.#save({ ...this.#run, blocked: [], failures: 0 });
   }
 
   /**
@@ -149,6 +204,12 @@ export class FlowRun {
       this.#deliverFeature(this.#run.epic);
     }
 
+    if (!unfinished && this.#isAuto) {
+      const gates = Object.fromEntries(Object.entries(this.#run.gates).map(([gate, { status }]) => [gate, status]));
+
+      this.#auto.setComplete(this.#branch, { commit: this.#repository.getCurrentCommit(), gates });
+    }
+
     saveRun(this.#project, this.#branch, null);
     this.#run = null;
   }
@@ -163,14 +224,42 @@ export class FlowRun {
       commit: this.#repository.getCurrentCommit(),
       isClean: this.#repository.listOpenFiles().length === 0,
       finishCount: this.#config.finish.length,
+      isAuto: this.#isAuto,
     });
   }
 
   /** @returns {object} The facts for a report about the work. */
   describe() {
+    const tasks = this.#readTasks();
+    const [nextTask] = this.#isAuto ? listPossibleTasks(this.#run, tasks) : tasks.filter(task => !task.isComplete);
+
     return {
-      ...this.#run, branch: this.#branch, tasks: this.#readTasks(), openFiles: this.#repository.listOpenFiles(), changedFiles: this.#findChangedFiles(), step: this.findStep(),
+      ...this.#run, branch: this.#branch, isAuto: this.#isAuto, tasks, nextTask, openFiles: this.#repository.listOpenFiles(), changedFiles: this.#findChangedFiles(), step: this.findStep(),
     };
+  }
+
+  get #isAuto() {
+    return this.#auto.includes(this.#branch);
+  }
+
+  #addBlocked(item) {
+    this.#save({ ...this.#run, blocked: [...(this.#run.blocked ?? []), item] });
+  }
+
+  // Without the user, more corrections cost money and seldom help.
+  #countFailure(gate, blockers, previous) {
+    const { fix_rounds: maximum } = this.#config.auto;
+    const failures = (this.#run.failures ?? 0) + 1;
+    const isSame = blocker => previous?.blockers?.some(({ file, summary }) => file === blocker.file && summary === blocker.summary);
+    const repeated = blockers.find(isSame);
+
+    this.#save({ ...this.#run, failures });
+
+    if (repeated) {
+      this.#addBlocked({ task: null, reason: `The gate "${gate}" found the same error again after a correction: ${repeated.summary}` });
+    } else if (failures > maximum) {
+      this.#addBlocked({ task: null, reason: `The gates are still blocked after ${maximum} corrections. This is the limit "auto.fix_rounds".` });
+    }
   }
 
   // Only the last known state, because this must also work without a network.

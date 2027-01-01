@@ -134,3 +134,23 @@ test('the script refuses arguments that it does not know', t => {
   assert.equal(tryScript(project, 'branch', 'start', 'feature/a', '--base', 'main').code, 1);
   assert.match(tryNode('/', [`${repoRoot}scripts/branch.mjs`, 'check']).output, /flow\.yaml does not exist in this folder or above it/);
 });
+
+test('a push accepts only the selected work branch, and only with a permission', t => {
+  const closed = createProject(t, { flow: 'simple' });
+
+  runScript(closed, 'branch', 'start', 'feature/a');
+  assertRefused(closed, ['push'], /does not permit a push/);
+  const project = createProject(t, { flow: 'simple', push: true });
+  const listRemote = () => git(project, ['ls-remote', '--heads', 'origin']);
+  const before = listRemote();
+
+  assertRefused(project, ['push'], /"main" is not a work branch/);
+  assertRefused(project, ['push', 'main'], /arguments are incorrect/);
+  git(project, ['switch', '--quiet', '--create', 'hotfix/a']);
+  assertRefused(project, ['push'], /"hotfix\/a" is not a work branch/);
+  assert.equal(listRemote(), before);
+  git(project, ['switch', '--quiet', 'main']);
+  runScript(project, 'branch', 'start', 'feature/a');
+  assert.match(runScript(project, 'branch', 'push'), /Pushed the branch "feature\/a"/);
+  assert.match(listRemote(), /refs\/heads\/feature\/a$/m);
+});

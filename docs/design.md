@@ -193,6 +193,7 @@ It does not start in these conditions:
 | The same error two times in sequence | `blocked` |
 | Two blocked features in sequence | stop the run |
 
+- The script counts the corrections and compares the texts of the blockers. A person ends a blocked state with `unblock`.
 - The final report starts with the assumptions and the blocked tasks.
 - It never releases, and it never merges into a shared branch. Push and a draft request need permission.
 - The state is in a local file, so `next` continues after a stop.
@@ -224,7 +225,8 @@ Shared rules are in `.ai-factory/rules/` and always apply. Rules of one part are
 - After a squash merge the branch is used up. A correction gets a new branch.
 
 **`simple`.** Based on GitHub flow: `main` and short branches. An epic is only a plan. In normal mode each feature
-has its own branch. In autonomous mode the epic uses one branch, and a blocked feature moves to its own branch.
+has its own branch. In autonomous mode the epic has the branch `epic/`, as in `staged`, and a blocked feature stays in its own
+branch. Thus both flows use the same code, and the user gets one branch.
 
 **`own`.** The project supplies branch names and a rule file. The release commands do not work.
 

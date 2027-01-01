@@ -129,14 +129,19 @@ test('a hook that stops the squash leaves the branches as they were', t => {
   assertRefused(project, squash('feature/list'), /No commit today/);
 });
 
-test('an epic is not possible in the other flows', t => {
-  const simple = createProject(t, { flow: 'simple' });
+test('simple: an epic branch starts from the main branch, and an autonomous run uses it', t => {
+  const project = createProject(t, { flow: 'simple' });
 
-  assertRefused(simple, ['start', EPIC], /an epic is only a plan/);
-  assertRefused(simple, ['start', 'feature/a', '--epic', EPIC], /an epic is only a plan/);
-  assertRefused(simple, ['refresh', EPIC], /an epic is only a plan/);
-  assertRefused(simple, squash('feature/a'), /an epic is only a plan/);
-  const own = createProject(t, { flow: 'own', rules: 'file.txt' });
+  assert.match(runScript(project, 'branch', 'start', EPIC), /from main/);
+  runScript(project, 'branch', 'start', 'feature/list', '--epic', EPIC);
+  commit(project, 'feat: list', { 'list.txt': '1\n' });
+  runScript(project, 'branch', ...squash('feature/list'));
+  assert.equal(currentBranch(project), EPIC);
+  assert.match(runScript(project, 'branch', 'refresh', EPIC), /already contains the newest "main"/);
+});
 
-  assertRefused(own, ['refresh', EPIC], /work only in the flow "staged"/);
+test('own: the epic commands do not work', t => {
+  const project = createProject(t, { flow: 'own', rules: 'file.txt' });
+
+  assertRefused(project, ['refresh', EPIC], /do not work in the flow "own"/);
 });

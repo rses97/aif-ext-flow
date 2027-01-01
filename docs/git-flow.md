@@ -40,7 +40,8 @@ feature/b        └── commits ── one commit
 ### `simple`
 
 - A work branch starts from the newest main branch, and goes back to it with a merge request.
-- An epic is only a plan. Each feature has its own branch from the main branch.
+- An epic is only a plan. Each feature has its own branch from the main branch. In the mode [`auto`](modes.md), the epic has
+  the branch `epic/<text>`, because nobody merges the features during the run.
 
 ### `own`
 
@@ -89,6 +90,9 @@ A regular expression in `git.branch_names` replaces all these rules, and the scr
 the flow `staged`, the expression must also permit your `epic/` names.
 
 `node $flow/branch.mjs check` examines the name of the current branch. Give a name to examine a different one.
+
+`node $flow/branch.mjs push` pushes the selected work branch, if `git.push` is `true`. It refuses a shared branch, `hotfix/`,
+`release/` and `rc/`.
 
 ## Work on an epic
 

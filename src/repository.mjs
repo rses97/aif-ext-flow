@@ -172,6 +172,14 @@ export class Repository {
     return { name, label: `origin/${name}`, commit: remote, local, ahead: 0 };
   }
 
+  /**
+   * Pushes a branch to the branch with the same name in "origin". Git refuses this when "origin" has other commits.
+   * @param {string} name - A branch on this computer.
+   */
+  push(name) {
+    this.#call(['push', '--quiet', '--set-upstream', 'origin', `${LOCAL_PREFIX}${name}:${LOCAL_PREFIX}${name}`]);
+  }
+
   /** Creates a branch without an upstream branch, and selects it. */
   createBranch(name, commit) {
     this.#call(['switch', '--quiet', '--no-track', '--create', name, commit]);

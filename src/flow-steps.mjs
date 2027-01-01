@@ -2,6 +2,35 @@
 // step itself, so a stop at any time cannot make it incorrect.
 import { GATES } from './gate-result.mjs';
 
+/**
+ * The word before the number can be in a different language.
+ * @type {(task: { text: string }) => number}
+ */
+export const getTaskNumber = ({ text }) => Number(/\d+/.exec(text)[0]);
+
+/**
+ * @param {import('./flow-state.mjs').Run} run
+ * @param {{ text: string, isComplete: boolean }[]} tasks - The tasks of the plan.
+ * @returns {{ text: string, isComplete: boolean }[]} The open tasks that no recorded reason stops.
+ */
+export function listPossibleTasks({ blocked = [] }, tasks) {
+  const numbers = new Set(blocked.map(({ task }) => task));
+
+  return tasks.filter(task => !task.isComplete && !numbers.has(getTaskNumber(task)));
+}
+
+/**
+ * @param {import('./flow-state.mjs').Run} run
+ * @param {{ text: string, isComplete: boolean }[]} tasks - The tasks of the plan.
+ * @returns {boolean} True when an agent cannot continue this work without the user.
+ */
+export function isWorkBlocked(run, tasks) {
+  const { blocked = [] } = run;
+  const hasOpenTask = tasks.some(task => !task.isComplete);
+
+  return blocked.some(({ task }) => task === null) || (hasOpenTask && listPossibleTasks(run, tasks).length === 0);
+}
+
 function findGateStep(run, gate, { commit, isClean }) {
   const result = run.gates[gate];
 
@@ -42,10 +71,15 @@ function findLastStep(run, { commit, isClean, finishCount }) {
  * @param {string} facts.commit - The newest commit of the branch.
  * @param {boolean} facts.isClean - False when a file is not in a commit.
  * @param {number} facts.finishCount - The number of steps in "finish" of flow.yaml.
+ * @param {boolean} [facts.isAuto] - The agent works without the user, so a recorded reason stops the work.
  * @returns {{ name: string, gate?: string, reason?: string }} The name is "plan", "implement", "verify", "review", "fix",
- * "finish", "commit" or "close".
+ * "finish", "commit", "close" or "blocked".
  */
 export function findNextStep(run, facts) {
+  if (facts.isAuto && isWorkBlocked(run, facts.tasks)) {
+    return { name: 'blocked' };
+  }
+
   if (!run.plan) {
     return { name: 'plan' };
   }

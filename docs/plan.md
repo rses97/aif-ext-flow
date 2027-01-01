@@ -151,22 +151,37 @@ hosts are not tested. Phase 9 uses the commands on GitHub.
 
 Goal: `/aif-flow auto` completes a task without questions, or stops with a clear reason.
 
-- [ ] 8.1 Add the start conditions, the limits and the assumption log.
-- [ ] 8.2 Add `blocked` tasks, and continue with independent work.
-- [ ] 8.3 Prove the no-questions mode of the upstream skills. It was read in the source, but it was not run.
-- [ ] 8.4 Add the permission list and the start command for Claude Code.
-- [ ] 8.5 Test a stop by a usage limit, and the next run.
-- [ ] 8.6 Trial run: one small task and one epic in a test project. Record cost, assumptions and errors.
-- [ ] 8.7 Write `docs/modes.md`.
+- [x] 8.1 Add the start conditions, the limits and the assumption log.
+- [x] 8.2 Add `blocked` tasks, and continue with independent work.
+- [x] 8.3 Prove the no-questions mode of the upstream skills. It was read in the source, but it was not run.
+- [x] 8.4 Add the permission list and the start command for Claude Code.
+- [x] 8.5 Test a stop by a usage limit, and the next run.
+- [x] 8.6 Trial run: one small task and one epic in a test project. Record cost, assumptions and errors.
+- [x] 8.7 Write `docs/modes.md`.
 
 Done when: both trial runs end as complete or `blocked`, with no question, no push and no change in a shared branch.
+
+Result of the trial runs, with agents of one Claude Code session:
+
+- **Small task** (Python, `staged`): complete in one commit, with verify and review. Two assumptions: an unknown discount code is an
+  error, and the total is not rounded. No error of a script. One agent with about 132,000 tokens, and two subagents.
+- **Epic** (monorepo, `simple`, three features): two features are merged into the epic branch. The third one needs an exchange
+  rate service without an address and a key. The agent did its independent tasks, and blocked the last one. Six assumptions.
+  The agent was stopped without a warning during the second feature, and a new agent without memory continued with
+  `auto next`. This replaces a usage limit, because a real limit cannot be caused on purpose. The second agent used about
+  149,000 tokens, and two subagents. The cost of the first one is not known, because it was stopped.
+- The upstream skills asked nothing with the line `HANDOFF_MODE: 1`.
+- No branch in `origin` and no shared branch changed.
+- After the trials, the report got the results of the gates and the commits of the blocked work, and the guides got corrections.
+  The corrected guides did not run again.
+- Not tested: the start script with the real Claude Code. The tests use a small program with this name. Item 9.1 contains it.
 
 ## Phase 9. Version 1.0.0
 
 - [ ] 9.1 Run the flow in opencode, and write down what is different. Codex and Cursor need an installed copy.
   Also make sure that they read their MCP settings.
   In Claude Code, run the parts that phase 5 did not run: `fix`, the hook after a context summary, and the start with
-  `/aif-flow`.
+  `/aif-flow`. Also run `auto.mjs start`, and examine if the permission list is sufficient.
 - [ ] 9.2 Read all documentation as a new user, and install from the start with only these pages.
 - [ ] 9.3 Write the upgrade procedure for a new ai-factory version.
 - [ ] 9.4 Release 1.0.0 with the release commands of this workflow.

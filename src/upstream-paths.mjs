@@ -1,0 +1,18 @@
+// The user can move the folders of ai-factory in ".ai-factory/config.yaml".
+import { isMap, parseDocument } from '../third-party/yaml.mjs';
+import { readText } from './changes.mjs';
+
+const defaults = {
+  plans: '.ai-factory/plans/',
+  plan: '.ai-factory/PLAN.md',
+  fix_plan: '.ai-factory/FIX_PLAN.md',
+  patches: '.ai-factory/patches/',
+  rules: '.ai-factory/rules/',
+  rules_file: '.ai-factory/RULES.md',
+};
+
+export function readUpstreamPaths(project) {
+  const document = parseDocument(readText(project, '.ai-factory/config.yaml') ?? '');
+  const own = document.errors.length === 0 && isMap(document.contents) ? document.toJS().paths : null;
+  return Object.fromEntries(Object.entries(defaults).map(([key, value]) => [key, String(own?.[key] ?? value).replace(/^\.\//, '')]));
+}

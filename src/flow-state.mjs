@@ -21,14 +21,39 @@ const FORMAT_VERSION = 1;
  * @property {number} finished - The number of complete steps from "finish" in flow.yaml.
  */
 
+const isGroup = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+
 function parseState(text) {
   try {
-    const { version, runs } = JSON.parse(text);
+    const state = JSON.parse(text);
 
-    return version === FORMAT_VERSION && runs && typeof runs === 'object' ? runs : null;
+    return state.version === FORMAT_VERSION && isGroup(state.runs) ? state : null;
   } catch {
     return null;
   }
+}
+
+function readState(project) {
+  const text = readText(project, STATE_FILE);
+  const state = text === null ? { version: FORMAT_VERSION, runs: {} } : parseState(text);
+
+  if (!state) {
+    throw new UserError(`${STATE_FILE} is incorrect, or a newer version of the extension wrote it. If you delete it, the plans and the commits stay, but the results of the checks and the review are lost.`);
+  }
+
+  return state;
+}
+
+function saveState(project, state) {
+  const target = path.join(project, STATE_FILE);
+  const temporary = `${target}.new`;
+
+  mkdirSync(path.dirname(target), { recursive: true });
+  // A link with this name can lead outside the project. "readState" examined only the folder and the file itself.
+  rmSync(temporary, { force: true });
+  // A stop during the write must not damage the old file.
+  writeFileSync(temporary, formatJson(state), { flag: 'wx' });
+  renameSync(temporary, target);
 }
 
 /**
@@ -37,14 +62,7 @@ function parseState(text) {
  * @throws {UserError} When the file is incorrect.
  */
 export function readRuns(project) {
-  const text = readText(project, STATE_FILE);
-  const runs = text === null ? {} : parseState(text);
-
-  if (!runs) {
-    throw new UserError(`${STATE_FILE} is incorrect, or a newer version of the extension wrote it. If you delete it, the plans and the commits stay, but the results of the checks and the review are lost.`);
-  }
-
-  return new Map(Object.entries(runs));
+  return new Map(Object.entries(readState(project).runs));
 }
 
 /**
@@ -53,7 +71,8 @@ export function readRuns(project) {
  * @param {Run | null} run - The new record. Null deletes the record.
  */
 export function saveRun(project, branch, run) {
-  const runs = readRuns(project);
+  const state = readState(project);
+  const runs = new Map(Object.entries(state.runs));
 
   if (run) {
     runs.set(branch, run);
@@ -61,13 +80,5 @@ export function saveRun(project, branch, run) {
     runs.delete(branch);
   }
 
-  const target = path.join(project, STATE_FILE);
-  const temporary = `${target}.new`;
-
-  mkdirSync(path.dirname(target), { recursive: true });
-  // A link with this name can lead outside the project. "readRuns" examined only the folder and the file itself.
-  rmSync(temporary, { force: true });
-  // A stop during the write must not damage the old file.
-  writeFileSync(temporary, formatJson({ version: FORMAT_VERSION, runs: Object.fromEntries(runs) }), { flag: 'wx' });
-  renameSync(temporary, target);
+  saveState(project, { ...state, runs: Object.fromEntries(runs) });
 }

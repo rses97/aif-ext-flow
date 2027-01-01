@@ -1,4 +1,6 @@
 // The command "ai-factory flow init".
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { agreeAndWrite, createDecision, printToolProblems } from './agreement.mjs';
 import { planInstallation, readInstallation } from './ai-factory.mjs';
 import { createChange } from './changes.mjs';
@@ -6,7 +8,8 @@ import { findChecks } from './checks.mjs';
 import { changeConfigText, CONFIG_FILE, createConfigText, createDefaultConfig, parseConfig, readConfig } from './config.mjs';
 import { findLocalManager } from './hooks.mjs';
 import { planClaudeFile, planOwnedParts } from './owned-parts.mjs';
-import { findHost, findProductionBranch } from './project-facts.mjs';
+import { findHost, findMissingContext, findProductionBranch } from './project-facts.mjs';
+import { planSkillLinks } from './shared-skills.mjs';
 import { openTerminal } from './terminal.mjs';
 import { findVersionFiles } from './version-files.mjs';
 import { runWizard } from './wizard.mjs';
@@ -52,12 +55,20 @@ async function writeSetup(terminal, { state, existing, installed }) {
     project,
     terminal,
     kept,
-    changes: [createChange(project, { file: CONFIG_FILE, after: text }), claude, ...changes].filter(Boolean),
+    changes: [createChange(project, { file: CONFIG_FILE, after: text }), claude, ...changes, ...planSkillLinks(project, agents)].filter(Boolean),
     installation: planInstallation(installed, agents),
   });
 
   if (isWritten) {
     printEnd(terminal, project, config);
+    printUnusedFolders(terminal, project, installed.filter(agent => !agents.includes(agent.id)));
+  }
+}
+
+// ai-factory deletes the skills of an agent that the user removed, but not a skill with a text from an extension.
+function printUnusedFolders(terminal, project, removedAgents) {
+  for (const { id, skillsDir } of removedAgents.filter(agent => existsSync(path.join(project, agent.skillsDir)))) {
+    terminal.print(`The project does not use ${id} now, but some skills are still in ${skillsDir}. Examine this folder, and delete the skills that you do not need.`);
   }
 }
 
@@ -67,6 +78,12 @@ function printEnd(terminal, project, config) {
 
   if (!checks.some(check => check.proves === 'behaviour')) {
     terminal.print(`No check shows that the code works. Add one to "checks" in ${CONFIG_FILE}, or run "ai-factory flow init" again.`);
+  }
+
+  const missing = findMissingContext(project);
+
+  if (missing) {
+    terminal.print(missing);
   }
 
   printToolProblems(text => terminal.print(text), project, config);

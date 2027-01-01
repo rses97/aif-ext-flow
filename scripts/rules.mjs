@@ -13,8 +13,8 @@ const USAGE = `Usage: node rules.mjs [options] [path ...]
 Without a path, the script uses the files that the current branch changes.
 
   --base <branch>  compare with this branch, and not with the one in flow.yaml
-  --map            show all rules
-  --check          examine the size, the header and the links of all rules
+  --map            show all rules and skills
+  --check          examine the size, the header and the links of all rules, and the size of the other files for agents
   --lessons        show the lessons without a decision, and the general ones
   --help           show this text`;
 
@@ -34,9 +34,12 @@ function readPaths(project, values) {
   }))];
 }
 
-function formatTopic({ file, when, paths }, withPaths = false) {
-  return `- ${file}${when ? ` - ${when.replace(/\s+/g, ' ').trim()}` : ''}${withPaths && paths.length > 0 ? ` (${paths.join(', ')})` : ''}`;
+function formatItem(name, { when, paths = [] }, withPaths = false) {
+  return `- ${name}${when ? ` - ${when.replace(/\s+/g, ' ').trim()}` : ''}${withPaths && paths.length > 0 ? ` (${paths.join(', ')})` : ''}`;
 }
+
+const formatTopic = (topic, withPaths) => formatItem(topic.file, topic, withPaths);
+const formatSkill = (skill, withPaths) => formatItem(skill.name, skill, withPaths);
 
 function showSelection(project, config, { paths, base: wantedBase }) {
   const { files, base } = paths.length > 0
@@ -60,13 +63,13 @@ function showSelection(project, config, { paths, base: wantedBase }) {
   lines.push('');
 
   if (topics.length > 0) {
-    lines.push('Rules. Read each one, unless its condition does not fit your change. A later rule is stronger:', ...topics.map(topic => formatTopic(topic)));
+    lines.push('Architecture and rules. Read each file completely, unless its condition does not fit your change. A later rule is stronger:', ...topics.map(topic => formatTopic(topic)));
   } else {
     lines.push('Rules: none');
   }
 
   if (skills.length > 0) {
-    lines.push('', 'Skills for this change:', ...skills.map(skill => `- ${skill}`));
+    lines.push('', 'Skills. Use each one, unless its condition does not fit your change:', ...skills.map(skill => formatSkill(skill)));
   }
 
   lines.push('', ...(checks.length > 0
@@ -86,8 +89,12 @@ function showMap(project, config) {
   const show = area => topics.filter(topic => topic.area === area).map(topic => formatTopic(topic, true));
   const lines = ['Shared rules:', ...show(null)];
 
-  for (const [name, { paths }] of Object.entries(config.areas)) {
-    lines.push('', `Area ${name} (${paths.join(', ')}):`, ...show(name));
+  if (config.skills.length > 0) {
+    lines.push('', 'Shared skills:', ...config.skills.map(skill => formatSkill(skill, true)));
+  }
+
+  for (const [name, { paths, skills }] of Object.entries(config.areas)) {
+    lines.push('', `Area ${name} (${paths.join(', ')}):`, ...show(name), ...(skills.length > 0 ? [`Skills: ${skills.join(', ')}`] : []));
   }
 
   console.log(lines.join('\n'));

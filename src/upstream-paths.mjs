@@ -4,6 +4,8 @@ import { isMap, parseDocument } from '../third-party/yaml.mjs';
 import { readText } from './changes.mjs';
 
 const DEFAULT_PATHS = {
+  description: '.ai-factory/DESCRIPTION.md',
+  architecture: '.ai-factory/ARCHITECTURE.md',
   plans: '.ai-factory/plans/',
   plan: '.ai-factory/PLAN.md',
   fix_plan: '.ai-factory/FIX_PLAN.md',
@@ -23,6 +25,12 @@ export function readUpstreamPaths(project) {
 
   return Object.fromEntries(Object.entries(DEFAULT_PATHS).map(([key, value]) => [key, String(own?.[key] ?? value).replace(/^\.\//, '')]));
 }
+
+/**
+ * @param {string} architecture - The path of the file about the architecture, from "readUpstreamPaths".
+ * @returns {string} The folder with one file for each topic of the architecture, relative to the root folder.
+ */
+export const getArchitectureFolder = architecture => path.posix.join(path.posix.dirname(architecture), 'architecture');
 
 /**
  * @param {string} project - The root folder of the project.

@@ -119,7 +119,12 @@ export const SCHEMA = group({
     of: group({ paths: { ...PATTERNS_RULE, required: true }, skills: list(text()), checks: CHECKS_RULE }),
     fallback: {},
   },
-  rules: group({ max_lines: { type: 'number', whole: true, fallback: 200 } }),
+  skills: list(group({ name: text(), when: text({ fallback: null }), paths: PATTERNS_RULE })),
+  rules: group({
+    max_lines: { type: 'number', whole: true, fallback: 200 },
+    max_characters: { type: 'number', whole: true, fallback: 15_000 },
+    max_agents_file_characters: { type: 'number', whole: true, fallback: 6000 },
+  }),
   mcp: group({
     sets: list(choice(['docs', 'browser', 'browser-diagnostics'])),
     servers: {
@@ -161,18 +166,19 @@ function findGitConflicts({ git }) {
   ];
 }
 
-function findRepeatedChecks(keys, checks) {
-  const names = checks.map(check => check.name);
+function findRepeatedNames(keys, items) {
+  const names = items.map(item => item.name);
 
   return names.flatMap((name, index) => (
     names.indexOf(name) === index ? [] : [[[...keys, index, 'name'], `repeats the name "${name}"`]]
   ));
 }
 
-function findCheckConflicts({ checks, areas }) {
+function findNameConflicts({ checks, areas, skills }) {
   return [
-    ...findRepeatedChecks(['checks'], checks),
-    ...Object.entries(areas).flatMap(([name, area]) => findRepeatedChecks(['areas', name, 'checks'], area.checks)),
+    ...findRepeatedNames(['checks'], checks),
+    ...Object.entries(areas).flatMap(([name, area]) => findRepeatedNames(['areas', name, 'checks'], area.checks)),
+    ...findRepeatedNames(['skills'], skills),
   ];
 }
 
@@ -208,5 +214,5 @@ function findFinishConflicts({ finish }) {
  * @returns {[Array<string | number>, string][]} The path of the key and the problem, for each conflict.
  */
 export function findConflicts(config) {
-  return [findGitConflicts, findCheckConflicts, findServerConflicts, findFinishConflicts].flatMap(find => find(config));
+  return [findGitConflicts, findNameConflicts, findServerConflicts, findFinishConflicts].flatMap(find => find(config));
 }

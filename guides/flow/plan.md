@@ -38,8 +38,8 @@ After you save the plan, do not propose next steps.
 - Each task leaves the project in a working state, names its files, and names the check that proves it.
 - A test is in the same task as the code that it tests. A commit with a failing test is not a working state.
 - The requirements of the request are all in the plan, and the plan has nothing else.
-- If the plan shows two or more results that can be merged alone, the request is too large. Propose an epic to the user. If
-  the user accepts, follow `epic-from-task.md` in the folder of this guide.
+- If the plan shows two or more results that can be merged alone, or has more than about 75,000 characters, the request
+  is too large. Propose an epic to the user. If the user accepts, follow `epic-from-task.md` in the folder of this guide.
 
 Correct the plan file directly.
 

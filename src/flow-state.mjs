@@ -10,6 +10,9 @@ import { UserError } from './user-error.mjs';
 /** The path of the file, relative to the root folder of the project. */
 export const STATE_FILE = '.ai-factory/flow-state.json';
 
+/** The folder with one file of notes for each branch. It is not in Git, so it must not depend on a path of the user. */
+export const NOTES_FOLDER = '.ai-factory/notes';
+
 const FORMAT_VERSION = 1;
 
 /**

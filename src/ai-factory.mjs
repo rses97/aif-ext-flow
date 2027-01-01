@@ -57,15 +57,16 @@ function listAvailableSkills() {
 
 /**
  * @param {string} project - The root folder of the project.
- * @returns {{ id: string, hasAllSkills: boolean, servers: string[] }[]} The agents that ai-factory installed.
+ * @returns {{ id: string, skillsDir: string, hasAllSkills: boolean, servers: string[] }[]} The agents that ai-factory installed.
  * @throws {UserError} When the folder with the upstream skills does not exist.
  */
 export function readInstallation(project) {
   const { agents } = JSON.parse(readFileSync(path.join(project, '.ai-factory.json'), 'utf8'));
   const available = listAvailableSkills();
 
-  return agents.map(({ id, installedSkills, mcp }) => ({
+  return agents.map(({ id, skillsDir, installedSkills, mcp }) => ({
     id,
+    skillsDir,
     hasAllSkills: available.every(skill => installedSkills.includes(skill)),
     servers: Object.keys(mcp ?? {}).filter(name => mcp[name]),
   }));

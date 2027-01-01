@@ -5,7 +5,7 @@ import path from 'node:path';
 import { formatHook, HOOK_NAME, HOOKS_FILE, readAgentHook, replaceAgentHook } from './agent-hooks.mjs';
 import { BLOCK_FILES, readBlock, replaceBlock } from './block.mjs';
 import { createChange, diffTexts, hashText, isSameText, readText } from './changes.mjs';
-import { STATE_FILE } from './flow-state.mjs';
+import { NOTES_FOLDER, STATE_FILE } from './flow-state.mjs';
 import { isHookOfExtension } from './hooks.mjs';
 import { listTemplates, readTemplate, version } from './installed-extension.mjs';
 import { findSettingsFile, listServers } from './mcp.mjs';
@@ -30,7 +30,7 @@ function listIgnoreParts(project, { plans: { tracked } }) {
   const { plans, plan, fix_plan: fixPlan } = readUpstreamPaths(project);
   const planFiles = tracked ? [] : ['# The plans of the agents are local files.', ...[plans, plan, fixPlan].map(file => `/${file.replace(/^\//, '')}`)];
 
-  return [['.gitignore#block', ['# The open work of this computer.', `/${STATE_FILE}*`, ...planFiles, ''].join('\n')]];
+  return [['.gitignore#block', ['# The open work of this computer.', `/${STATE_FILE}*`, `/${NOTES_FOLDER}/`, ...planFiles, ''].join('\n')]];
 }
 
 function listToolParts(project, { git }) {
@@ -43,11 +43,19 @@ function listToolParts(project, { git }) {
   return [...listTemplateParts('templates/tools', TOOLS_FOLDER), ...hook];
 }
 
+// The two browser servers can do the same work, so the agent needs a rule only when the project has both.
+const needsBrowserRule = ({ mcp }) => ['browser', 'browser-diagnostics'].every(set => mcp.sets.includes(set));
+
+const createAgentsBlock = config => [
+  readTemplate('templates/agents-block.md'),
+  ...(needsBrowserRule(config) ? [readTemplate('templates/agents-block-browsers.md')] : []),
+].join('');
+
 // Returns the content of each part that the project must have.
 function listWantedParts(project, config, agents) {
   return new Map([
     ...listTemplateParts('templates/ai-factory', '.ai-factory'),
-    ['AGENTS.md#block', readTemplate('templates/agents-block.md')],
+    ['AGENTS.md#block', createAgentsBlock(config)],
     ...listIgnoreParts(project, config),
     ...listToolParts(project, config),
     ...(agents.includes('claude') ? [[HOOK_ID, formatHook()]] : []),

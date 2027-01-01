@@ -16,6 +16,8 @@ jobs:
       fail-fast: false
       matrix:
         node: [22, 24]
+        # Each part runs different test files at the same time as the others. Change also the total in the command.
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -23,7 +25,7 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
-      - run: npm test
+      - run: node --test --test-shard=${{ matrix.part }}/4 "tests/*.test.mjs"
 
   # Sends a release to npm for approval. The users get it only after a maintainer approves it on npm with a second factor.
   # This job is off until the repository variable NPM_PUBLISH is "true". npm must know this file and the environment as a trusted

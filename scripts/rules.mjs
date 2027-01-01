@@ -1,11 +1,11 @@
 // Shows an agent the rules, the skills and the checks for its change. It needs only Node and Git.
-import { existsSync, statSync } from 'node:fs';
+import { statSync } from 'node:fs';
 import path from 'node:path';
-import { parseArgs } from 'node:util';
 import { findChangedFiles, listProjectFiles } from '../src/changed-files.mjs';
 import { configFile, readConfig } from '../src/config.mjs';
 import { listLessons } from '../src/lessons.mjs';
 import { findRuleProblems, listTopics, selectForFiles } from '../src/rules.mjs';
+import { findProject, readArguments, runScript } from '../src/script.mjs';
 import { UserError } from '../src/user-error.mjs';
 
 const usage = `Usage: node rules.mjs [options] [path ...]
@@ -17,15 +17,6 @@ Without a path, the script uses the files that the current branch changes.
   --check          examine the size, the header and the links of all rules
   --lessons        show the lessons without a decision, and the general ones
   --help           show this text`;
-
-function findProject() {
-  for (let folder = process.cwd(); ; folder = path.dirname(folder)) {
-    if (existsSync(path.join(folder, configFile))) return folder;
-    if (folder === path.dirname(folder)) {
-      throw new UserError(`${configFile} does not exist in this folder or above it. Run "ai-factory flow init".`);
-    }
-  }
-}
 
 // A path can be a file that does not exist yet. A folder means all files in it.
 function readPaths(project, values) {
@@ -91,21 +82,10 @@ function check(project, config) {
   console.log(`The rules are correct. Number of files: ${listTopics(project, config).length}.`);
 }
 
-function readArguments() {
-  try {
-    return parseArgs({
-      allowPositionals: true,
-      options: {
-        base: { type: 'string' }, map: { type: 'boolean' }, check: { type: 'boolean' }, lessons: { type: 'boolean' }, help: { type: 'boolean' },
-      },
-    });
-  } catch (error) {
-    throw new UserError(`${error.message}\n\n${usage}`);
-  }
-}
-
 function run() {
-  const { values, positionals } = readArguments();
+  const { values, positionals } = readArguments({
+    base: { type: 'string' }, map: { type: 'boolean' }, check: { type: 'boolean' }, lessons: { type: 'boolean' },
+  }, usage);
   if (values.help) return console.log(usage);
   const modes = ['map', 'check', 'lessons'].filter(name => values[name]);
   if (modes.length + (values.base !== undefined || positionals.length > 0 ? 1 : 0) > 1 || (values.base !== undefined && positionals.length > 0)) {
@@ -119,10 +99,4 @@ function run() {
   return showSelection(project, config, positionals, values.base);
 }
 
-try {
-  run();
-} catch (error) {
-  if (!(error instanceof UserError)) throw error;
-  console.error(error.message);
-  process.exitCode = 1;
-}
+runScript(run);

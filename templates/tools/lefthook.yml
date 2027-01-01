@@ -1,0 +1,5 @@
+# The file lefthook.yml in the root folder includes this file. An update of the extension replaces it.
+commit-msg:
+  commands:
+    aif-workflow:
+      run: node .ai-factory/extensions/aif-workflow/scripts/commits.mjs --file {1}

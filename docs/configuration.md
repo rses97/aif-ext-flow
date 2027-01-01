@@ -10,12 +10,11 @@ extension does not change it. Commit it, so all developers and agents use the sa
 - `.ai-factory/config.yaml` is a different file. It contains the settings of ai-factory, for example the language and the
   folders for plans.
 
-**Version 0.3.0 only records some settings.** The scripts that use them come in later versions. The column "Used" shows
+**Version 0.4.0 only records some settings.** The scripts that use them come in later versions. The column "Used" shows
 this:
 
 - "yes": a command or a script uses the setting.
 - "agents": an agent reads the setting as an instruction, and no script makes sure that the agent obeys it.
-- "rules only": the rule script uses the setting to find the changed files. The other functions come later.
 - "later": this version only records the setting.
 
 ## Example
@@ -53,21 +52,26 @@ auto:
 | Key | Description | Default | Used |
 | --- | --- | --- | --- |
 | `git` | The branches, the tools and the permissions. | | |
-| `git.flow` | `staged`: production, integration and test branches. `simple`: one main branch and short branches. `own`: your names and your rule file. | `staged` | rules only |
-| `git.branches` | The names of the branches for each role. In `staged`, each role needs a different name. In `simple`, only `production` has an effect. | | later |
-| `git.branches.production` | The branch with the released work. | `main` | rules only |
-| `git.branches.integration` | The branch with the accepted work. | `integration` | rules only |
-| `git.branches.qa` | The disposable branch for tests. `null` means that the project does not have one. | `staging` | later |
-| `git.rules` | The file with your branch rules. It is necessary when `git.flow` is `own`. | `null` | later |
-| `git.branch_names` | `conventional` for Conventional Branch, or a regular expression that each new name must match. | `conventional` | later |
-| `git.ticket_case` | `lower` changes a ticket key in a branch name to lowercase letters. `keep` does not change it. | `lower` | later |
-| `git.tools` | The tools for commit messages, versions and the changelog. `packages`: commitlint, lefthook and release-it. `builtin`: a script with fewer functions. `own`: the project has its own tools. `none`: no tools. | `packages` | later |
+| `git.flow` | `staged`: production, integration and test branches. `simple`: one main branch and short branches. `own`: your names and your rule file. [Git flow](git-flow.md) describes them. | `staged` | yes |
+| `git.branches` | The names of the branches for each role. In `staged`, each role needs a different name. In `simple`, only `production` has an effect. | | yes |
+| `git.branches.production` | The branch with the released work. | `main` | yes |
+| `git.branches.integration` | The branch with the accepted work. | `integration` | yes |
+| `git.branches.qa` | The disposable branch for tests. `null` means that the project does not have one. | `staging` | yes |
+| `git.rules` | The file with your branch rules. It is necessary when `git.flow` is `own`. | `null` | agents |
+| `git.branch_names` | `conventional` for Conventional Branch, or a regular expression that each new name must match. | `conventional` | yes |
+| `git.ticket_case` | `lower` changes a ticket key in a branch name to lowercase letters. `keep` does not change it. | `lower` | yes |
+| `git.tools` | The tools for commit messages. `packages`: commitlint and lefthook. `builtin`: a script with fewer rules. `own`: the project has its own tools. `none`: no tools. | `packages` | yes |
+| `git.hook_manager` | Who manages the Git hooks. `auto`: the project, if its files show a different hook manager, and if not, the extension. `extension`: the extension. `project`: the project, and you add one command to your hook. | `auto` | yes |
 | `git.host` | The server for merge requests and release pages: `github`, `gitlab` or `none`. | `none` | later |
 | `git.push` | `true` permits an agent to push a work branch. | `false` | agents |
 | `git.draft_request` | `true` permits an agent to create a draft merge request. It needs `git.push: true`. | `false` | agents |
 
 `ai-factory flow init` reads the host and the main branch from the repository, so its first values can be different from
-the default values.
+the default values. If this computer already has a Git hook or the setting `core.hooksPath`, it writes
+`hook_manager: project`.
+
+After a change of `git.tools` or `git.hook_manager` by hand, run `ai-factory flow init`, and then the
+[install command](git-flow.md#install-on-each-computer) on each computer.
 
 ## `plans`
 

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { parseConfig } from '../src/config.mjs';
 import { schema } from '../src/schema.mjs';
+import { parseDocument } from '../third-party/yaml.mjs';
 import { items } from '../src/wizard.mjs';
 import { minimumSkills } from './support/flow.mjs';
 import { repoRoot } from './support/sandbox.mjs';
@@ -41,6 +42,18 @@ test('each YAML example is correct', () => {
   const examples = [...configuration.matchAll(/```yaml\n([\s\S]*?)```/g)];
   assert.ok(examples.length > 0);
   for (const [, text] of examples) parseConfig(text);
+});
+
+test('the CI examples are correct YAML, and start scripts that exist', () => {
+  const examples = [...read('docs/git-flow.md').matchAll(/```yaml\n([\s\S]*?)```/g)].map(match => parseDocument(match[1]));
+  for (const example of examples) assert.deepEqual(example.errors, []);
+  const [github, gitlab] = examples.map(example => example.toJS());
+  const commands = github.jobs.commits.steps.map(step => step.run).filter(Boolean);
+  const scripts = [...commands, ...gitlab.commits.script].flatMap(command => /\$SCRIPTS\/([\w.]+)/.exec(command)?.[1] ?? []);
+  assert.deepEqual(scripts, ['commits.mjs', 'commits.mjs', 'branch.mjs', 'commits.mjs', 'commits.mjs', 'branch.mjs']);
+  for (const script of scripts) assert.ok(existsSync(path.join(repoRoot, 'scripts', script)));
+  // The text of another person must not become a part of a command.
+  for (const command of commands) assert.doesNotMatch(command, /\$\{\{/);
 });
 
 test('docs/getting-started.md describes each question, and has the correct install command', () => {

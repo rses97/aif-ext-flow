@@ -4,14 +4,15 @@ One workflow for AI agents: request → plan → code → check → review → c
 extension of [ai-factory](https://github.com/lee-to/ai-factory) and does not depend on a language, a framework or a
 product.
 
-**Status: 0.3.0, phase 3 of 9.** The extension installs, updates and uninstalls, and a wizard sets up a project. The
-agents get the rules, the skills and the checks for the files that they change. The skill `aif-flow` has no steps yet.
+**Status: 0.4.0, phase 4 of 9.** The extension installs, updates and uninstalls, and a wizard sets up a project. The
+agents get the rules, the skills and the checks for the files that they change. Scripts create correct branches and examine commit messages. The skill `aif-flow` has no steps yet.
 The design is in [docs/design.md](docs/design.md) and the work order is in [docs/plan.md](docs/plan.md).
 
 | Page | Content |
 | --- | --- |
 | [Getting started](docs/getting-started.md) | install, set up, update and remove |
 | [Customization](docs/customization.md) | rules, areas, skills, lessons, MCP servers and hooks |
+| [Git flow](docs/git-flow.md) | branches, epics, commit messages, Git tools and CI |
 | [Configuration](docs/configuration.md) | each key of `.ai-factory/flow.yaml` |
 
 ## Requirements
@@ -85,6 +86,9 @@ npm test
 - `install.test.mjs` installs, updates and removes the extension in each test project for four agents.
 - `init-*.test.mjs`, `wizard.test.mjs` and `update-*.test.mjs` run the commands in temporary projects.
 - `rules.test.mjs` tests the search for rules in the monorepo, and `mcp.test.mjs` the settings files of the agents.
+- `branch-*.test.mjs` test the branch script in each flow, with a local remote.
+- `git-tools-*.test.mjs` run the same tests for both values of `git.tools`. The packages come from the npm registry.
+- `hooks.test.mjs` and `init-tools.test.mjs` test the Git hook, and a project with its own hook manager.
 - `config.test.mjs` tests the reader and the writer of `flow.yaml`.
 - `documentation.test.mjs` fails when a key or a question has no description.
 - `minimum-skills.test.mjs` fails when an upstream skill gets a new dependency.
@@ -102,6 +106,8 @@ Rules for a new file in `dist`:
 - Do not use the folder names `build`, `dist`, `lib` or `vendor`. Many projects ignore them in Git, but they must
   commit the extension.
 
-`src/mcp.mjs` contains the exact versions of the MCP servers. Examine them before each release.
+`src/mcp.mjs` contains the exact versions of the MCP servers, and `templates/tools/package.json` the versions of the Git
+tools. Examine them before each release. After a change of a Git tool, run `npm install --package-lock-only` in
+`templates/tools/`.
 
 After a change of the `yaml` version in `package.json`, run `npm run third-party`.

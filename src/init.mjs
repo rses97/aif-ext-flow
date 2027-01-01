@@ -2,9 +2,11 @@ import { minimumSkills, planInstallation, readInstallation, runAiFactory } from 
 import { describeChange, makeChange, writeChanges } from './changes.mjs';
 import { findChecks } from './checks.mjs';
 import { changeConfigText, configFile, createConfigText, defaultConfig, parseConfig, readConfig } from './config.mjs';
+import { findLocalManager } from './hooks.mjs';
 import { planClaudeFile, planOwnedParts } from './owned-parts.mjs';
 import { findHost, findProductionBranch } from './project-facts.mjs';
 import { openTerminal } from './terminal.mjs';
+import { findToolProblems } from './tools.mjs';
 import { runWizard } from './wizard.mjs';
 
 function proposeConfig(project) {
@@ -13,6 +15,8 @@ function proposeConfig(project) {
   const { branches } = config.git;
   const production = findProductionBranch(project);
   if (production && production !== branches.integration && production !== branches.qa) branches.production = production;
+  // The other developers cannot find a manager that is only on this computer, so the file must name it.
+  if (findLocalManager(project)) config.git.hook_manager = 'project';
   config.checks = findChecks(project);
   return config;
 }
@@ -88,16 +92,22 @@ export async function initProject(project, { defaults = false } = {}) {
       changes: [makeChange(project, configFile, text), claude, ...changes].filter(Boolean),
       installation: planInstallation(installed, state.agents, state.skills),
     });
-    if (written) printEnd(terminal?.print ?? console.log, config);
+    if (written) printEnd(terminal?.print ?? console.log, project, config);
   } finally {
     terminal?.close();
   }
 }
 
-function printEnd(print, config) {
+export function printToolProblems(print, project, config) {
+  const problems = findToolProblems(project, config.git);
+  if (problems.length > 0) print(`\nThe Git tools are not ready on this computer:\n${problems.map(problem => `- ${problem}`).join('\n')}`);
+}
+
+function printEnd(print, project, config) {
   print('\nThe setup is complete. Commit the changed files, so other developers get the same setup.');
   const all = [...config.checks, ...Object.values(config.areas).flatMap(area => area.checks)];
   if (!all.some(check => check.proves === 'behaviour')) {
     print(`No check shows that the code works. Add one to "checks" in ${configFile}, or run "ai-factory flow init" again.`);
   }
+  printToolProblems(print, project, config);
 }

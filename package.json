@@ -1,6 +1,6 @@
 {
   "name": "aif-workflow",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "Development tools of the aif-workflow extension. The extension itself has no packages.",
   "type": "module",

@@ -5,8 +5,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readBlock, replaceBlock } from './block.mjs';
 import { diffTexts, hashText, isSameText, makeChange, readText } from './changes.mjs';
+import { isHookOfExtension } from './hooks.mjs';
 import { findSettingsFile, listServers } from './mcp.mjs';
 import { pathProblem } from './schema.mjs';
+import { toolsFolder } from './tools.mjs';
 import { readUpstreamPaths } from './upstream-paths.mjs';
 import { UserError } from './user-error.mjs';
 
@@ -39,11 +41,21 @@ function listWantedParts(project, config, agents) {
     const { plans, plan, fix_plan: fixPlan } = readUpstreamPaths(project);
     parts.set('.gitignore#block', ['# The plans of the agents are local files.', ...[plans, plan, fixPlan].map(file => `/${file.replace(/^\//, '')}`), ''].join('\n'));
   }
+  if (config.git.tools === 'packages') {
+    for (const file of listFiles('templates/tools').filter(isPublished)) {
+      parts.set(file.replace('templates/tools', toolsFolder), readTemplate(file));
+    }
+    if (isHookOfExtension(project, config.git)) parts.set('lefthook.yml#block', readTemplate('templates/lefthook-block.yml'));
+  }
   for (const { settings, name, content } of listServers(config.mcp, agents)) parts.set(`${settings.file}#server:${name}`, content);
   return parts;
 }
 
-const blockStyle = file => (file === '.gitignore' ? 'hash' : 'html');
+const blockFiles = ['AGENTS.md', '.gitignore', 'lefthook.yml'];
+const blockStyle = file => (file === 'AGENTS.md' ? 'html' : 'hash');
+
+// Nobody reads the lines of this file, so the user sees only its purpose.
+const notes = { [`${toolsFolder}/package-lock.json`]: 'The exact version and the hash of each package.' };
 
 function parseId(id) {
   const [file, part = null] = id.split('#');
@@ -62,7 +74,7 @@ function replacePart(text, { file, part, server }, content) {
 
 // An update deletes parts from the record, so an incorrect path in it must not lead to other files.
 function isOwnedPlace(id) {
-  if (['AGENTS.md#block', '.gitignore#block'].includes(id)) return true;
+  if (blockFiles.some(file => id === `${file}#block`)) return true;
   const server = /^([^#]+)#server:[A-Za-z][\w-]*$/.exec(id);
   if (server) return Boolean(findSettingsFile(server[1]));
   return id.startsWith('.ai-factory/') && !id.includes('#') && !pathProblem(id);
@@ -117,7 +129,7 @@ export async function planOwnedParts(project, config, { agents, decide, askAgain
   }
   const changes = [...edits].map(([file, list]) => {
     const edit = text => list.reduce((result, change) => change(result), text);
-    const change = makeChange(project, file, edit(readText(project, file)));
+    const change = makeChange(project, file, edit(readText(project, file)), notes[file]);
     return change && { ...change, edit };
   });
   const sorted = Object.fromEntries(Object.entries(next).sort(([a], [b]) => (a < b ? -1 : 1)));

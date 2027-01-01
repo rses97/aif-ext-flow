@@ -4,6 +4,7 @@ import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { listAvailableSkills, minimumSkills, supportedAgents } from './ai-factory.mjs';
 import { findChecks, findTaskFiles, provesOf, runIn } from './checks.mjs';
+import { findHookManager } from './hooks.mjs';
 import { schema, pathProblem } from './schema.mjs';
 
 const gitKeys = schema.keys.git.keys;
@@ -17,10 +18,10 @@ const flowOptions = [
 ];
 
 const toolOptions = [
-  { value: 'packages', label: 'packages', about: 'commitlint, lefthook and release-it in .ai-factory/tools/, about 87 MB, not in Git. Each developer installs them.' },
-  { value: 'builtin', label: 'built-in script', about: 'Version, changelog and message check with fewer functions. No packages.' },
+  { value: 'packages', label: 'packages', about: 'commitlint and lefthook in .ai-factory/tools/, about 45 MB, not in Git. Each developer installs them with one command.' },
+  { value: 'builtin', label: 'built-in script', about: 'A check of the messages with fewer rules. No packages. Each developer installs the Git hook with one command.' },
   { value: 'own', label: 'own commands', about: 'The project has its own tools. The extension adds nothing.' },
-  { value: 'none', label: 'none', about: 'No tools. Nothing checks a commit message or makes a changelog.' },
+  { value: 'none', label: 'none', about: 'No tools. Nothing examines a commit message.' },
 ];
 
 const hostOptions = [
@@ -34,6 +35,13 @@ const serverOptions = [
   { value: 'browser', label: 'browser', about: 'Playwright. The agent opens pages, clicks and makes screenshots. Each computer downloads a package at the first start, and needs a browser.' },
   { value: 'browser-diagnostics', label: 'browser-diagnostics', about: 'Chrome DevTools: performance, memory, network and styles. Each computer downloads a package at the first start, and needs Chrome and Node 22.12 or later.' },
 ];
+
+const hasTools = git => ['packages', 'builtin'].includes(git.tools);
+
+function findOtherManager(project, git) {
+  if (git.hook_manager === 'extension') return null;
+  return findHookManager(project) ?? (git.hook_manager === 'project' ? 'its own' : null);
+}
 
 const labelOf = (options, value) => options.find(option => option.value === value)?.label ?? value;
 
@@ -149,7 +157,6 @@ export const items = [
   },
   {
     title: 'Git flow',
-    later: true,
     about: 'The branches that work goes through. It adds no files.',
     show: ({ config: { git } }) => {
       const { production, integration, qa } = git.branches;
@@ -166,7 +173,6 @@ export const items = [
   },
   {
     title: 'Branch names',
-    later: true,
     about: 'The rule for the name of a new branch. Conventional Branch gives names such as "feature/abc-12-export". It adds no files.',
     show: ({ config: { git } }) => (git.branch_names === 'conventional' ? 'Conventional Branch' : git.branch_names),
     async ask(terminal, { config: { git } }) {
@@ -183,11 +189,18 @@ export const items = [
   },
   {
     title: 'Git tools',
-    later: true,
-    about: 'Tools that check commit messages, and make the version and the changelog.',
-    show: ({ config: { git } }) => labelOf(toolOptions, git.tools),
-    async ask(terminal, { config: { git } }) {
+    about: 'Tools that examine each commit message. In a later version they also make the version and the changelog.',
+    show({ project, config: { git } }) {
+      const manager = hasTools(git) && findOtherManager(project, git);
+      return `${labelOf(toolOptions, git.tools)}${manager ? `. The project keeps its hook manager: ${manager}` : ''}`;
+    },
+    async ask(terminal, { project, config: { git } }) {
       git.tools = await terminal.choose(toolOptions, git.tools);
+      const manager = findHookManager(project);
+      if (!hasTools(git) || (!manager && git.hook_manager !== 'project')) return;
+      terminal.print(manager ? `  The project already uses ${manager} for Git hooks.` : '  In flow.yaml, the project has its own hook manager.');
+      const keep = await terminal.askYesNo('Keep it? Then you add one command to its hook "commit-msg" yourself.', git.hook_manager !== 'extension');
+      git.hook_manager = keep ? 'project' : 'extension';
     },
   },
   {

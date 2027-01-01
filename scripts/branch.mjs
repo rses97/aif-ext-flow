@@ -1,0 +1,52 @@
+// Starts, refreshes, joins and examines branches. It needs only Node and Git.
+import { checkBranchName, refreshEpic, squashFeature, startBranch } from '../src/branches.mjs';
+import { readConfig } from '../src/config.mjs';
+import { findProject, readArguments, runScript } from '../src/script.mjs';
+import { findToolProblems } from '../src/tools.mjs';
+import { UserError } from '../src/user-error.mjs';
+
+const usage = `Usage: node branch.mjs <command> [options]
+
+  start <type>/<text>      create a branch from the newest base, and select it
+    --epic <branch>        start a feature from this epic branch
+    --base <branch>        the base, only in the flow "own"
+  refresh <epic branch>    merge the newest integration branch into the epic
+  squash <branch>          put a feature into its epic as one commit
+    --into <branch>        the epic branch
+    --message <text>       the message of the commit
+  check [<branch>]         examine the name of the branch, or of the current one
+
+  --offline                use the last known state of "origin"
+  --help                   show this text
+
+The command "start" in flow "staged" uses the integration branch as base, and in flow "simple" the main branch.`;
+
+const commands = {
+  start: {
+    options: ['epic', 'base', 'offline'],
+    run(project, settings, name, options) {
+      const result = startBranch(project, settings, name, options);
+      const notes = findToolProblems(project, settings).map(problem => `Tell the user: ${problem}`);
+      return [result, ...notes].join('\n');
+    },
+  },
+  refresh: { options: ['offline'], run: refreshEpic },
+  squash: { options: ['into', 'message', 'offline'], necessary: ['into', 'message'], run: squashFeature },
+  check: { options: [], nameIsOptional: true, run: checkBranchName },
+};
+
+function run() {
+  const { values, positionals: [commandName, name, ...rest] } = readArguments({
+    epic: { type: 'string' }, base: { type: 'string' }, into: { type: 'string' }, message: { type: 'string' }, offline: { type: 'boolean' },
+  }, usage);
+  if (values.help) return console.log(usage);
+  const command = Object.hasOwn(commands, commandName ?? '') ? commands[commandName] : null;
+  const isCorrect = command && rest.length === 0 && (name || command.nameIsOptional)
+    && Object.keys(values).every(option => command.options.includes(option))
+    && (command.necessary ?? []).every(option => values[option]);
+  if (!isCorrect) throw new UserError(`The arguments are incorrect.\n\n${usage}`);
+  const project = findProject();
+  return console.log(command.run(project, readConfig(project).config.git, name, values));
+}
+
+runScript(run);

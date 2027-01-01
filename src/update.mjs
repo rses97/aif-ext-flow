@@ -1,6 +1,6 @@
 import { readInstallation, runAiFactory } from './ai-factory.mjs';
 import { configFile, readConfig } from './config.mjs';
-import { agreeAndWrite, makeDecision } from './init.mjs';
+import { agreeAndWrite, makeDecision, printToolProblems } from './init.mjs';
 import { planOwnedParts, planUnusedFiles, version } from './owned-parts.mjs';
 import { openTerminal } from './terminal.mjs';
 import { UserError } from './user-error.mjs';
@@ -22,7 +22,9 @@ export async function updateProject(project, { defaults = false, download = true
     const agents = readInstallation(project).map(agent => agent.id);
     const { changes, kept } = await planOwnedParts(project, existing.config, { agents, decide: makeDecision(terminal) });
     const written = await agreeAndWrite({ project, terminal, kept, changes: [...planUnusedFiles(project), ...changes] });
-    if (written) (terminal?.print ?? console.log)(`\nThe files of the project agree with aif-workflow ${version}.`);
+    const print = terminal?.print ?? console.log;
+    if (written) print(`\nThe files of the project agree with aif-workflow ${version}.`);
+    printToolProblems(print, project, existing.config);
   } finally {
     terminal?.close();
   }

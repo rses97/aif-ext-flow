@@ -40,9 +40,9 @@ stop before that, no file changes.
 | --- | --- | --- |
 | Agents | The programs that get the skills. | the skill folders |
 | Skills | The minimum for the flow, all, or your own list. | the skill folders |
-| Git flow | The branches that work goes through. | only `flow.yaml` |
+| Git flow | The branches that work goes through. [Git flow](git-flow.md) describes them. | only `flow.yaml` |
 | Branch names | The rule for the name of a new branch. | only `flow.yaml` |
-| Git tools | The tools for commit messages and versions. | only `flow.yaml` |
+| Git tools | The tools for commit messages. If the project has a hook manager, the wizard asks if it stays. | `.ai-factory/tools/` and `lefthook.yml` for `packages`, and only `flow.yaml` for the others |
 | Host | The server for merge requests. | only `flow.yaml` |
 | Checks | The commands that prove the work. | only `flow.yaml` |
 | Areas | Parts of one repository with their own rules and checks. | only `flow.yaml` |
@@ -65,23 +65,41 @@ ai-factory flow init --defaults
 
 This accepts all values and asks nothing, for example in CI. It never replaces a file that you changed.
 
-## 3. Commit
+## 3. Install the Git tools
 
-Commit `.ai-factory.json`, `.ai-factory/`, `AGENTS.md`, `CLAUDE.md`, `.gitignore`, the skill folders of your agents, and
+If you selected `packages` or `built-in script`, each developer runs this command one time on the computer:
+
+```sh
+node .ai-factory/extensions/aif-workflow/scripts/tools.mjs install
+```
+
+It installs the packages and the Git hook that examines the commit messages. [Git flow](git-flow.md#git-tools) describes
+the tools, the CI examples, and a project with its own hook manager.
+
+In the flow `staged`, the integration branch must exist. If it does not, create it and push it, for example with
+`git branch integration main` and `git push origin integration`.
+
+## 4. Commit
+
+Commit `.ai-factory.json`, `.ai-factory/`, `AGENTS.md`, `CLAUDE.md`, `.gitignore`, `lefthook.yml` if it exists, the skill folders of your agents, and
 the MCP settings files, if you selected a server.
 Then other developers and CI get the same setup, and they do not need access to this repository.
 
 Make sure that your `.gitignore` does not exclude `.ai-factory/extensions/`.
 
-## 4. Start to work
+## 5. Start to work
 
 The entry `/aif-flow` is not available in this version. Use the upstream skills in this sequence:
 
-1. `/aif-plan <request>`
-2. `/aif-implement`
-3. `/aif-verify`
-4. `/aif-review`
-5. `/aif-commit`
+1. `node .ai-factory/extensions/aif-workflow/scripts/branch.mjs start feature/<text>`. An agent can also do this.
+2. `/aif-plan <request>`
+3. `/aif-implement`
+4. `/aif-verify`
+5. `/aif-review`
+6. `/aif-commit`
+
+`/aif-plan full` can create a branch itself, from `git.base_branch` in `.ai-factory/config.yaml`. That is possibly not the
+base of your flow. To prevent this, set `git.create_branches: false` in that file.
 
 Codex uses `$` and not `/`, for example `$aif-plan`.
 
@@ -95,7 +113,8 @@ write rules, and how to add areas, skills and MCP servers.
 | `.ai-factory/flow.yaml`, `rules/`, `areas/`, `skill-context/<skill>/` in `.ai-factory/` | the project | not changed |
 | `global-skill-context.md` and `build-skill-context.md` in `.ai-factory/skill-context/` | the extension | replaced |
 | The MCP servers from `mcp` in `flow.yaml`, in the settings file of each agent | the extension | only these servers are replaced |
-| The block between the `aif-workflow` marks in `AGENTS.md` and `.gitignore` | the extension | only the block is replaced |
+| `.ai-factory/tools/` | the extension | replaced |
+| The block between the `aif-workflow` marks in `AGENTS.md`, `.gitignore` and `lefthook.yml` | the extension | only the block is replaced |
 | `CLAUDE.md` | the project | not changed. Only `flow init` adds the line `@AGENTS.md`, if it is not there |
 | `.ai-factory/flow-files.json` | the extension | replaced. It lets an update find your changes |
 
@@ -104,6 +123,12 @@ write rules, and how to add areas, skills and MCP servers.
 ```sh
 ai-factory flow update
 ```
+
+If the update changes the packages in `.ai-factory/tools/`, each developer must install the Git tools again. The command
+shows this.
+
+**From version 0.3.0:** that version only recorded the Git settings. Now `git.tools: packages` adds `.ai-factory/tools/`
+and `lefthook.yml`. If you do not want them, set `git.tools: none` before the update.
 
 The command installs the newest version, shows the changes in the files of the project, and asks.
 
@@ -127,7 +152,10 @@ ai-factory extension remove aif-workflow
 ```
 
 This deletes the extension, its skill, and its text in `aif-review`. Delete these parts yourself, if you do not need
-them: the block in `AGENTS.md` and `.gitignore`, the MCP servers, `flow.yaml`, `flow-files.json`, and in
+them: the block in `AGENTS.md`, `.gitignore` and `lefthook.yml`, the folder `.ai-factory/tools/`, the MCP servers, `flow.yaml`, `flow-files.json`, and in
 `skill-context/` the files `global-skill-context.md` and `build-skill-context.md`.
+
+Before you remove the extension, set `git.tools: none` in `flow.yaml`, and run `ai-factory flow init`. Then run
+`tools.mjs install` on each computer. This deletes the Git hook and the packages.
 
 The block in `AGENTS.md` names a script of the extension. If you keep the block, agents get an error from this command.

@@ -1,0 +1,253 @@
+// The work of one branch in "aif-flow": records the facts, and refuses a step when the previous one is not complete.
+import { spawnSync } from 'node:child_process';
+import { findNameProblem, listSharedBranches } from './branch-names.mjs';
+import { findNextStep } from './flow-steps.mjs';
+import { readRuns, saveRun, STATE_FILE } from './flow-state.mjs';
+import { GATES, parseGateResult } from './gate-result.mjs';
+import { runGit } from './git.mjs';
+import { assertPlan, readTasks } from './plan-file.mjs';
+import { Repository } from './repository.mjs';
+import { UserError } from './user-error.mjs';
+
+const BRANCH_SCRIPT = 'branch.mjs start <type>/<text>';
+
+/** The open work of the selected branch. */
+export class FlowRun {
+  #project;
+  #config;
+  #repository;
+  #branch;
+  #run;
+
+  /**
+   * @param {string} project - The root folder of the project.
+   * @param {object} config - The values of flow.yaml.
+   */
+  constructor(project, config) {
+    this.#project = project;
+    this.#config = config;
+    this.#repository = new Repository(project);
+    this.#branch = this.#repository.findCurrentBranch();
+    this.#run = readRuns(project).get(this.#branch) ?? null;
+  }
+
+  /** @returns {boolean} True when the selected branch has open work. */
+  get isOpen() {
+    return this.#run !== null;
+  }
+
+  /** @returns {string[]} The other branches on this computer with open work. */
+  listOtherBranches() {
+    return [...readRuns(this.#project).keys()].filter(name => name !== this.#branch && this.#repository.hasLocalBranch(name));
+  }
+
+  /**
+   * Records the start of the work on the selected branch.
+   * @param {string} request - The text of the user.
+   * @throws {UserError} When the branch or the working tree is not correct.
+   */
+  start(request) {
+    if (this.#run) {
+      throw new UserError(`The branch "${this.#branch}" already has open work. Run "flow.mjs next" to continue, or "flow.mjs close --unfinished" to stop it.`);
+    }
+
+    if (request.trim() === '') {
+      throw new UserError('The request is empty. Give the text of the user on the standard input.');
+    }
+
+    this.#assertWorkBranch();
+    this.#assertIgnored();
+    this.#repository.assertReady();
+    this.#save({ request: request.trim(), start: this.#repository.getCurrentCommit(), plan: null, gates: {}, finished: 0 });
+  }
+
+  /**
+   * Records the plan. A new plan makes the results of the gates invalid.
+   * @param {string} file - The path of the plan, relative to the root folder.
+   * @throws {UserError} When the flow cannot use the plan.
+   */
+  setPlan(file) {
+    this.#assertOpen();
+    assertPlan(this.#project, file);
+    this.#save({ ...this.#run, plan: file, gates: {}, finished: 0 });
+  }
+
+  /**
+   * Records the result of a gate for the newest commit.
+   * @param {string} gate - One of "GATES".
+   * @param {string} report - The text with the block "aif-gate-result".
+   * @throws {UserError} When the gate cannot run now, or the report has no correct result.
+   */
+  setGateResult(gate, report) {
+    this.#assertOpen();
+    this.#assertGateIsPossible(gate);
+    const { status, blockers } = parseGateResult(report, gate);
+    const commit = this.#repository.getCurrentCommit();
+    const previous = this.#run.gates[gate];
+    // A second result for the same commit is not a new round.
+    const isNewRound = status === 'fail' && previous?.commit !== commit;
+    const rounds = status === 'fail' ? (previous?.rounds ?? 0) + (isNewRound ? 1 : 0) : 0;
+
+    this.#save({ ...this.#run, gates: { ...this.#run.gates, [gate]: { status, commit, blockers, rounds } }, finished: 0 });
+  }
+
+  /**
+   * Does the steps from "finish" in flow.yaml, up to the first one that is an instruction.
+   * @param {object} options
+   * @param {boolean} options.isDone - The agent did the instruction that comes next.
+   * @param {(text: string) => void} options.print - Shows one text.
+   * @returns {string | null} The instruction that the agent must do now, or null when all steps are complete.
+   * @throws {UserError} When the review is not complete, or a command fails.
+   */
+  finish({ isDone, print }) {
+    this.#assertOpen();
+    const steps = this.#config.finish;
+
+    if (steps.length === 0) {
+      throw new UserError('"finish" in flow.yaml has no steps. Run "flow.mjs next".');
+    }
+
+    if (this.#run.finished < steps.length && this.findStep().name !== 'finish') {
+      throw new UserError('The steps in "finish" come after the review. Run "flow.mjs next" to see the step that comes now.');
+    }
+
+    if (isDone) {
+      this.#completeInstruction(steps);
+    }
+
+    while (this.#run.finished < steps.length) {
+      const { run: command, instruction } = steps[this.#run.finished];
+
+      if (instruction) {
+        return instruction;
+      }
+
+      print(`Run: ${command}`);
+      this.#runCommand(command);
+      this.#countFinished();
+    }
+
+    return null;
+  }
+
+  /**
+   * Deletes the record. The branch, the commits and the plan stay.
+   * @param {object} options
+   * @param {boolean} [options.unfinished] - Also when the work is not complete.
+   * @throws {UserError} When the work is not complete.
+   */
+  close({ unfinished = false }) {
+    this.#assertOpen();
+
+    if (!unfinished && this.findStep().name !== 'close') {
+      throw new UserError('The work is not complete. Run "flow.mjs next" to see the next step. To stop the work, and only when the user wants this, add "--unfinished".');
+    }
+
+    saveRun(this.#project, this.#branch, null);
+    this.#run = null;
+  }
+
+  /**
+   * @returns {{ name: string, gate?: string, reason?: string }} The next step.
+   * @throws {UserError} When the plan does not exist.
+   */
+  findStep() {
+    return findNextStep(this.#run, {
+      tasks: this.#readTasks(),
+      commit: this.#repository.getCurrentCommit(),
+      isClean: this.#repository.listOpenFiles().length === 0,
+      finishCount: this.#config.finish.length,
+    });
+  }
+
+  /** @returns {object} The facts for a report about the work. */
+  describe() {
+    const { request, start, plan, gates, finished } = this.#run;
+
+    return {
+      branch: this.#branch, request, start, plan, gates, finished, tasks: this.#readTasks(), openFiles: this.#repository.listOpenFiles(), step: this.findStep(),
+    };
+  }
+
+  #readTasks() {
+    return this.#run.plan ? readTasks(this.#project, this.#run.plan) : [];
+  }
+
+  #save(run) {
+    saveRun(this.#project, this.#branch, run);
+    this.#run = run;
+  }
+
+  #countFinished() {
+    this.#save({ ...this.#run, finished: this.#run.finished + 1 });
+  }
+
+  #completeInstruction(steps) {
+    if (!steps[this.#run.finished]?.instruction) {
+      throw new UserError('No instruction is open, so "--done" has no effect. Run "flow.mjs finish" without it.');
+    }
+
+    this.#countFinished();
+  }
+
+  #runCommand(command) {
+    const { status, error } = spawnSync(command, { cwd: this.#project, shell: true, stdio: ['ignore', 'inherit', 'inherit'] });
+
+    if (error) {
+      throw error;
+    }
+
+    if (status !== 0) {
+      throw new UserError(`The command "${command}" from "finish" in flow.yaml failed, so the work is not complete and the last commit is not permitted.`);
+    }
+  }
+
+  #assertOpen() {
+    if (!this.#run) {
+      throw new UserError(`The branch "${this.#branch ?? 'HEAD'}" has no open work. Start it with "flow.mjs start", or select the correct branch.`);
+    }
+  }
+
+  #assertWorkBranch() {
+    const settings = this.#config.git;
+
+    if (!this.#branch) {
+      throw new UserError(`No branch is selected. Run "${BRANCH_SCRIPT}" first.`);
+    }
+
+    if (listSharedBranches(settings).includes(this.#branch)) {
+      throw new UserError(`"${this.#branch}" is a shared branch. Run "${BRANCH_SCRIPT}" first.`);
+    }
+
+    const problem = findNameProblem(this.#branch, settings);
+
+    if (problem) {
+      throw new UserError(problem);
+    }
+  }
+
+  // If Git sees the file, each step makes the working tree dirty, and the file can enter a commit.
+  #assertIgnored() {
+    if (runGit(this.#project, ['check-ignore', '--quiet', STATE_FILE]).status !== 0) {
+      throw new UserError(`Git does not ignore ${STATE_FILE}. Run "ai-factory flow update --no-download", and commit the change of .gitignore.`);
+    }
+  }
+
+  #assertGateIsPossible(gate) {
+    const openTask = this.#readTasks().find(task => !task.isComplete);
+
+    if (!this.#run.plan || openTask) {
+      throw new UserError(openTask ? `The plan has an open task: ${openTask.text}` : 'The work has no plan. Record it with "flow.mjs plan <file>".');
+    }
+
+    const earlier = GATES.slice(0, GATES.indexOf(gate)).find(name => !['pass', 'warn'].includes(this.#run.gates[name]?.status));
+
+    if (earlier) {
+      throw new UserError(`The gate "${earlier}" must pass before "${gate}".`);
+    }
+
+    if (this.#repository.listOpenFiles().length > 0) {
+      throw new UserError('Some files are not in a commit, so the result does not describe a commit. Make the commit, and run the gate again.');
+    }
+  }
+}

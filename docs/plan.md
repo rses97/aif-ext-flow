@@ -83,18 +83,31 @@ Done when: the tests cover each refusal (dirty tree, old base, existing branch, 
 
 Goal: `/aif-flow <request>` goes from the request to the commit.
 
-- [ ] 5.1 Write the skill `aif-flow`: a short main file, and one file for each step.
-- [ ] 5.2 Add the size decision with one question to the user.
-- [ ] 5.3 Connect plan, implement, verify, review and commit. Create the branch with `branch.mjs`, because `aif-plan` uses
-  one base from `config.yaml` and its own name rule. Give the plan path to each skill directly, because
-  upstream finds a plan by its own branch rule.
-- [ ] 5.4 Read the last `aif-gate-result` block, and send a blocked result to a fix round.
-- [ ] 5.5 Add `finish` steps, a commit for each plan task, and the state file for `next`.
-- [ ] 5.6 Add hooks for Claude Code that keep the state after a context summary.
-- [ ] 5.7 Write `docs/how-it-works.md`.
+- [x] 5.1 Write the skill `aif-flow`: a short main file, and one file for each step. The files for the steps are in
+  `guides/flow/`, because this path is the same for each agent.
+- [x] 5.2 Add the size decision with one question to the user. An epic is only a proposal to start with the first result,
+  until phase 6.
+- [x] 5.3 Connect plan, implement, verify, review and commit. `aif-plan` uses the branch of `branch.mjs` through
+  `HANDOFF_BRANCH_PREPARED`. A test fails when an upstream skill loses a function that the guides use.
+- [x] 5.4 Read the last `aif-gate-result` block, and send a blocked result to a fix round. `flow.mjs gate` does this.
+- [x] 5.5 Add `finish` steps, a commit for each plan task, and the state file for `next`. The script calculates the next step
+  from the plan, the commits and the gate results.
+- [x] 5.6 Add hooks for Claude Code that keep the state after a context summary. One hook is sufficient, because the state
+  is always in the file.
+- [x] 5.7 Write `docs/how-it-works.md`.
 
 Done when: a small feature and a bug pass the whole flow in the TypeScript and Python projects, and `next` continues
 after a forced stop.
+
+Live runs on 2027-01-01: a feature in the TypeScript project and a bug in the Python project went from the request to
+`close`. The TypeScript run was stopped by force between a complete task and its commit, and a new agent continued with
+`next`. The defects that the runs found in the guides are corrected, but the corrected guides did not run again.
+
+These parts have only tests of the script, and no live run:
+
+- the step `fix`, because no gate was blocked;
+- the hook after a real context summary;
+- the start with `/aif-flow` in Claude Code itself. The agents of the live runs read the skill as a file.
 
 ## Phase 6. Epic
 
@@ -141,6 +154,8 @@ Done when: both trial runs end as complete or `blocked`, with no question, no pu
 
 - [ ] 9.1 Run the flow in opencode, and write down what is different. Codex and Cursor need an installed copy.
   Also make sure that they read their MCP settings.
+  In Claude Code, run the parts that phase 5 did not run: `fix`, the hook after a context summary, and the start with
+  `/aif-flow`.
 - [ ] 9.2 Read all documentation as a new user, and install from the start with only these pages.
 - [ ] 9.3 Write the upgrade procedure for a new ai-factory version.
 - [ ] 9.4 Release 1.0.0 with the release commands of this workflow.

@@ -53,15 +53,17 @@ for (const name of PROJECT_NAMES) {
     assert.ok(hasFile(project, '.ai-factory/skill-context/build-skill-context.md'));
 
     // The texts for the agents name files of the installed extension.
-    const texts = ['AGENTS.md', '.ai-factory/skill-context/global-skill-context.md', '.claude/skills/aif-review/SKILL.md']
+    const texts = ['AGENTS.md', '.ai-factory/skill-context/global-skill-context.md', '.claude/skills/aif-review/SKILL.md', '.claude/skills/aif-flow/SKILL.md']
       .map(file => readProject(project, file)).join('\n');
     const named = new Set(texts.match(/\.ai-factory\/extensions\/aif-workflow\/[\w./-]+\w/g));
 
-    assert.deepEqual([...named].map(file => path.basename(file)).toSorted(), ['branch.mjs', 'lesson-to-rule.md', 'rules.mjs']);
+    assert.deepEqual([...named].map(file => path.basename(file)).toSorted(), ['branch.mjs', 'flow.mjs', 'lesson-to-rule.md', 'rules.mjs']);
 
     for (const file of named) {
       assert.ok(hasFile(project, file), file);
     }
+
+    assert.ok(hasFile(project, '.ai-factory/extensions/aif-workflow/guides/flow/plan.md'));
 
     const { code, output } = tryNode(project, ['.ai-factory/extensions/aif-workflow/scripts/rules.mjs']);
 

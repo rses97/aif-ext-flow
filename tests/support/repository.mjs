@@ -8,13 +8,13 @@ import { git, createTempDir, repoRoot, tryNode, writeFiles } from './sandbox.mjs
 
 const EXTENSION_FOLDER = '.ai-factory/extensions/aif-workflow';
 
-export function createProject(t, settings = {}, { origin = true } = {}) {
+export function createProject(t, settings = {}, { origin = true, ...groups } = {}) {
   const project = createTempDir(t);
 
   git(project, ['init', '--quiet', '--initial-branch', 'main']);
   writeFiles(project, {
-    '.ai-factory/flow.yaml': String(new Document({ git: { tools: 'none', ...settings } })),
-    '.gitignore': '.ai-factory/extensions/\nnode_modules/\n',
+    '.ai-factory/flow.yaml': String(new Document({ git: { tools: 'none', ...settings }, ...groups })),
+    '.gitignore': '.ai-factory/extensions/\n.ai-factory/flow-state.json*\n.ai-factory/plans/\nnode_modules/\n',
     'file.txt': 'one\n',
   });
   // The Git hook starts the scripts from this place.
@@ -63,7 +63,11 @@ export function addPackageFiles(project) {
   writeFiles(project, { 'lefthook.yml': `# aif-workflow:start\n${block}# aif-workflow:end\n` });
 }
 
-export const tryScript = (project, name, ...args) => tryNode(project, [path.join(EXTENSION_FOLDER, 'scripts', `${name}.mjs`), ...args]);
+export const tryScript = (project, name, ...args) => tryScriptWithInput(project, '', name, ...args);
+
+export const tryScriptWithInput = (project, input, name, ...args) => (
+  tryNode(project, [path.join(EXTENSION_FOLDER, 'scripts', `${name}.mjs`), ...args], { input })
+);
 
 // Returns a promise of the exit code.
 export const startScript = (project, name, ...args) => new Promise((resolve, reject) => {

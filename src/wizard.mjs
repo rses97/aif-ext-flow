@@ -284,7 +284,6 @@ export const WIZARD_ITEMS = [
   },
   {
     title: 'Host',
-    later: true,
     about: 'The server for merge requests and release pages. It adds no files.',
     show: ({ config: { git } }) => getLabel(HOST_OPTIONS, git.host),
     async ask(terminal, { config: { git } }) {

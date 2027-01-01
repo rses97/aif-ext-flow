@@ -1,0 +1,54 @@
+// The guides of "aif-flow" use some functions of the upstream skills that only their text describes. An upgrade of
+// ai-factory can change them. Then a test fails here, and a person must correct the guides.
+import assert from 'node:assert/strict';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { test } from 'node:test';
+import { MINIMUM_SKILLS } from './support/flow.mjs';
+import { repoRoot } from './support/sandbox.mjs';
+
+const EXTENSION_FOLDER = '.ai-factory/extensions/aif-workflow/';
+const read = file => readFileSync(path.join(repoRoot, file), 'utf8');
+const readUpstream = file => read(`node_modules/ai-factory/skills/${file}`).replace(/\s+/g, ' ');
+const guides = readdirSync(path.join(repoRoot, 'guides/flow')).map(file => `guides/flow/${file}`);
+const pages = ['skills/aif-flow/SKILL.md', ...guides];
+
+test('the upstream skills have the functions that the guides use', () => {
+  const plan = readUpstream('aif-plan/SKILL.md');
+
+  assert.ok(plan.includes('**If `HANDOFF_BRANCH_PREPARED = 1` (Handoff owns the branch):** - Skip this entire step.'));
+  assert.ok(plan.includes('`plan_file_stem = HANDOFF_BRANCH_NAME` with every `/` replaced by `-`'));
+  assert.ok(plan.includes('`HANDOFF_BRANCH_PREPARED`: explicit prompt value if present'));
+  assert.ok(readUpstream('aif-implement/SKILL.md').includes('@<path> → explicit plan file'));
+  assert.ok(readUpstream('aif-fix/SKILL.md').includes('`--fix-now` selects `now`'));
+  assert.ok(readUpstream('aif-review/SKILL.md').includes('git log --oneline --reverse <ref>..HEAD'));
+  assert.ok(readUpstream('aif-review/SKILL.md').includes('"id": "review-validation-failed"'));
+});
+
+test('the gate contract has the version that the script reads', () => {
+  const contract = read('node_modules/ai-factory/skills/aif-verify/references/GATE-RESULT-CONTRACT.md');
+
+  assert.match(contract, /^"schema_version": 1$/m);
+  assert.match(contract, /^"status": "pass\|warn\|fail"$/m);
+  assert.match(contract, /Orchestrators must parse the last `aif-gate-result` fenced block/);
+});
+
+test('the guides name only files and minimum skills that exist', () => {
+  for (const page of pages) {
+    const text = read(page);
+
+    for (const [, file] of text.matchAll(new RegExp(`${EXTENSION_FOLDER.replaceAll('.', '\\.')}([\\w./-]+\\.(?:mjs|md))`, 'g'))) {
+      assert.ok(existsSync(path.join(repoRoot, file)), `${page}: ${file}`);
+    }
+
+    for (const [, skill] of text.matchAll(/skills? [`"](aif-[a-z-]+)[`"]/g)) {
+      assert.ok(skill === 'aif-flow' || MINIMUM_SKILLS.includes(skill), `${page}: ${skill}`);
+    }
+  }
+});
+
+test('the main file of the skill is short', () => {
+  for (const page of pages) {
+    assert.ok(read(page).split('\n').length <= 100, page);
+  }
+});

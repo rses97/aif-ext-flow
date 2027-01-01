@@ -1,10 +1,11 @@
 // Examines commit messages for a Git hook, for CI or for an agent. It uses the tools from "git.tools" in flow.yaml.
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { cleanMessage, examinesMessages, findMessageProblems, findRangeProblems } from '../src/commit-messages.mjs';
+import { cleanMessage, findMessageProblems, findRangeProblems } from '../src/commit-messages.mjs';
 import { readConfig } from '../src/config.mjs';
 import { readGit } from '../src/git.mjs';
 import { findProject, readArguments, runScript } from '../src/script.mjs';
+import { hasGitTools } from '../src/tools.mjs';
 import { UserError } from '../src/user-error.mjs';
 
 const USAGE = `Usage: node commits.mjs <option>
@@ -44,7 +45,7 @@ function run() {
   const project = findProject();
   const settings = readConfig(project).config.git;
 
-  if (!examinesMessages(settings)) {
+  if (!hasGitTools(settings)) {
     return console.log(`"git.tools" in flow.yaml is "${settings.tools}", so nothing examined the messages.`);
   }
 

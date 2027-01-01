@@ -80,6 +80,7 @@ npm test
 | `skills/` | the skills of the extension |
 | `build/` | the scripts that write the branch `dist` and the YAML parser |
 | `CLAUDE.md` | the rules for agents that work in this repository |
+| `.claude/skills/` | the skills that `CLAUDE.md` names. They are for the developers, and the users of the extension do not get them |
 | `tests/*.test.mjs` | the tests |
 | `tests/projects/` | four test projects: TypeScript, Python, empty, and a monorepo |
 | `tests/support/` | functions and lists that the tests use |

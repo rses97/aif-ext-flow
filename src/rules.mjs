@@ -87,6 +87,15 @@ export function selectForFiles(project, config, files) {
   };
 }
 
+function decodeName(target) {
+  try {
+    return decodeURIComponent(target);
+  } catch {
+    // The name contains a "%" that is not a code.
+    return target;
+  }
+}
+
 function findBrokenLinks(project, { file, content }) {
   const prose = content.replace(/^(```|~~~)[\s\S]*?^\1/gm, block => block.replace(/[^\n]/g, '')).replace(/`[^`\n]*`/g, '');
   const links = [...prose.matchAll(/\]\(\s*(?:<([^>\n]+)>|([^)\s]+))/g)].map(match => match[1] ?? match[2]);
@@ -98,11 +107,7 @@ function findBrokenLinks(project, { file, content }) {
       return false;
     }
 
-    let name = target;
-
-    try {
-      name = decodeURIComponent(target);
-    } catch { /* The name contains a "%" that is not a code. */ }
+    const name = decodeName(target);
 
     // As on a Git server, "/" is the root folder of the project.
     return !existsSync(name.startsWith('/') ? path.join(project, name) : path.join(project, path.dirname(file), name));
@@ -125,59 +130,58 @@ function listInstalledSkills(project) {
   }));
 }
 
-// Returns one text for each problem that makes a rule too large, incorrect or not visible.
-export function findRuleProblems(project, config) {
-  const files = listProjectFiles(project);
-  const problems = [];
-  const unused = (list, candidates) => list.filter(pattern => !candidates.some(createMatcher([pattern])));
+const findUnusedPatterns = (list, files) => list.filter(pattern => !files.some(createMatcher([pattern])));
 
-  for (const topic of listTopics(project, config)) {
-    const { file, content, area, paths } = topic;
+function findTopicProblems(project, topic, { files, config }) {
+  const { file, content, area, paths } = topic;
+  const maxLines = config.rules.max_lines;
+  const lineCount = content.trimEnd().split('\n').length;
+  const candidates = area === null ? files : files.filter(createMatcher(config.areas[area].paths));
+  const place = area === null ? '' : ` of the area "${area}"`;
 
-    problems.push(...topic.problems);
-    const lines = content.trimEnd().split('\n').length;
+  return [
+    ...topic.problems,
+    ...(content.trim() === '' ? [`${file}: The file is empty.`] : []),
+    ...(lineCount > maxLines ? [`${file}: The file has ${lineCount} lines, and the maximum is ${maxLines}. Divide it into topics.`] : []),
+    ...findBrokenLinks(project, topic).map(link => `${file}: The link "${link}" leads to no file.`),
+    ...findUnusedPatterns(paths, candidates).map(pattern => `${file}: The pattern "${pattern}" selects no file${place}.`),
+  ];
+}
 
-    if (content.trim() === '') {
-      problems.push(`${file}: The file is empty.`);
-    }
-
-    if (lines > config.rules.max_lines) {
-      problems.push(`${file}: The file has ${lines} lines, and the maximum is ${config.rules.max_lines}. Divide it into topics.`);
-    }
-
-    for (const link of findBrokenLinks(project, topic)) {
-      problems.push(`${file}: The link "${link}" leads to no file.`);
-    }
-
-    const candidates = area === null ? files : files.filter(createMatcher(config.areas[area].paths));
-
-    for (const pattern of unused(paths, candidates)) {
-      problems.push(`${file}: The pattern "${pattern}" selects no file${area === null ? '' : ` of the area "${area}"`}.`);
-    }
-  }
-
+function findAreaProblems(project, { files, config }) {
   const installed = listInstalledSkills(project);
 
-  for (const [name, area] of Object.entries(config.areas)) {
-    for (const pattern of unused(area.paths, files)) {
-      problems.push(`Area "${name}": The pattern "${pattern}" selects no file.`);
-    }
+  return Object.entries(config.areas).flatMap(([name, area]) => [
+    ...findUnusedPatterns(area.paths, files).map(pattern => `Area "${name}": The pattern "${pattern}" selects no file.`),
+    ...area.skills.filter(skill => installed && !installed.has(skill)).map(skill => `Area "${name}": The skill "${skill}" is not installed.`),
+  ]);
+}
 
-    for (const skill of area.skills) {
-      if (installed && !installed.has(skill)) {
-        problems.push(`Area "${name}": The skill "${skill}" is not installed.`);
-      }
-    }
-  }
-
+function findUnknownAreas(project, { areas }) {
   const folder = path.join(project, AREAS_FOLDER);
-  const folders = existsSync(folder) ? readdirSync(folder, { withFileTypes: true }).filter(entry => entry.isDirectory()) : [];
 
-  for (const { name } of folders) {
-    if (!Object.hasOwn(config.areas, name)) {
-      problems.push(`${AREAS_FOLDER}/${name}: The area "${name}" is not in flow.yaml, so no agent reads its rules.`);
-    }
+  if (!existsSync(folder)) {
+    return [];
   }
 
-  return [...problems, ...findLessonProblems(project)];
+  return readdirSync(folder, { withFileTypes: true })
+    .filter(entry => entry.isDirectory() && !Object.hasOwn(areas, entry.name))
+    .map(({ name }) => `${AREAS_FOLDER}/${name}: The area "${name}" is not in flow.yaml, so no agent reads its rules.`);
+}
+
+/**
+ * Finds each problem that makes a rule too large, incorrect or not visible.
+ * @param {string} project - The root folder of the project.
+ * @param {object} config - The values of flow.yaml.
+ * @returns {string[]} One text for each problem.
+ */
+export function findRuleProblems(project, config) {
+  const context = { files: listProjectFiles(project), config };
+
+  return [
+    ...listTopics(project, config).flatMap(topic => findTopicProblems(project, topic, context)),
+    ...findAreaProblems(project, context),
+    ...findUnknownAreas(project, config),
+    ...findLessonProblems(project),
+  ];
 }

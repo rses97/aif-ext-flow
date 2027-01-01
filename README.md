@@ -4,7 +4,7 @@ One workflow for AI agents: request → plan → code → check → review → c
 extension of [ai-factory](https://github.com/lee-to/ai-factory) and does not depend on a language, a framework or a
 product.
 
-**Status: 0.8.0, phase 8 of 9.** The extension installs, updates and uninstalls, and a wizard sets up a project. The
+**Status: before version 1.0.0.** [docs/plan.md](docs/plan.md) shows what is not tested. The extension installs, updates and uninstalls, and a wizard sets up a project. The
 agents get the rules, the skills and the checks for the files that they change. Scripts create
 correct branches and examine commit messages. The skill `aif-flow` guides one request from the plan to the commits. A large
 request becomes an epic with several features. Release commands write the version, the changelog, the tag and the release
@@ -19,6 +19,7 @@ The design is in [docs/design.md](docs/design.md) and the work order is in [docs
 | [Customization](docs/customization.md) | rules, areas, skills, lessons, MCP servers and hooks |
 | [Git flow](docs/git-flow.md) | branches, epics, commit messages, Git tools and CI |
 | [Releasing](docs/releasing.md) | releases and hotfixes, and what to do after a stop |
+| [Upgrade ai-factory](docs/upgrading-ai-factory.md) | for the developers of the extension: how to use a new version of ai-factory |
 | [Configuration](docs/configuration.md) | each key of `.ai-factory/flow.yaml` |
 
 ## Requirements
@@ -111,6 +112,17 @@ npm test
 - `upstream.test.mjs` shows that ai-factory has the functions that the design needs.
 - `core.test.mjs` finds names of frameworks, languages, trackers and companies in the core. The list is in
   `tests/support/neutral-names.mjs`. The test examines each file that goes to `dist`.
+
+To release a new version, use the release commands of the extension in this repository. `.ai-factory/flow.yaml` has their settings:
+
+```sh
+node scripts/release.mjs start
+node scripts/release.mjs cut
+git push --set-upstream origin <branch>   # then create a pull request, and merge it after CI passed
+node scripts/release.mjs finish           # shows the steps. "--yes" does them
+```
+
+Run `finish` only after CI published `dist` for the merged commit. [Releasing](docs/releasing.md) describes each step.
 
 After each push to `main`, CI runs the tests and then `build/publish.mjs`, which updates `dist`. Do not change `dist` by
 hand. A new file or folder goes to `dist` automatically, unless `build/extension-files.mjs` excludes it.

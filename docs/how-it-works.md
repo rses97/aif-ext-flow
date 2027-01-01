@@ -140,6 +140,19 @@ When a conversation becomes too long, the agent replaces it with a summary and c
   `flow init` asks before it adds it again, and with `--defaults` it does not add it.
 - **Other agents:** the block in `AGENTS.md` tells the agent to run `flow.mjs next` when it does not know the next step.
 
+## Other agents
+
+The flow is tested with Claude Code. The other agents read the same skills, guides and scripts, but these things are different:
+
+| | Claude Code | opencode | Codex, Cursor |
+| --- | --- | --- | --- |
+| What was tested | complete requests, in `aif-flow` and in the mode `auto` | version 1.3.0 finds the skills, and reads the MCP settings. No request was tested | nothing. The files come from their documentation |
+| Start | `/aif-flow` | select the skill, or write "Use the skill aif-flow: \<request>" | Codex: `$aif-flow` |
+| Only the user starts the skill | yes | version 2 obeys this setting. Version 1 possibly ignores it, and then only the description of the skill says it | not known |
+| Open work after a context summary | a hook shows it | the block in `AGENTS.md` | the block in `AGENTS.md` |
+| Review by a reader with a clean context | a subagent | a subagent | if the agent can start a subagent. If not, a new session |
+| Permission list for `auto` | `auto.mjs` | the settings of the agent | the settings of the agent |
+
 ## Limits
 
 - A guide is an instruction. The script refuses a step in an incorrect sequence, but it cannot make an agent obey.

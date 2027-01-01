@@ -8,9 +8,8 @@ Status: draft for review, 2026-12-31. The decisions and their reasons are in [de
 - Each phase includes its tests and its documentation page.
 - The code is plain JavaScript modules for Node. Tests use the test runner of Node.
 - A phase is done only when all tests pass in all test projects.
-- After a merge that changes the version in `extension.json`, wait until CI passes on `main` and publishes `dist`. Then
-  ask the user, and put the tag `v<version>` on the commit that `dist` names. The release commands of phase 7 replace
-  this step.
+- From version 0.9.0, the release commands of this extension release it. `README.md` describes the steps. Run `finish` only
+  after CI passed on `main` and published `dist`.
 
 ## Phase 1. Repository and test base
 
@@ -178,13 +177,24 @@ Result of the trial runs, with agents of one Claude Code session:
 
 ## Phase 9. Version 1.0.0
 
-- [ ] 9.1 Run the flow in opencode, and write down what is different. Codex and Cursor need an installed copy.
-  Also make sure that they read their MCP settings.
-  In Claude Code, run the parts that phase 5 did not run: `fix`, the hook after a context summary, and the start with
-  `/aif-flow`. Also run `auto.mjs start`, and examine if the permission list is sufficient.
-- [ ] 9.2 Read all documentation as a new user, and install from the start with only these pages.
-- [ ] 9.3 Write the upgrade procedure for a new ai-factory version.
-- [ ] 9.4 Release 1.0.0 with the release commands of this workflow.
+- [x] 9.1 Run the parts that were possible without the user:
+  - The step `fix`, in the mode `auto` with a hidden error in the code: `verify` found it, and the correction has a test, a
+    lesson and a new `verify` and `review`. One agent with about 101,000 tokens, and three subagents.
+  - opencode 1.3.0 finds the seven skills, and reads the MCP settings. It added a key to `opencode.json` at its first start, so the
+    working tree was not clean. The extension now writes this key itself.
+  - `how-it-works.md` shows the differences between the agents.
+- [x] 9.2 Read all documentation as a new user, and install from the start with only these pages. The install from `dist`, the
+  setup, the Git tools, the first branch, the update and the uninstall were correct. One error: the page created the
+  integration branch before the commit of the setup.
+- [x] 9.3 Write the upgrade procedure for a new ai-factory version: `upgrading-ai-factory.md`. No newer version existed, so nobody
+  used the procedure yet.
+- [ ] 9.5 Do these tests with the user. They start an agent with its own permissions, or need a program that is not installed:
+  - In Claude Code: start a request with `/aif-flow`, and work until the context summary, to see the hook.
+  - In Claude Code: run `auto.mjs start` with a small request, and examine if the permission list is sufficient.
+  - In opencode: do one complete request.
+  - In Codex and Cursor: do one complete request, and examine if they read their MCP settings.
+- [ ] 9.4 Release 1.0.0 with the release commands of this workflow, after 9.5. Version 0.9.0 is the first release with these
+  commands, and it also tests `gh` with the real GitHub.
 
 ## Documentation set
 

@@ -1,0 +1,11 @@
+# The release commands of this extension also release the extension itself. This repository does not install the extension.
+git:
+  flow: simple
+  tools: builtin
+  host: github
+
+checks:
+  - { name: test, run: npm test, proves: behaviour }
+
+release:
+  version_files: [extension.json, package.json, package-lock.json]

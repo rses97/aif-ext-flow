@@ -210,8 +210,12 @@ Result of the trial runs, with agents of one Claude Code session:
   - A live run of `/aif` in the test monorepo with Claude Code, and then `flow init`: `AGENTS.md` had 638 characters and no folder
     tree, the rules had conditions, and `rules.mjs --check` found no problem. The run wrote no MCP servers, and proposed two checks.
   - Not tested with an agent: the rules for the other ten upstream skills.
-- [ ] 9.4 Release 1.0.0 with the release commands of this workflow, after 9.5. Version 0.9.0 is the first release with these
+- [x] 9.4 Release 1.0.0 with the release commands of this workflow, after 9.5. Version 0.9.0 is the first release with these
   commands, and it also tests `gh` with the real GitHub.
+  - Trial of the move from 0.9.0 to the new name `aif-ext-flow`, with `packages` and `builtin`, also for a second developer: the
+    settings and rules stayed, and the Git hook refused an incorrect message after `tools.mjs install`.
+  - Not tested: the release page with `glab`, `branch.mjs request` with the real `gh` and `glab`, and the protected files of the
+    mode `auto` with the real Claude Code.
 - [ ] 9.8 Do these tests after 1.0.0. The user decided on 2027-01-01 that the release does not wait for them:
   - In opencode: do one complete request.
   - In Codex and Cursor: do one complete request, and examine if they read their MCP settings.

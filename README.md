@@ -65,7 +65,7 @@ skills, the update installs all of them again, and this replaces your changes in
 ai-factory extension remove aif-workflow
 ```
 
-This deletes the extension and its skills. The upstream skills, the files of your project, and the files that `flow
+This deletes the extension and its skills `aif-flow`, `lplan` and `grilling`. The upstream skills, the files of your project, and the files that `flow
 init` wrote stay.
 
 ## Development
@@ -85,7 +85,7 @@ npm test
 | `injections/` | the text that the extension adds to an upstream skill |
 | `templates/` | the texts that the extension writes into a project |
 | `third-party/` | the YAML parser in one file, with its licence |
-| `skills/` | the skills of the extension |
+| `skills/` | the skills of the extension. `lplan` and `grilling` come from other authors, with their licences. Do not change their text |
 | `build/` | the scripts that write the branch `dist` and the YAML parser |
 | `CLAUDE.md` | the rules for agents that work in this repository |
 | `.claude/skills/` | the skills that `CLAUDE.md` names. They are for the developers, and the users of the extension do not get them |

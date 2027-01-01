@@ -29,7 +29,7 @@ for (const name of PROJECT_NAMES) {
       assert.deepEqual(agent.installedSkills.toSorted(), UPSTREAM_SKILLS.toSorted(), agent.id);
 
       // ai-factory does not record the skills of an extension.
-      for (const skill of [...UPSTREAM_SKILLS, 'aif-flow']) {
+      for (const skill of [...UPSTREAM_SKILLS, 'aif-flow', 'lplan', 'grilling']) {
         assert.ok(hasFile(project, path.join(agent.skillsDir, skill, 'SKILL.md')));
       }
 
@@ -37,6 +37,10 @@ for (const name of PROJECT_NAMES) {
       const review = readProject(project, path.join(agent.skillsDir, 'aif-review/SKILL.md'));
 
       assert.equal(review.split('skill-context/build-skill-context.md').length, 2, agent.id);
+
+      const explore = readProject(project, path.join(agent.skillsDir, 'aif-explore/SKILL.md'));
+
+      assert.equal(explore.split('## Rules of the aif-workflow extension for this skill').length, 2, agent.id);
     }
 
     const after = snapshot(project);

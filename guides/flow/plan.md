@@ -4,6 +4,10 @@ Goal: a plan that the user accepted, with small tasks. Each task is one commit.
 
 ## 1. Write the plan
 
+If `git status` shows files in the research folder that are not in a commit, and they belong to this request, commit them
+first, for example with the message `docs: save the research about <topic>`. The folder is `.ai-factory/research/`, or
+`research/` next to the file `paths.research` of `.ai-factory/config.yaml`. If they do not belong to it, ask the user.
+
 Start the skill `aif-plan` with this text. Replace the parts in `<>`:
 
 ```text

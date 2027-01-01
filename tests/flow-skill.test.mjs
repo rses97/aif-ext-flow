@@ -26,6 +26,22 @@ test('the upstream skills have the functions that the guides use', () => {
   assert.ok(readUpstream('aif-review/SKILL.md').includes('"id": "review-validation-failed"'));
 });
 
+test('the added text of "aif-explore" names parts and skills that exist', () => {
+  const added = read('injections/explore.md');
+  const explore = read('node_modules/ai-factory/skills/aif-explore/SKILL.md');
+  const { skills } = JSON.parse(read('extension.json'));
+
+  assert.ok(existsSync(path.join(repoRoot, 'node_modules/ai-factory/skills/aif-explore/references/ULTRA-RESEARCH-FORMAT.md')));
+
+  for (const part of ['references/ULTRA-RESEARCH-FORMAT.md', 'paths.research', 'Success signals:', 'Decisions:', 'Active Summary']) {
+    assert.ok(added.includes(part) && explore.includes(part), part);
+  }
+
+  for (const [, skill] of added.matchAll(/the skill `([a-z-]+)`/g)) {
+    assert.ok(skills.includes(`skills/${skill}`), skill);
+  }
+});
+
 test('the gate contract has the version that the script reads', () => {
   const contract = read('node_modules/ai-factory/skills/aif-verify/references/GATE-RESULT-CONTRACT.md');
 

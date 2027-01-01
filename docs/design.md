@@ -179,6 +179,12 @@ upstream files still contain the functions that the guides use:
   commit of a task itself. Only the last commit uses `aif-commit`.
 - A bug also uses `aif-plan` and `aif-implement`, so all requests have the same steps. `aif-fix` only corrects blockers.
 
+**Before a request.** `aif-explore` is not a step of the flow, because only the user can start it. The file
+`injections/explore.md` adds three rules to it: one folder for each subject, an end with options and a recommendation, and
+a proposal how to decide. They are an injection, because `skill-context/<skill>/` belongs to the project. The rules name the
+skills `lplan` and `grilling`, so the extension contains copies of both, with their MIT licences. ai-factory replaces a skill
+of the project that has the same name, and the documentation tells this to the user.
+
 ## 6. Autonomous mode
 
 The mode is on only for the task that the user starts with `auto`.

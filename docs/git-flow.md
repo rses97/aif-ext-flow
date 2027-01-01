@@ -91,10 +91,16 @@ the flow `staged`, the expression must also permit your `epic/` names.
 
 `node $flow/branch.mjs check` examines the name of the current branch. Give a name to examine a different one.
 
-`node $flow/branch.mjs select <branch>` selects a work branch, and refuses a shared one.
-
 `node $flow/branch.mjs push` pushes the selected work branch, if `git.push` is `true`. It refuses a shared branch, `hotfix/`,
 `release/` and `rc/`.
+
+These commands are for agents in the mode `auto`. They also refuse each branch that is not a work branch:
+
+| Command | Result |
+| --- | --- |
+| `select <branch>` | selects a branch on this computer |
+| `commit` | makes a commit of the staged files. The standard input is the message. Hooks always run |
+| `request --into <base>` | pushes the branch, and creates a draft request in the repository of `origin` with `gh` or `glab`. It needs `git.draft_request: true` and `git.host`. The standard input is the title, an empty line and the description |
 
 ## Work on an epic
 

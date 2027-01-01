@@ -358,26 +358,28 @@ test('an incorrect record of a run is refused', t => {
 const readPermissions = text => createPermissions(parseConfig(text).config).permissions;
 
 test('the permission list contains the checks, and no push without a permission', () => {
-  const checks = '{ name: test, run: "cd api && make test | tee log", proves: behaviour }';
+  const checks = '{ name: test, run: "cd api && make test | tee log", proves: behaviour }, { name: units, run: "run-tests tests/*.txt", proves: behaviour }';
   const { allow, deny } = readPermissions(`git: { flow: simple }\nchecks: [${checks}]\n`);
 
   assert.ok(allow.includes('Bash(make test)') && allow.includes('Bash(tee log)'));
   assert.ok(!allow.some(rule => /push|release|^Bash$|Bash\(\*|Bash\(cd/.test(rule)), allow.join('\n'));
 
-  for (const rule of ['Bash(git push *)', 'Bash(gh *)', 'Bash(git switch *)', 'Edit(./.ai-factory/flow.yaml)']) {
+  for (const rule of ['Bash(git push *)', 'Bash(gh *)', 'Bash(git switch *)', 'Bash(git commit *)', 'Edit(./.ai-factory/flow.yaml)']) {
     assert.ok(deny.includes(rule), rule);
   }
 
   const open = readPermissions('git: { flow: staged, push: true, draft_request: true, host: github }\n');
 
-  // "branch.mjs push" pushes only the selected work branch.
-  assert.ok(open.allow.includes('Bash(gh pr create --draft *)') && open.deny.includes('Bash(git push *)'));
+  // "branch.mjs" does these things, and examines the branch and the repository.
+  assert.ok(open.deny.includes('Bash(git push *)') && open.deny.includes('Bash(gh *)'));
+  // A "*" in a check would permit each command with the same start.
+  assert.ok(![...allow, ...open.allow].some(rule => /run-tests|git commit|gh |glab /.test(rule)));
 });
 
 // A small program with the name of Claude Code writes its arguments into a file.
 test('the start command gives the prompt, the permission list and the budget', { skip: process.platform === 'win32' }, t => {
   const programs = createTempDir(t);
-  const project = createProject(t, { flow: 'simple' }, { origin: false, checks: [TEST_CHECK], auto: { budget: 2.5 } });
+  const project = createProject(t, { flow: 'simple' }, { origin: false, checks: [TEST_CHECK, { name: 'units', run: 'run-tests tests/*.txt', proves: 'behaviour' }], auto: { budget: 2.5 } });
   const auto = (...args) => tryNode(project, ['.ai-factory/extensions/aif-workflow/scripts/auto.mjs', ...args], { variables: { PATH: `${programs}:${process.env.PATH}`, OUTPUT: path.join(programs, 'args.json') } });
 
   writeFiles(programs, { claude: `#!${process.execPath}\nrequire('node:fs').writeFileSync(process.env.OUTPUT, JSON.stringify(process.argv.slice(2).concat(process.env.AIF_WORKFLOW_AUTO)));\nprocess.exit(process.argv[3].includes('next') ? 1 : 0);\n` });
@@ -386,6 +388,7 @@ test('the start command gives the prompt, the permission list and the budget', {
   const { code, output } = auto('start', 'Add "an export"; $(now)');
 
   assert.equal(code, 0, output);
+  assert.match(output, /will refuse the check "run-tests tests\/\*\.txt"/);
   const args = readJson(path.join(programs, 'args.json'));
 
   assert.deepEqual(args.slice(0, 5), ['--print', '/aif-flow auto Add "an export"; $(now)', '--permission-mode', 'dontAsk', '--settings']);

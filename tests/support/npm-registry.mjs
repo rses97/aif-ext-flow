@@ -1,9 +1,11 @@
 // A small npm registry in the memory of a separate process. It accepts "npm publish", and gives the packages to "npm pack".
+// It also accepts "npm stage publish". As on npm, the staged version is not public.
 // The first line of its output is its address.
 import { createServer } from 'node:http';
 
 const packages = new Map();
 const tarballs = new Map();
+const STAGE_PATH = '/-/stage/package/';
 
 async function readBody(request) {
   const parts = [];
@@ -30,7 +32,11 @@ const server = createServer(async (request, response) => {
   const name = decodeURIComponent(pathname.slice(1));
   const answer = (status, body) => response.writeHead(status, { 'cache-control': 'no-store' }).end(body);
 
-  if (request.method === 'PUT') {
+  if (request.method === 'POST' && pathname.startsWith(STAGE_PATH)) {
+    const { versions } = await readBody(request);
+
+    answer(201, JSON.stringify({ stageId: `staged-${Object.keys(versions).join()}` }));
+  } else if (request.method === 'PUT') {
     addVersions(name, await readBody(request));
     answer(201, '{}');
   } else if (tarballs.has(pathname)) {

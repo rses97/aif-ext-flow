@@ -1,5 +1,6 @@
 // Publishes the extension files of the current commit as a package on npm. The commit must have the tag of its version, and
 // it must be in "main".
+// "--stage" sends the version to npm for approval, and the users do not get it before that. It needs npm 11.15.0.
 // "--dry-run" shows the content of the package, needs no tag, and publishes nothing.
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -8,7 +9,10 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { withDistTree } from './dist-tree.mjs';
 
-const { values: { 'dry-run': isDryRun } } = parseArgs({ options: { 'dry-run': { type: 'boolean', default: false } } });
+const { values: { 'dry-run': isDryRun, stage: isStaged } } = parseArgs({
+  options: { 'dry-run': { type: 'boolean', default: false }, stage: { type: 'boolean', default: false } },
+});
+const command = isStaged ? ['stage', 'publish'] : ['publish'];
 
 // On Windows, npm is a command file, and Node starts it only with a shell.
 const npm = (args, options) => spawnSync('npm', args, { encoding: 'utf8', shell: process.platform === 'win32', ...options });
@@ -55,16 +59,22 @@ function publish({ git, name, version }) {
 
   try {
     git(['checkout-index', '--all', `--prefix=${folder}/`]);
-    const { status } = npm(['publish', folder, '--access', 'public', ...(isDryRun ? ['--dry-run'] : [])], { stdio: 'inherit' });
+    const { status } = npm([...command, folder, '--access', 'public', ...(isDryRun ? ['--dry-run'] : [])], { stdio: 'inherit' });
 
     if (status !== 0) {
-      throw new Error('"npm publish" failed.');
+      throw new Error(`"npm ${command.join(' ')}" failed.`);
     }
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
 
-  console.log(isDryRun ? 'This was a trial. Nothing was published.' : `Published ${name} ${version} on npm.`);
+  if (isDryRun) {
+    console.log('This was a trial. Nothing was published.');
+  } else if (isStaged) {
+    console.log(`${name} ${version} waits for approval on npm. Open "Staged Packages" on npmjs.com, and approve it.`);
+  } else {
+    console.log(`Published ${name} ${version} on npm.`);
+  }
 }
 
 try {

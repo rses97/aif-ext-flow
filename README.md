@@ -146,19 +146,18 @@ hand. A new file or folder goes to `dist` automatically, unless `build/extension
 
 ### npm
 
-CI publishes the package when a release creates the tag `v<version>`, if the variable `NPM_PUBLISH` of the repository is `true`.
+When a release creates the tag `v<version>`, CI sends the package to npm for approval. Then open "Staged Packages" on npmjs.com,
+examine the version, and approve it with your second factor. The users do not get the version before that.
 npm accepts each version only one time, and a deletion has strict limits. `npm deprecate` marks an incorrect version.
 
-Before that, do these steps one time:
+CI needs these settings:
 
-1. Select the tag of the release: `git switch --detach v<version>`. Log in with `npm login`, and run `node build/npm.mjs`.
-   `node build/npm.mjs --dry-run` shows the content first, and publishes nothing.
-2. In the settings of the package on npm, add a trusted publisher: GitHub Actions, the repository `rses97/aif-ext-flow`, and the
-   workflow `test.yml`, and the environment `npm`. Then CI needs no token.
-3. In the settings of the repository on GitHub, create the environment `npm`. Permit only tags `v*`, and add yourself as a
-   necessary reviewer. Also add a rule that limits who can create tags `v*`. GitHub offers some of these rules for a private
-   repository only in a paid plan. Without them, each person with write access can publish.
-4. Set the variable: `gh variable set NPM_PUBLISH --body true`.
+- On npm, in the settings of the package, a trusted publisher: GitHub Actions, the repository `rses97/aif-ext-flow`, the workflow
+  `ci.yml`, and the environment `npm`. Do not permit `npm publish` there, because CI could then publish without an approval.
+- On GitHub, the environment `npm`, and the variable `NPM_PUBLISH` with the value `true`. A different value switches the job off.
+
+To publish without CI, select the tag with `git switch --detach v<version>`, log in with `npm login`, and run
+`node build/npm.mjs`. npm asks for your second factor. `node build/npm.mjs --dry-run` shows the content, and publishes nothing.
 
 The package is public, also when this repository is private. Do not write private names or addresses into a file of the extension.
 

@@ -1,10 +1,10 @@
 // Reads facts about the project that give better first answers than fixed values.
 import { readGit } from './git.mjs';
 
-const git = (project, args) => readGit(project, args)?.trim() ?? '';
+const readGitValue = (project, args) => readGit(project, args)?.trim() ?? '';
 
 export function findHost(project) {
-  const url = git(project, ['remote', 'get-url', 'origin']);
+  const url = readGitValue(project, ['remote', 'get-url', 'origin']);
   const host = /^(?:[a-z+]+:\/\/)?(?:[^@/]*@)?([^:/]+)/i.exec(url)?.[1] ?? '';
 
   if (/github/i.test(host)) {
@@ -15,7 +15,7 @@ export function findHost(project) {
 }
 
 export function findProductionBranch(project) {
-  const refs = git(project, ['for-each-ref', '--format=%(refname)', 'refs/heads', 'refs/remotes/origin']).split('\n');
+  const refs = readGitValue(project, ['for-each-ref', '--format=%(refname)', 'refs/heads', 'refs/remotes/origin']).split('\n');
   const names = new Set(refs.map(ref => ref.replace(/^refs\/(heads|remotes\/origin)\//, '')));
 
   for (const name of ['main', 'master']) {
@@ -24,7 +24,7 @@ export function findProductionBranch(project) {
     }
   }
 
-  const remote = git(project, ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD']).replace(/^origin\//, '');
+  const remote = readGitValue(project, ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD']).replace(/^origin\//, '');
 
-  return remote || git(project, ['symbolic-ref', '--short', 'HEAD']) || null;
+  return remote || readGitValue(project, ['symbolic-ref', '--short', 'HEAD']) || null;
 }

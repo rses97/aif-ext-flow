@@ -6,8 +6,8 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
-export const projectNames = ['typescript', 'python', 'empty', 'monorepo'];
-export const agentIds = ['claude', 'opencode', 'codex', 'cursor'];
+export const PROJECT_NAMES = ['typescript', 'python', 'empty', 'monorepo'];
+export const AGENT_IDS = ['claude', 'opencode', 'codex', 'cursor'];
 
 const cli = path.join(repoRoot, 'node_modules/ai-factory/bin/ai-factory.js');
 
@@ -66,7 +66,7 @@ export function git(project, args) {
   return runOrFail('git', args, { cwd: project });
 }
 
-export function makeTempDir(t) {
+export function createTempDir(t) {
   const dir = mkdtempSync(path.join(tmpdir(), 'aif-workflow-'));
 
   t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -76,7 +76,7 @@ export function makeTempDir(t) {
 
 // A copy of a test project in an empty repository, without ai-factory.
 export function copyProject(t, name) {
-  const project = makeTempDir(t);
+  const project = createTempDir(t);
 
   cpSync(path.join(repoRoot, 'tests/projects', name), project, { recursive: true });
   runOrFail('git', ['init', '--quiet', '--initial-branch', 'main'], { cwd: project });
@@ -87,7 +87,7 @@ export function copyProject(t, name) {
 export function initProject(t, name) {
   const project = copyProject(t, name);
 
-  aiFactory(project, ['init', '--agents', agentIds.join(','), '--skills', 'aif-plan,aif-review', '--no-symlinks', '--config']);
+  aiFactory(project, ['init', '--agents', AGENT_IDS.join(','), '--skills', 'aif-plan,aif-review', '--no-symlinks', '--config']);
 
   return project;
 }
@@ -101,9 +101,9 @@ export function repositoryFiles() {
 // Copies this repository, also the changes without a commit, and gives it an empty local remote.
 // "publish" makes a commit and runs the real publish script. ai-factory then clones the remote,
 // so the test gets the same files as a user.
-export function makeRepository(t) {
-  const dir = makeTempDir(t);
-  const remote = makeTempDir(t);
+export function createRepository(t) {
+  const dir = createTempDir(t);
+  const remote = createTempDir(t);
 
   for (const file of repositoryFiles()) {
     cpSync(path.join(repoRoot, file), path.join(dir, file));

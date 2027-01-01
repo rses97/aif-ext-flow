@@ -2,15 +2,15 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { readGit } from './git.mjs';
-import { scriptsFolder } from './script.mjs';
+import { SCRIPTS_FOLDER } from './script.mjs';
 
-export const messageCommand = `node ${scriptsFolder}/commits.mjs --file "$1"`;
+export const MESSAGE_COMMAND = `node ${SCRIPTS_FOLDER}/commits.mjs --file "$1"`;
 
 const lefthookFiles = ['', '.', '.config/'].flatMap(prefix => (
   ['yml', 'yaml', 'toml', 'json', 'jsonc'].map(extension => `${prefix}lefthook.${extension}`)
 ));
 
-const managers = {
+const HOOK_MANAGERS = {
   lefthook: lefthookFiles,
   husky: ['.husky'],
   'pre-commit': ['.pre-commit-config.yaml', '.pre-commit-config.yml'],
@@ -64,7 +64,7 @@ export function readHook(project) {
 
 // These facts are in the files of the project, so each developer gets the same result.
 function findSharedManager(project) {
-  for (const [name, files] of Object.entries(managers)) {
+  for (const [name, files] of Object.entries(HOOK_MANAGERS)) {
     if (files.some(file => existsSync(path.join(project, file)) && !isOwnLefthookFile(project, file))) {
       return name;
     }
@@ -91,10 +91,10 @@ export function isHookOfExtension(project, { hook_manager: manager }) {
 }
 
 // Looks for the command in the places where the known managers keep it.
-export function callsMessageCheck(project) {
+export function hasMessageCheck(project) {
   const folder = readHooksPath(project);
   const places = [
-    ...Object.values(managers).flat().filter(file => file !== '.husky'), '.husky/commit-msg', 'package.json',
+    ...Object.values(HOOK_MANAGERS).flat().filter(file => file !== '.husky'), '.husky/commit-msg', 'package.json',
     ...(folder ? [path.relative(project, path.resolve(project, folder, 'commit-msg'))] : []),
   ];
 

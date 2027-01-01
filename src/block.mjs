@@ -1,13 +1,13 @@
 // A block is the part of a project file that the extension owns. All text outside the marks belongs to the project.
 import { UserError } from './user-error.mjs';
 
-const marks = {
+const BLOCK_MARKS = {
   html: { start: '<!-- aif-workflow:start -->', end: '<!-- aif-workflow:end -->' },
   hash: { start: '# aif-workflow:start', end: '# aif-workflow:end' },
 };
 
 function findBlock(text, style, file) {
-  const { start, end } = marks[style];
+  const { start, end } = BLOCK_MARKS[style];
   const lines = text.split(/\r?\n/);
   const places = mark => lines.flatMap((line, index) => (line.trim() === mark ? [index] : []));
   const [starts, ends] = [places(start), places(end)];
@@ -37,7 +37,7 @@ export function readBlock(text, style, file) {
 // "content: null" deletes the block. Returns null when the file has no other text, so the caller can delete it.
 export function replaceBlock(text, style, content, file) {
   const { lines, first, last } = findBlock(text ?? '', style, file);
-  const { start, end } = marks[style];
+  const { start, end } = BLOCK_MARKS[style];
   const block = content === null ? [] : [start, ...content.trimEnd().split('\n'), end];
 
   if (first >= 0) {

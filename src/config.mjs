@@ -3,12 +3,12 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { Document, isAlias, isMap, isScalar, isSeq, LineCounter, parseDocument } from '../third-party/yaml.mjs';
-import { findConflicts, schema } from './schema.mjs';
+import { findConflicts, SCHEMA } from './schema.mjs';
 import { UserError } from './user-error.mjs';
 
-export const configFile = '.ai-factory/flow.yaml';
+export const CONFIG_FILE = '.ai-factory/flow.yaml';
 
-const expected = {
+const EXPECTED_TEXTS = {
   text: 'a text',
   flag: '"true" or "false"',
   number: 'a number',
@@ -17,7 +17,7 @@ const expected = {
   group: 'a group of keys',
 };
 
-const keyName = keys => keys.reduce((name, key) => {
+const formatKeyName = keys => keys.reduce((name, key) => {
   if (typeof key === 'number') {
     return `${name}[${key + 1}]`;
   }
@@ -51,12 +51,12 @@ function findNearestNode(document, keys) {
   return nearest;
 }
 
-export function defaultConfig() {
+export function createDefaultConfig() {
   return parseConfig('').config;
 }
 
-export function parseConfig(text, file = configFile) {
-  const { value, document } = parseYaml(text, file, schema, findConflicts);
+export function parseConfig(text, file = CONFIG_FILE) {
+  const { value, document } = parseYaml(text, file, SCHEMA, findConflicts);
 
   return { text, config: value, document };
 }
@@ -82,7 +82,7 @@ export function parseYaml(text, file, rules, findProblems = () => []) {
   }
 
   function incorrect(node, keys, message) {
-    report(node?.range?.[0], keys.length > 0 ? `"${keyName(keys)}" ${message}.` : `The file ${message}.`);
+    report(node?.range?.[0], keys.length > 0 ? `"${formatKeyName(keys)}" ${message}.` : `The file ${message}.`);
 
     return undefined;
   }
@@ -111,7 +111,7 @@ export function parseYaml(text, file, rules, findProblems = () => []) {
     switch (rule.type) {
       case 'text': {
         if (!isPlainText(node)) {
-          return incorrect(node, keys, `must be ${expected.text}`);
+          return incorrect(node, keys, `must be ${EXPECTED_TEXTS.text}`);
         }
 
         const problem = rule.problem?.(node.value);
@@ -130,7 +130,7 @@ export function parseYaml(text, file, rules, findProblems = () => []) {
           return node.value;
         }
 
-        return incorrect(node, keys, `must be ${expected.flag}`);
+        return incorrect(node, keys, `must be ${EXPECTED_TEXTS.flag}`);
 
       case 'number': {
         const correct = isScalar(node) && typeof node.value === 'number' && Number.isFinite(node.value) && node.value > 0
@@ -145,7 +145,7 @@ export function parseYaml(text, file, rules, findProblems = () => []) {
 
       case 'list':
         if (!isSeq(node)) {
-          return incorrect(node, keys, `must be ${expected.list}`);
+          return incorrect(node, keys, `must be ${EXPECTED_TEXTS.list}`);
         }
 
         if (rule.required && node.items.length === 0) {
@@ -155,7 +155,7 @@ export function parseYaml(text, file, rules, findProblems = () => []) {
         return node.items.map((item, index) => read(item, rule.of, [...keys, index], node));
       case 'map':
         if (!isMap(node)) {
-          return incorrect(node, keys, `must be ${expected.map}`);
+          return incorrect(node, keys, `must be ${EXPECTED_TEXTS.map}`);
         }
 
         return Object.fromEntries(node.items.map(({ key, value }) => {
@@ -174,7 +174,7 @@ export function parseYaml(text, file, rules, findProblems = () => []) {
         }
 
         if (!isMap(node)) {
-          return incorrect(node, keys, `must be ${expected.group}${rule.canBeOff ? ' or "off"' : ''}`);
+          return incorrect(node, keys, `must be ${EXPECTED_TEXTS.group}${rule.canBeOff ? ' or "off"' : ''}`);
         }
 
         return readGroup(node, rule, keys, node);
@@ -224,7 +224,7 @@ export function parseYaml(text, file, rules, findProblems = () => []) {
 
 // Returns null when the project has no configuration.
 export function readConfig(project) {
-  const file = path.join(project, configFile);
+  const file = path.join(project, CONFIG_FILE);
 
   if (!existsSync(file)) {
     return null;
@@ -235,11 +235,11 @@ export function readConfig(project) {
   return parseConfig(text);
 }
 
-const header = ` The settings of the aif-workflow extension. An update of the extension does not change this file.
+const HEADER_COMMENT = ` The settings of the aif-workflow extension. An update of the extension does not change this file.
  The description of each key is in docs/configuration.md of the extension repository.
  To change these settings with questions, run "ai-factory flow init".`;
 
-const comments = {
+const KEY_COMMENTS = {
   'git.flow': 'staged | simple | own',
   'git.branch_names': 'conventional | a regular expression',
   'git.ticket_case': 'lower | keep',
@@ -264,9 +264,9 @@ export function createConfigText(config) {
 
   const document = new Document(visible);
 
-  document.commentBefore = header;
+  document.commentBefore = HEADER_COMMENT;
 
-  for (const [name, comment] of Object.entries(comments)) {
+  for (const [name, comment] of Object.entries(KEY_COMMENTS)) {
     const node = document.getIn(name.split('.'), true);
 
     if (node) {
@@ -278,7 +278,7 @@ export function createConfigText(config) {
     pair.key.spaceBefore = true;
   }
 
-  return print(document);
+  return formatDocument(document);
 }
 
 // Changes only the keys that are different, so the other lines and the comments stay.
@@ -311,7 +311,7 @@ export function changeConfigText({ text, document, config: before }, after) {
 
   visit(before, after, []);
 
-  return print(document);
+  return formatDocument(document);
 }
 
 function setValue(document, keys, value) {
@@ -336,6 +336,6 @@ function setValue(document, keys, value) {
   document.setIn(keys, document.createNode(value));
 }
 
-function print(document) {
+function formatDocument(document) {
   return document.toString({ lineWidth: 0 });
 }

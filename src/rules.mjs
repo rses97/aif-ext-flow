@@ -5,14 +5,14 @@ import path from 'node:path';
 import { listProjectFiles } from './changed-files.mjs';
 import { parseYaml } from './config.mjs';
 import { findLessonProblems } from './lessons.mjs';
-import { makeMatcher } from './patterns.mjs';
-import { group, patterns, text } from './schema.mjs';
+import { createMatcher } from './patterns.mjs';
+import { group, PATTERNS_RULE, text } from './schema.mjs';
 import { readUpstreamPaths } from './upstream-paths.mjs';
 import { UserError } from './user-error.mjs';
 
-export const areasFolder = '.ai-factory/areas';
+export const AREAS_FOLDER = '.ai-factory/areas';
 
-const header = group({ when: text({ fallback: null }), paths: patterns });
+const HEADER_RULE = group({ when: text({ fallback: null }), paths: PATTERNS_RULE });
 
 const isFile = file => statSync(file, { throwIfNoEntry: false })?.isFile() ?? false;
 
@@ -38,7 +38,7 @@ function readTopic(project, file, area) {
 
   try {
     // The empty line replaces the first "---", so an error has the correct line number.
-    return { ...topic, ...parseYaml(`\n${yaml[1]}`, file, header).value };
+    return { ...topic, ...parseYaml(`\n${yaml[1]}`, file, HEADER_RULE).value };
   } catch (error) {
     if (!(error instanceof UserError)) {
       throw error;
@@ -57,14 +57,14 @@ export function listTopics(project, config) {
   return [
     ...[...new Set(shared)].map(file => readTopic(project, file, null)),
     ...Object.keys(config.areas).flatMap(area => (
-      listMarkdown(project, `${areasFolder}/${area}/rules`).map(file => readTopic(project, file, area))
+      listMarkdown(project, `${AREAS_FOLDER}/${area}/rules`).map(file => readTopic(project, file, area))
     )),
   ];
 }
 
 export function selectForFiles(project, config, files) {
   const areas = Object.entries(config.areas)
-    .map(([name, area]) => ({ name, ...area, files: files.filter(makeMatcher(area.paths)) }))
+    .map(([name, area]) => ({ name, ...area, files: files.filter(createMatcher(area.paths)) }))
     .filter(area => area.files.length > 0);
   const topics = listTopics(project, config).filter(topic => {
     const candidates = topic.area === null ? files : areas.find(area => area.name === topic.area)?.files;
@@ -73,7 +73,7 @@ export function selectForFiles(project, config, files) {
       return false;
     }
 
-    return topic.paths.length === 0 || candidates.some(makeMatcher(topic.paths));
+    return topic.paths.length === 0 || candidates.some(createMatcher(topic.paths));
   });
 
   return {
@@ -129,7 +129,7 @@ function listInstalledSkills(project) {
 export function findRuleProblems(project, config) {
   const files = listProjectFiles(project);
   const problems = [];
-  const unused = (list, candidates) => list.filter(pattern => !candidates.some(makeMatcher([pattern])));
+  const unused = (list, candidates) => list.filter(pattern => !candidates.some(createMatcher([pattern])));
 
   for (const topic of listTopics(project, config)) {
     const { file, content, area, paths } = topic;
@@ -149,7 +149,7 @@ export function findRuleProblems(project, config) {
       problems.push(`${file}: The link "${link}" leads to no file.`);
     }
 
-    const candidates = area === null ? files : files.filter(makeMatcher(config.areas[area].paths));
+    const candidates = area === null ? files : files.filter(createMatcher(config.areas[area].paths));
 
     for (const pattern of unused(paths, candidates)) {
       problems.push(`${file}: The pattern "${pattern}" selects no file${area === null ? '' : ` of the area "${area}"`}.`);
@@ -170,12 +170,12 @@ export function findRuleProblems(project, config) {
     }
   }
 
-  const folder = path.join(project, areasFolder);
+  const folder = path.join(project, AREAS_FOLDER);
   const folders = existsSync(folder) ? readdirSync(folder, { withFileTypes: true }).filter(entry => entry.isDirectory()) : [];
 
   for (const { name } of folders) {
     if (!Object.hasOwn(config.areas, name)) {
-      problems.push(`${areasFolder}/${name}: The area "${name}" is not in flow.yaml, so no agent reads its rules.`);
+      problems.push(`${AREAS_FOLDER}/${name}: The area "${name}" is not in flow.yaml, so no agent reads its rules.`);
     }
   }
 

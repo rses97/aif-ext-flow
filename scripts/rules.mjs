@@ -2,13 +2,13 @@
 import { statSync } from 'node:fs';
 import path from 'node:path';
 import { findChangedFiles, listProjectFiles } from '../src/changed-files.mjs';
-import { configFile, readConfig } from '../src/config.mjs';
+import { CONFIG_FILE, readConfig } from '../src/config.mjs';
 import { listLessons } from '../src/lessons.mjs';
 import { findRuleProblems, listTopics, selectForFiles } from '../src/rules.mjs';
 import { findProject, readArguments, runScript } from '../src/script.mjs';
 import { UserError } from '../src/user-error.mjs';
 
-const usage = `Usage: node rules.mjs [options] [path ...]
+const USAGE = `Usage: node rules.mjs [options] [path ...]
 
 Without a path, the script uses the files that the current branch changes.
 
@@ -34,7 +34,7 @@ function readPaths(project, values) {
   }))];
 }
 
-function describeTopic({ file, when, paths }, withPaths = false) {
+function formatTopic({ file, when, paths }, withPaths = false) {
   return `- ${file}${when ? ` - ${when.replace(/\s+/g, ' ').trim()}` : ''}${withPaths && paths.length > 0 ? ` (${paths.join(', ')})` : ''}`;
 }
 
@@ -60,7 +60,7 @@ function showSelection(project, config, values, wantedBase) {
   lines.push('');
 
   if (topics.length > 0) {
-    lines.push('Rules. Read each one, unless its condition does not fit your change. A later rule is stronger:', ...topics.map(topic => describeTopic(topic)));
+    lines.push('Rules. Read each one, unless its condition does not fit your change. A later rule is stronger:', ...topics.map(topic => formatTopic(topic)));
   } else {
     lines.push('Rules: none');
   }
@@ -71,7 +71,7 @@ function showSelection(project, config, values, wantedBase) {
 
   lines.push('', ...(checks.length > 0
     ? ['Checks. Run them after the last change:', ...checks.map(({ area, name, run, proves }) => `- ${area ? `${area}, ` : ''}${name} (${proves}): ${run}`)]
-    : [`Checks: none in ${configFile}`]));
+    : [`Checks: none in ${CONFIG_FILE}`]));
   const problems = topics.flatMap(topic => topic.problems);
 
   if (problems.length > 0) {
@@ -83,7 +83,7 @@ function showSelection(project, config, values, wantedBase) {
 
 function showMap(project, config) {
   const topics = listTopics(project, config);
-  const show = area => topics.filter(topic => topic.area === area).map(topic => describeTopic(topic, true));
+  const show = area => topics.filter(topic => topic.area === area).map(topic => formatTopic(topic, true));
   const lines = ['Shared rules:', ...show(null)];
 
   for (const [name, { paths }] of Object.entries(config.areas)) {
@@ -116,16 +116,16 @@ function check(project, config) {
 function run() {
   const { values, positionals } = readArguments({
     base: { type: 'string' }, map: { type: 'boolean' }, check: { type: 'boolean' }, lessons: { type: 'boolean' },
-  }, usage);
+  }, USAGE);
 
   if (values.help) {
-    return console.log(usage);
+    return console.log(USAGE);
   }
 
   const modes = ['map', 'check', 'lessons'].filter(name => values[name]);
 
   if (modes.length + (values.base !== undefined || positionals.length > 0 ? 1 : 0) > 1 || (values.base !== undefined && positionals.length > 0)) {
-    throw new UserError(`These arguments do not work together.\n\n${usage}`);
+    throw new UserError(`These arguments do not work together.\n\n${USAGE}`);
   }
 
   const project = findProject();

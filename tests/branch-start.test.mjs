@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { findNameProblem } from '../src/branch-names.mjs';
 import { git, tryNode, writeFiles, repoRoot } from './support/sandbox.mjs';
 import {
-  assertRefused, cloneProject, commit, currentBranch, hashOf, makeProject, runScript, tryScript,
+  assertRefused, cloneProject, commit, currentBranch, hashOf, createProject, runScript, tryScript,
 } from './support/repository.mjs';
 
 const conventional = { branch_names: 'conventional', ticket_case: 'lower' };
@@ -34,7 +34,7 @@ test('the name rules agree with Conventional Branch 1.1.0', () => {
 
 for (const [flow, base] of [['staged', 'integration'], ['simple', 'main']]) {
   test(`${flow}: start creates the branch from the newest base`, t => {
-    const project = makeProject(t, { flow });
+    const project = createProject(t, { flow });
     const other = cloneProject(t, project);
 
     git(other, ['switch', '--quiet', base]);
@@ -50,7 +50,7 @@ for (const [flow, base] of [['staged', 'integration'], ['simple', 'main']]) {
   });
 
   test(`${flow}: start refuses each incorrect state`, t => {
-    const project = makeProject(t, { flow });
+    const project = createProject(t, { flow });
     const refuse = (name, message) => assertRefused(project, ['start', name], message);
 
     refuse('feature/New_Page', /must contain only lowercase letters/);
@@ -81,7 +81,7 @@ for (const [flow, base] of [['staged', 'integration'], ['simple', 'main']]) {
   });
 
   test(`${flow}: start refuses a base that is possibly old`, t => {
-    const project = makeProject(t, { flow });
+    const project = createProject(t, { flow });
 
     git(project, ['remote', 'set-url', 'origin', '/does/not/exist']);
     assertRefused(project, ['start', 'feature/a'], /Git cannot read "origin", so the base is possibly old/);
@@ -89,7 +89,7 @@ for (const [flow, base] of [['staged', 'integration'], ['simple', 'main']]) {
   });
 
   test(`${flow}: start works without a remote, and needs the base`, t => {
-    const project = makeProject(t, { flow }, { origin: false });
+    const project = createProject(t, { flow }, { origin: false });
 
     runScript(project, 'branch', 'start', 'chore/a');
     git(project, ['branch', '--quiet', '-D', base]);
@@ -98,7 +98,7 @@ for (const [flow, base] of [['staged', 'integration'], ['simple', 'main']]) {
 }
 
 test('own: start uses the base and the pattern of the project', t => {
-  const project = makeProject(t, { flow: 'own', rules: 'file.txt', branch_names: '^task/[A-Z]+-\\d+$' });
+  const project = createProject(t, { flow: 'own', rules: 'file.txt', branch_names: '^task/[A-Z]+-\\d+$' });
 
   assertRefused(project, ['start', 'task/ABC-1'], /give the base with "--base <branch>"/);
   assertRefused(project, ['start', 'feature/a', '--base', 'main'], /does not match "git\.branch_names"/);
@@ -108,7 +108,7 @@ test('own: start uses the base and the pattern of the project', t => {
 });
 
 test('check examines the current branch or a given name', t => {
-  const project = makeProject(t, { flow: 'staged' });
+  const project = createProject(t, { flow: 'staged' });
 
   assert.match(runScript(project, 'branch', 'check'), /"main" is a shared branch/);
   assert.match(runScript(project, 'branch', 'check', 'staging'), /shared branch/);
@@ -120,7 +120,7 @@ test('check examines the current branch or a given name', t => {
 });
 
 test('the script refuses arguments that it does not know', t => {
-  const project = makeProject(t, { flow: 'staged' });
+  const project = createProject(t, { flow: 'staged' });
   const incorrect = [
     [], ['begin'], ['constructor'], ['start'], ['start', 'feature/a', 'b'], ['start', 'feature/a', '--into', 'epic/x'],
     ['start', 'feature/a', '--force'], ['squash', 'feature/a', '--into', 'epic/a'],

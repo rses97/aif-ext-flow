@@ -3,7 +3,7 @@ import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs
 import path from 'node:path';
 import { test } from 'node:test';
 import {
-  agentIds, aiFactory, initProject, makeRepository, projectNames, readJson, repoRoot, snapshot, tryAiFactory,
+  AGENT_IDS, aiFactory, initProject, createRepository, PROJECT_NAMES, readJson, repoRoot, snapshot, tryAiFactory,
 } from './support/sandbox.mjs';
 
 const { version } = readJson(path.join(repoRoot, 'extension.json'));
@@ -11,7 +11,7 @@ const { version } = readJson(path.join(repoRoot, 'extension.json'));
 function installedSkills(project) {
   const { agents } = readJson(path.join(project, '.ai-factory.json'));
 
-  assert.deepEqual(agents.map(agent => agent.id), agentIds);
+  assert.deepEqual(agents.map(agent => agent.id), AGENT_IDS);
 
   return agents.map(agent => path.join(project, agent.skillsDir, 'aif-flow/SKILL.md'));
 }
@@ -59,9 +59,9 @@ function readState(project) {
   return { extensions, skills: agents.map(({ id, installedSkills }) => ({ id, installedSkills })) };
 }
 
-for (const name of projectNames) {
+for (const name of PROJECT_NAMES) {
   test(`${name}: init, add, update and remove`, t => {
-    const repository = makeRepository(t);
+    const repository = createRepository(t);
 
     repository.publish();
     const project = initProject(t, name);
@@ -98,7 +98,7 @@ for (const name of projectNames) {
 }
 
 test('flow refuses an unknown subcommand', t => {
-  const repository = makeRepository(t);
+  const repository = createRepository(t);
 
   repository.publish();
   const project = initProject(t, 'empty');

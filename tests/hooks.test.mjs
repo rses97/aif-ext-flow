@@ -3,8 +3,8 @@ import { chmodSync, existsSync, readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { findHookManager, isHookOfExtension } from '../src/hooks.mjs';
-import { git, makeTempDir, tryGit, tryNode, writeFiles } from './support/sandbox.mjs';
-import { commit, makeProject, runScript, tryScript } from './support/repository.mjs';
+import { git, createTempDir, tryGit, tryNode, writeFiles } from './support/sandbox.mjs';
+import { commit, createProject, runScript, tryScript } from './support/repository.mjs';
 
 const hook = '.git/hooks/commit-msg';
 const line = 'node .ai-factory/extensions/aif-workflow/scripts/commits.mjs --file "$1"';
@@ -17,7 +17,7 @@ test('each known hook manager is found', t => {
   };
 
   for (const [name, file] of Object.entries(files)) {
-    const folder = makeTempDir(t);
+    const folder = createTempDir(t);
 
     assert.equal(findHookManager(folder), null);
     writeFiles(folder, { [file]: 'x\n' });
@@ -26,7 +26,7 @@ test('each known hook manager is found', t => {
     assert.equal(isHookOfExtension(folder, { hook_manager: 'extension' }), true);
   }
 
-  const folder = makeTempDir(t);
+  const folder = createTempDir(t);
 
   writeFiles(folder, { 'package.json': { 'simple-git-hooks': { 'pre-commit': 'x' } } });
   assert.equal(findHookManager(folder), 'simple-git-hooks');
@@ -35,7 +35,7 @@ test('each known hook manager is found', t => {
 });
 
 test('install does not replace a hook of the project', t => {
-  const project = makeProject(t, { flow: 'simple', tools: 'builtin' });
+  const project = createProject(t, { flow: 'simple', tools: 'builtin' });
   const text = '#!/bin/sh\necho mine\n';
 
   writeFiles(project, { [hook]: text });
@@ -52,7 +52,7 @@ test('install does not replace a hook of the project', t => {
 });
 
 test('with a different manager, the script only looks for its command', t => {
-  const project = makeProject(t, { flow: 'simple', tools: 'builtin' });
+  const project = createProject(t, { flow: 'simple', tools: 'builtin' });
 
   writeFiles(project, { '.husky/commit-msg': 'echo mine\n' });
   const missing = tryScript(project, 'tools', 'install');
@@ -66,7 +66,7 @@ test('with a different manager, the script only looks for its command', t => {
 });
 
 test('install deletes the hook when flow.yaml does not use it now', t => {
-  const project = makeProject(t, { flow: 'simple', tools: 'builtin' });
+  const project = createProject(t, { flow: 'simple', tools: 'builtin' });
 
   runScript(project, 'tools', 'install');
   assert.ok(existsSync(path.join(project, hook)));
@@ -77,7 +77,7 @@ test('install deletes the hook when flow.yaml does not use it now', t => {
 });
 
 test('install replaces a lefthook hook only when lefthook has no settings', t => {
-  const project = makeProject(t, { flow: 'simple', tools: 'builtin' });
+  const project = createProject(t, { flow: 'simple', tools: 'builtin' });
 
   writeFiles(project, { [hook]: '#!/bin/sh\ncall_lefthook\n', 'lefthook.toml': '' });
   setFlow(project, { tools: 'builtin', hook_manager: 'extension' });
@@ -91,7 +91,7 @@ test('install replaces a lefthook hook only when lefthook has no settings', t =>
 });
 
 test('install refuses a project in a subfolder of the repository', t => {
-  const project = makeProject(t, { flow: 'simple', tools: 'builtin' });
+  const project = createProject(t, { flow: 'simple', tools: 'builtin' });
   const folder = path.join(project, 'apps/web');
 
   writeFiles(folder, { '.ai-factory/flow.yaml': 'git: { flow: simple, tools: builtin }\n' });

@@ -1,6 +1,6 @@
 import { readInstallation, runAiFactory } from './ai-factory.mjs';
-import { configFile, readConfig } from './config.mjs';
-import { agreeAndWrite, makeDecision, printToolProblems } from './init.mjs';
+import { CONFIG_FILE, readConfig } from './config.mjs';
+import { agreeAndWrite, createDecision, printToolProblems } from './init.mjs';
 import { planOwnedParts, planUnusedFiles, version } from './owned-parts.mjs';
 import { openTerminal } from './terminal.mjs';
 import { UserError } from './user-error.mjs';
@@ -9,7 +9,7 @@ export async function updateProject(project, { defaults = false, download = true
   const existing = readConfig(project);
 
   if (!existing) {
-    throw new UserError(`${configFile} does not exist. Run "ai-factory flow init" first.`);
+    throw new UserError(`${CONFIG_FILE} does not exist. Run "ai-factory flow init" first.`);
   }
 
   if (download) {
@@ -25,7 +25,7 @@ export async function updateProject(project, { defaults = false, download = true
 
   try {
     const agents = readInstallation(project).map(agent => agent.id);
-    const { changes, kept } = await planOwnedParts(project, existing.config, { agents, decide: makeDecision(terminal) });
+    const { changes, kept } = await planOwnedParts(project, existing.config, { agents, decide: createDecision(terminal) });
     const written = await agreeAndWrite({ project, terminal, kept, changes: [...planUnusedFiles(project), ...changes] });
     const print = terminal?.print ?? console.log;
 

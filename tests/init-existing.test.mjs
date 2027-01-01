@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { mkdirSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { contextFile, installExtension, minimumSkills, readFlow, readParts, readProject } from './support/flow.mjs';
-import { aiFactory, git, makeTempDir, readJson, snapshot, tryAiFactory, writeFiles } from './support/sandbox.mjs';
+import { CONTEXT_FILE, installExtension, MINIMUM_SKILLS, readFlow, readParts, readProject } from './support/flow.mjs';
+import { aiFactory, git, createTempDir, readJson, snapshot, tryAiFactory, writeFiles } from './support/sandbox.mjs';
 
 test('init keeps all text of an existing project', t => {
   const { project } = installExtension(t, 'typescript');
@@ -12,7 +12,7 @@ test('init keeps all text of an existing project', t => {
     'AGENTS.md': '# Our map\n\nText of the project.',
     'CLAUDE.md': '# Claude\r\n\r\nUse short names.\r\n',
     '.gitignore': 'node_modules/\n',
-    [contextFile]: 'Our own global rules.\n',
+    [CONTEXT_FILE]: 'Our own global rules.\n',
     '.ai-factory/rules/base.md': 'A rule.\n',
   });
   const output = aiFactory(project, ['flow', 'init', '--defaults']);
@@ -20,9 +20,9 @@ test('init keeps all text of an existing project', t => {
   assert.ok(readProject(project, 'AGENTS.md').startsWith('# Our map\n\nText of the project.\n\n<!-- aif-workflow:start -->\n'));
   assert.equal(readProject(project, 'CLAUDE.md'), '@AGENTS.md\r\n\r\n# Claude\r\n\r\nUse short names.\r\n');
   assert.ok(readProject(project, '.gitignore').startsWith('node_modules/\n\n# aif-workflow:start\n'));
-  assert.equal(readProject(project, contextFile), 'Our own global rules.\n');
-  assert.ok(output.includes(`Not changed, because it contains your changes: ${contextFile}`));
-  assert.equal(readParts(project)[contextFile], null);
+  assert.equal(readProject(project, CONTEXT_FILE), 'Our own global rules.\n');
+  assert.ok(output.includes(`Not changed, because it contains your changes: ${CONTEXT_FILE}`));
+  assert.equal(readParts(project)[CONTEXT_FILE], null);
   assert.equal(readProject(project, '.ai-factory/rules/base.md'), 'A rule.\n');
 });
 
@@ -66,7 +66,7 @@ test('init keeps the other skills and the MCP servers of the project', t => {
   aiFactory(project, ['flow', 'init', '--defaults']);
 
   for (const { id, installedSkills, mcp } of readJson(path.join(project, '.ai-factory.json')).agents) {
-    assert.deepEqual(installedSkills.toSorted(), ['aif-docs', ...minimumSkills].toSorted(), id);
+    assert.deepEqual(installedSkills.toSorted(), ['aif-docs', ...MINIMUM_SKILLS].toSorted(), id);
     assert.deepEqual([mcp.playwright, mcp.chromeDevtools, mcp.github], [true, true, false], id);
   }
 });
@@ -94,7 +94,7 @@ test('init stops at an incorrect file and changes nothing', t => {
 
 test('init refuses a link that leads outside the project', t => {
   const { project } = installExtension(t, 'empty');
-  const outside = makeTempDir(t);
+  const outside = createTempDir(t);
 
   writeFiles(outside, { 'file.md': 'Outside.\n' });
   mkdirSync(path.join(outside, 'folder'));

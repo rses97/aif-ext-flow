@@ -2,35 +2,35 @@
 import { statSync } from 'node:fs';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { listAvailableSkills, minimumSkills, supportedAgents } from './ai-factory.mjs';
-import { findChecks, findTaskFiles, provesOf, runIn } from './checks.mjs';
+import { listAvailableSkills, MINIMUM_SKILLS, SUPPORTED_AGENTS } from './ai-factory.mjs';
+import { findChecks, findTaskFiles, getPurpose, toFolderCommand } from './checks.mjs';
 import { findHookManager } from './hooks.mjs';
-import { schema, pathProblem } from './schema.mjs';
+import { SCHEMA, findPathProblem } from './schema.mjs';
 
-const gitKeys = schema.keys.git.keys;
-const listNames = names => (names.length > 0 ? names.join(', ') : 'none');
-const listChecks = checks => (checks.length > 0 ? checks.map(check => `${check.name}: "${check.run}"`).join(', ') : 'none yet');
+const GIT_KEYS = SCHEMA.keys.git.keys;
+const formatNames = names => (names.length > 0 ? names.join(', ') : 'none');
+const formatChecks = checks => (checks.length > 0 ? checks.map(check => `${check.name}: "${check.run}"`).join(', ') : 'none yet');
 
-const flowOptions = [
+const FLOW_OPTIONS = [
   { value: 'staged', label: 'staged', about: 'A production branch, an integration branch and a test branch. For a product with planned releases.' },
   { value: 'simple', label: 'simple', about: 'One main branch and short branches. For a small project, or a project that releases often.' },
   { value: 'own', label: 'own', about: 'Your branch names and your rule file. The release commands do not work.' },
 ];
 
-const toolOptions = [
+const TOOL_OPTIONS = [
   { value: 'packages', label: 'packages', about: 'commitlint and lefthook in .ai-factory/tools/, about 45 MB, not in Git. Each developer installs them with one command.' },
   { value: 'builtin', label: 'built-in script', about: 'A check of the messages with fewer rules. No packages. Each developer installs the Git hook with one command.' },
   { value: 'own', label: 'own commands', about: 'The project has its own tools. The extension adds nothing.' },
   { value: 'none', label: 'none', about: 'No tools. Nothing examines a commit message.' },
 ];
 
-const hostOptions = [
+const HOST_OPTIONS = [
   { value: 'github', label: 'GitHub', about: 'Uses the program "gh".' },
   { value: 'gitlab', label: 'GitLab', about: 'Uses the program "glab".' },
   { value: 'none', label: 'none', about: 'You create merge requests and release pages yourself.' },
 ];
 
-const serverOptions = [
+const SERVER_OPTIONS = [
   { value: 'docs', label: 'docs', about: 'Current documentation of libraries, from the service context7. It gets the questions of the agent. No packages.' },
   { value: 'browser', label: 'browser', about: 'Playwright. The agent opens pages, clicks and makes screenshots. Each computer downloads a package at the first start, and needs a browser.' },
   { value: 'browser-diagnostics', label: 'browser-diagnostics', about: 'Chrome DevTools: performance, memory, network and styles. Each computer downloads a package at the first start, and needs Chrome and Node 22.12 or later.' },
@@ -46,15 +46,15 @@ function findOtherManager(project, git) {
   return findHookManager(project) ?? (git.hook_manager === 'project' ? 'its own' : null);
 }
 
-const labelOf = (options, value) => options.find(option => option.value === value)?.label ?? value;
+const getLabel = (options, value) => options.find(option => option.value === value)?.label ?? value;
 
-function folderProblem(project, folder) {
+function findFolderProblem(project, folder) {
   if (folder === '.') {
     return 'An area is a part of the project, so it cannot be the root folder.';
   }
 
-  if (pathProblem(folder)) {
-    return `"${folder}" ${pathProblem(folder)}.`;
+  if (findPathProblem(folder)) {
+    return `"${folder}" ${findPathProblem(folder)}.`;
   }
 
   const isFolder = statSync(path.join(project, folder), { throwIfNoEntry: false })?.isDirectory();
@@ -83,9 +83,9 @@ async function editChecks(terminal, checks, folder) {
     }
 
     const name = await terminal.askText('A short name for it, for example "test"', null, nameProblem);
-    const proves = await terminal.askYesNo('Does it show that the code works (tests, types or a build)?', provesOf(name) === 'behaviour');
+    const proves = await terminal.askYesNo('Does it show that the code works (tests, types or a build)?', getPurpose(name) === 'behaviour');
 
-    result.push({ name, run: runIn(folder, run), proves: proves ? 'behaviour' : 'style' });
+    result.push({ name, run: toFolderCommand(folder, run), proves: proves ? 'behaviour' : 'style' });
   }
 }
 
@@ -93,7 +93,7 @@ async function askChecks(terminal, project, current, folder = '.') {
   const found = findChecks(project, folder);
   const place = folder === '.' ? '' : ` in ${folder}`;
 
-  terminal.print(`  Found commands${place}: ${listChecks(found)}`);
+  terminal.print(`  Found commands${place}: ${formatChecks(found)}`);
   const files = findTaskFiles(project, folder);
 
   if (files.length > 0) {
@@ -101,7 +101,7 @@ async function askChecks(terminal, project, current, folder = '.') {
   }
 
   const options = [
-    ...(current.length > 0 ? [{ value: 'current', label: `current commands: ${listChecks(current)}` }] : []),
+    ...(current.length > 0 ? [{ value: 'current', label: `current commands: ${formatChecks(current)}` }] : []),
     ...(found.length > 0 && !isDeepStrictEqual(found, current) ? [{ value: 'found', label: 'found commands' }] : []),
     { value: 'own', label: 'correct the list, or type own commands' },
     { value: 'none', label: 'none yet', about: 'The agent proposes commands later. The mode "auto" does not start without a check of behaviour.' },
@@ -123,7 +123,7 @@ async function askChecks(terminal, project, current, folder = '.') {
   return editChecks(terminal, current.length > 0 ? current : found, folder);
 }
 
-function nameArea(folder, used) {
+function createAreaName(folder, used) {
   const parts = folder.split('/');
   const short = parts.at(-1);
 
@@ -131,7 +131,7 @@ function nameArea(folder, used) {
 }
 
 async function askBranches(terminal, git) {
-  const { production, integration, qa } = gitKeys.branches.keys;
+  const { production, integration, qa } = GIT_KEYS.branches.keys;
 
   const problemOf = (rule, used = []) => value => {
     if (used.includes(value)) {
@@ -160,40 +160,40 @@ async function askBranches(terminal, git) {
 }
 
 // "later: true" marks an answer that this version only records.
-export const items = [
+export const WIZARD_ITEMS = [
   {
     title: 'Agents',
     about: 'The programs that get the skills. ai-factory copies the skills into one folder for each agent. An agent that you do not select gets no skills.',
-    show: ({ agents }) => listNames(agents.map(id => labelOf(supportedAgents, id))),
+    show: ({ agents }) => formatNames(agents.map(id => getLabel(SUPPORTED_AGENTS, id))),
     async ask(terminal, state) {
       // The project can already use an agent that this extension does not test.
-      const others = state.agents.filter(id => !supportedAgents.some(agent => agent.value === id));
-      const options = [...supportedAgents, ...others.map(id => ({ value: id, label: `${id} (not tested with this extension)` }))];
+      const others = state.agents.filter(id => !SUPPORTED_AGENTS.some(agent => agent.value === id));
+      const options = [...SUPPORTED_AGENTS, ...others.map(id => ({ value: id, label: `${id} (not tested with this extension)` }))];
 
       state.agents = await terminal.chooseSeveral(options, state.agents);
     },
   },
   {
     title: 'Skills',
-    about: `The instructions for the agents, from ai-factory. The flow needs ${minimumSkills.length} of them. An agent reads the description of each installed skill, so a small set uses less context.`,
+    about: `The instructions for the agents, from ai-factory. The flow needs ${MINIMUM_SKILLS.length} of them. An agent reads the description of each installed skill, so a small set uses less context.`,
     show: ({ skills }) => {
-      const optional = skills.filter(skill => !minimumSkills.includes(skill));
+      const optional = skills.filter(skill => !MINIMUM_SKILLS.includes(skill));
 
       return optional.length === 0 ? `minimum for the flow (${skills.length})` : `minimum for the flow and ${optional.length} more`;
     },
     async ask(terminal, state) {
       const available = listAvailableSkills();
-      const own = [...new Set([...minimumSkills, ...state.skills])];
+      const own = [...new Set([...MINIMUM_SKILLS, ...state.skills])];
       const same = (a, b) => a.length === b.length;
-      const current = same(own, minimumSkills) ? 'minimum' : same(own, available) ? 'all' : 'own';
+      const current = same(own, MINIMUM_SKILLS) ? 'minimum' : same(own, available) ? 'all' : 'own';
       const answer = await terminal.choose([
-        { value: 'minimum', label: 'minimum for the flow', about: minimumSkills.join(', ') },
+        { value: 'minimum', label: 'minimum for the flow', about: MINIMUM_SKILLS.join(', ') },
         { value: 'all', label: `all (${available.length})`, about: 'Adds skills for documentation, CI, security, roadmaps and more.' },
         { value: 'own', label: 'own list', about: 'The minimum, and the skills that you name.' },
       ], current);
 
       if (answer === 'minimum') {
-        state.skills = [...minimumSkills];
+        state.skills = [...MINIMUM_SKILLS];
       }
 
       if (answer === 'all') {
@@ -204,10 +204,10 @@ export const items = [
         return;
       }
 
-      const optional = available.filter(skill => !minimumSkills.includes(skill));
+      const optional = available.filter(skill => !MINIMUM_SKILLS.includes(skill));
 
       terminal.print(`  Optional skills: ${optional.join(', ')}`);
-      const selected = own.filter(skill => !minimumSkills.includes(skill)).join(',');
+      const selected = own.filter(skill => !MINIMUM_SKILLS.includes(skill)).join(',');
       const read = text => text.split(',').map(name => name.trim()).filter(Boolean);
       const text = await terminal.askText('Skills with commas between them', selected, value => {
         const unknown = read(value).filter(name => !available.includes(name));
@@ -215,7 +215,7 @@ export const items = [
         return unknown.length > 0 ? `Unknown skills: ${unknown.join(', ')}.` : null;
       });
 
-      state.skills = [...new Set([...minimumSkills, ...read(text)])];
+      state.skills = [...new Set([...MINIMUM_SKILLS, ...read(text)])];
     },
   },
   {
@@ -227,11 +227,11 @@ export const items = [
       return `${git.flow} (${(git.flow === 'simple' ? [production] : [production, integration, qa]).filter(Boolean).join(', ')})`;
     },
     async ask(terminal, { project, config: { git } }) {
-      git.flow = await terminal.choose(flowOptions, git.flow);
+      git.flow = await terminal.choose(FLOW_OPTIONS, git.flow);
       await askBranches(terminal, git);
       git.rules = git.flow !== 'own' ? null : await terminal.askText('File with your branch rules', git.rules, value => {
-        if (pathProblem(value)) {
-          return `The value ${pathProblem(value)}.`;
+        if (findPathProblem(value)) {
+          return `The value ${findPathProblem(value)}.`;
         }
 
         return statSync(path.join(project, value), { throwIfNoEntry: false })?.isFile() ? null : `The file "${value}" does not exist.`;
@@ -250,7 +250,7 @@ export const items = [
       ], own ? 'own' : 'conventional');
 
       git.branch_names = answer === 'conventional' ? answer : await terminal.askText('Regular expression', own, value => {
-        const problem = gitKeys.branch_names.problem(value);
+        const problem = GIT_KEYS.branch_names.problem(value);
 
         return problem && `The value ${problem}.`;
       });
@@ -262,10 +262,10 @@ export const items = [
     show({ project, config: { git } }) {
       const manager = hasTools(git) && findOtherManager(project, git);
 
-      return `${labelOf(toolOptions, git.tools)}${manager ? `. The project keeps its hook manager: ${manager}` : ''}`;
+      return `${getLabel(TOOL_OPTIONS, git.tools)}${manager ? `. The project keeps its hook manager: ${manager}` : ''}`;
     },
     async ask(terminal, { project, config: { git } }) {
-      git.tools = await terminal.choose(toolOptions, git.tools);
+      git.tools = await terminal.choose(TOOL_OPTIONS, git.tools);
       const manager = findHookManager(project);
 
       if (!hasTools(git) || (!manager && git.hook_manager !== 'project')) {
@@ -282,15 +282,15 @@ export const items = [
     title: 'Host',
     later: true,
     about: 'The server for merge requests and release pages. It adds no files.',
-    show: ({ config: { git } }) => labelOf(hostOptions, git.host),
+    show: ({ config: { git } }) => getLabel(HOST_OPTIONS, git.host),
     async ask(terminal, { config: { git } }) {
-      git.host = await terminal.choose(hostOptions, git.host);
+      git.host = await terminal.choose(HOST_OPTIONS, git.host);
     },
   },
   {
     title: 'Checks',
     about: 'The commands that prove the work. The agents run them before they say that a task is complete. Without them, an agent must guess.',
-    show: ({ config }) => listChecks(config.checks),
+    show: ({ config }) => formatChecks(config.checks),
     async ask(terminal, { project, config }) {
       config.checks = await askChecks(terminal, project, config.checks);
     },
@@ -298,7 +298,7 @@ export const items = [
   {
     title: 'Areas',
     about: 'Parts of one repository with their own rules and checks, for example a frontend and a backend. The rules of an area are in .ai-factory/areas/<area>/rules/. Without areas, all rules and checks apply to all files.',
-    show: ({ config }) => listNames(Object.entries(config.areas).map(([name, area]) => `${name} (${area.paths.join(', ')})`)),
+    show: ({ config }) => formatNames(Object.entries(config.areas).map(([name, area]) => `${name} (${area.paths.join(', ')})`)),
     async ask(terminal, { project, config }) {
       const current = Object.entries(config.areas);
       const answer = await terminal.choose([
@@ -313,14 +313,14 @@ export const items = [
 
       const read = text => [...new Set(text.split(',').map(part => part.trim().replaceAll('\\', '/').replace(/^\.\/|\/+$/g, '')).filter(Boolean))];
       const text = answer === 'none' ? '' : await terminal.askText('Folders with commas between them, for example "apps/web, apps/api"', null, value => (
-        read(value).map(folder => folderProblem(project, folder)).find(Boolean) ?? (read(value).length > 0 ? null : 'Type one folder or more.')
+        read(value).map(folder => findFolderProblem(project, folder)).find(Boolean) ?? (read(value).length > 0 ? null : 'Type one folder or more.')
       ));
       const areas = {};
 
       for (const folder of read(text)) {
         const paths = [`${folder}/**`];
         // An area that exists keeps its name, its skills and its checks.
-        const [name, area] = current.find(([, { paths: [first] }]) => first === paths[0]) ?? [nameArea(folder, new Set(Object.keys(areas))), null];
+        const [name, area] = current.find(([, { paths: [first] }]) => first === paths[0]) ?? [createAreaName(folder, new Set(Object.keys(areas))), null];
 
         areas[name] = { paths, skills: area?.skills ?? [], checks: await askChecks(terminal, project, area?.checks ?? [], folder) };
       }
@@ -331,9 +331,9 @@ export const items = [
   {
     title: 'MCP servers',
     about: 'Additional tools for the agents. The wizard writes them into the settings file of each agent. Each server uses context, so select only the necessary ones. Without them, the agents use their own tools. Write your own servers in "mcp.servers" of flow.yaml.',
-    show: ({ config: { mcp } }) => listNames([...mcp.sets, ...Object.keys(mcp.servers).map(name => `${name} (own)`)]),
+    show: ({ config: { mcp } }) => formatNames([...mcp.sets, ...Object.keys(mcp.servers).map(name => `${name} (own)`)]),
     async ask(terminal, { config: { mcp } }) {
-      mcp.sets = await terminal.chooseSeveral(serverOptions, mcp.sets, { canBeNone: true });
+      mcp.sets = await terminal.chooseSeveral(SERVER_OPTIONS, mcp.sets, { canBeNone: true });
     },
   },
   {
@@ -385,16 +385,16 @@ async function askItem(terminal, item, state) {
 export async function runWizard(terminal, state) {
   for (;;) {
     terminal.print('');
-    items.forEach((item, index) => terminal.print(`${String(index + 1).padStart(3)}. ${item.title}${item.later ? '*' : ''}: ${item.show(state)}`));
+    WIZARD_ITEMS.forEach((item, index) => terminal.print(`${String(index + 1).padStart(3)}. ${item.title}${item.later ? '*' : ''}: ${item.show(state)}`));
     terminal.print('\n  * This version only records the answer. A later version uses it.');
     const answer = await terminal.askUntilCorrect('\nEnter accepts all values. A number changes one item, "d" asks each item, "q" stops: ', text => {
       if (['', 'd', 'q'].includes(text.toLowerCase())) {
         return { value: text.toLowerCase() };
       }
 
-      const item = /^\d+$/.test(text) && items[Number(text) - 1];
+      const item = /^\d+$/.test(text) && WIZARD_ITEMS[Number(text) - 1];
 
-      return item ? { value: item } : { problem: `Type Enter, a number from 1 to ${items.length}, "d" or "q".` };
+      return item ? { value: item } : { problem: `Type Enter, a number from 1 to ${WIZARD_ITEMS.length}, "d" or "q".` };
     });
 
     if (answer === '') {
@@ -405,7 +405,7 @@ export async function runWizard(terminal, state) {
       return false;
     }
 
-    for (const item of answer === 'd' ? items : [answer]) {
+    for (const item of answer === 'd' ? WIZARD_ITEMS : [answer]) {
       await askItem(terminal, item, state);
     }
   }

@@ -7,7 +7,7 @@ import { readGit } from '../src/git.mjs';
 import { findProject, readArguments, runScript } from '../src/script.mjs';
 import { UserError } from '../src/user-error.mjs';
 
-const usage = `Usage: node commits.mjs <option>
+const USAGE = `Usage: node commits.mjs <option>
 
   --file <path>      examine the message in this file, for the Git hook "commit-msg"
   --from <commit>    examine each commit after this commit or branch
@@ -29,16 +29,16 @@ function readMessage(project, file) {
 function run() {
   const { values, positionals } = readArguments({
     file: { type: 'string' }, from: { type: 'string' }, message: { type: 'string' },
-  }, usage);
+  }, USAGE);
 
   if (values.help) {
-    return console.log(usage);
+    return console.log(USAGE);
   }
 
   const modes = ['file', 'from', 'message'].filter(name => values[name] !== undefined);
 
   if (modes.length !== 1 || positionals.length > 0) {
-    throw new UserError(`The arguments are incorrect.\n\n${usage}`);
+    throw new UserError(`The arguments are incorrect.\n\n${USAGE}`);
   }
 
   const project = findProject();

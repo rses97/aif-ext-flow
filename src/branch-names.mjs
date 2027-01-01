@@ -1,26 +1,26 @@
 // The rules for branch names: Conventional Branch 1.1.0, or the pattern of the project.
 // "epic" and "rc" are additions of this workflow.
-import { branchProblem } from './schema.mjs';
+import { findBranchProblem } from './schema.mjs';
 
-const workTypes = ['feature', 'feat', 'bugfix', 'fix', 'chore', 'ai', 'claude', 'codex', 'copilot', 'cursor'];
-const releaseTypes = ['hotfix', 'release', 'rc'];
-const allTypes = [...workTypes, 'epic', ...releaseTypes];
+const WORK_TYPES = ['feature', 'feat', 'bugfix', 'fix', 'chore', 'ai', 'claude', 'codex', 'copilot', 'cursor'];
+const RELEASE_TYPES = ['hotfix', 'release', 'rc'];
+const ALL_TYPES = [...WORK_TYPES, 'epic', ...RELEASE_TYPES];
 
-const descriptionPattern = /^[a-z\d]+(\.[a-z\d]+)*(-[a-z\d]+(\.[a-z\d]+)*)*$/;
+const DESCRIPTION_PATTERN = /^[a-z\d]+(\.[a-z\d]+)*(-[a-z\d]+(\.[a-z\d]+)*)*$/;
 // A ticket key is at the start of the description, for example "ABC-12" in "feature/ABC-12-export".
-const ticketPattern = /^([^/]+\/)([A-Za-z][A-Za-z\d]*-\d+)(?=-|$)/;
+const TICKET_PATTERN = /^([^/]+\/)([A-Za-z][A-Za-z\d]*-\d+)(?=-|$)/;
 
-const lowerTicket = name => name.replace(ticketPattern, (_, type, ticket) => type + ticket.toLowerCase());
+const lowerTicket = name => name.replace(TICKET_PATTERN, (_, type, ticket) => type + ticket.toLowerCase());
 
 export const isEpic = name => name.startsWith('epic/');
-export const isReleaseWork = name => releaseTypes.includes(name.split('/')[0]);
+export const isReleaseWork = name => RELEASE_TYPES.includes(name.split('/')[0]);
 
 export function correctTicketCase(name, { branch_names: pattern, ticket_case: ticketCase }) {
   return pattern === 'conventional' && ticketCase === 'lower' ? lowerTicket(name) : name;
 }
 
 export function findNameProblem(name, { branch_names: pattern, ticket_case: ticketCase }) {
-  const problem = branchProblem(name);
+  const problem = findBranchProblem(name);
 
   if (problem) {
     return `The name "${name}" ${problem}.`;
@@ -32,11 +32,11 @@ export function findNameProblem(name, { branch_names: pattern, ticket_case: tick
 
   const [type, ...rest] = (ticketCase === 'keep' ? lowerTicket(name) : name).split('/');
 
-  if (rest.length === 0 || !allTypes.includes(type)) {
-    return `The name "${name}" must start with a type and "/", for example "feature/export-orders". The types are: ${allTypes.join(', ')}.`;
+  if (rest.length === 0 || !ALL_TYPES.includes(type)) {
+    return `The name "${name}" must start with a type and "/", for example "feature/export-orders". The types are: ${ALL_TYPES.join(', ')}.`;
   }
 
-  if (descriptionPattern.test(rest.join('/'))) {
+  if (DESCRIPTION_PATTERN.test(rest.join('/'))) {
     return null;
   }
 

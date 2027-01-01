@@ -4,12 +4,12 @@ import { spawn } from 'node:child_process';
 import { cpSync, mkdirSync, readFileSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { Document } from '../../third-party/yaml.mjs';
-import { git, makeTempDir, repoRoot, tryNode, writeFiles } from './sandbox.mjs';
+import { git, createTempDir, repoRoot, tryNode, writeFiles } from './sandbox.mjs';
 
-const extension = '.ai-factory/extensions/aif-workflow';
+const EXTENSION_FOLDER = '.ai-factory/extensions/aif-workflow';
 
-export function makeProject(t, settings = {}, { origin = true } = {}) {
-  const project = makeTempDir(t);
+export function createProject(t, settings = {}, { origin = true } = {}) {
+  const project = createTempDir(t);
 
   git(project, ['init', '--quiet', '--initial-branch', 'main']);
   writeFiles(project, {
@@ -19,7 +19,7 @@ export function makeProject(t, settings = {}, { origin = true } = {}) {
   });
   // The Git hook starts the scripts from this place.
   mkdirSync(path.join(project, '.ai-factory/extensions'));
-  symlinkSync(repoRoot, path.join(project, extension));
+  symlinkSync(repoRoot, path.join(project, EXTENSION_FOLDER));
   commit(project, 'feat: start');
 
   if (settings.flow !== 'simple') {
@@ -27,7 +27,7 @@ export function makeProject(t, settings = {}, { origin = true } = {}) {
   }
 
   if (origin) {
-    const remote = makeTempDir(t);
+    const remote = createTempDir(t);
 
     git(remote, ['init', '--quiet', '--bare', '--initial-branch', 'main']);
     git(project, ['remote', 'add', 'origin', remote]);
@@ -40,7 +40,7 @@ export function makeProject(t, settings = {}, { origin = true } = {}) {
 
 // Another developer, with a separate copy of the repository.
 export function cloneProject(t, project) {
-  const other = makeTempDir(t);
+  const other = createTempDir(t);
 
   git(other, ['clone', '--quiet', git(project, ['remote', 'get-url', 'origin']).trim(), '.']);
 
@@ -63,11 +63,11 @@ export function addPackageFiles(project) {
   writeFiles(project, { 'lefthook.yml': `# aif-workflow:start\n${block}# aif-workflow:end\n` });
 }
 
-export const tryScript = (project, name, ...args) => tryNode(project, [path.join(extension, 'scripts', `${name}.mjs`), ...args]);
+export const tryScript = (project, name, ...args) => tryNode(project, [path.join(EXTENSION_FOLDER, 'scripts', `${name}.mjs`), ...args]);
 
 // Returns a promise of the exit code.
 export const startScript = (project, name, ...args) => new Promise((resolve, reject) => {
-  spawn(process.execPath, [path.join(extension, 'scripts', `${name}.mjs`), ...args], { cwd: project, stdio: 'ignore' })
+  spawn(process.execPath, [path.join(EXTENSION_FOLDER, 'scripts', `${name}.mjs`), ...args], { cwd: project, stdio: 'ignore' })
     .on('error', reject).on('close', resolve);
 });
 

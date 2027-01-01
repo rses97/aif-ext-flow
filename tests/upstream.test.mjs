@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { aiFactory, initProject, makeTempDir, readJson, writeFiles } from './support/sandbox.mjs';
+import { aiFactory, initProject, createTempDir, readJson, writeFiles } from './support/sandbox.mjs';
 
 const manifest = {
   name: 'probe',
@@ -27,8 +27,8 @@ export function register(program) {
 }
 `;
 
-function makeProbe(t) {
-  const dir = makeTempDir(t);
+function createProbe(t) {
+  const dir = createTempDir(t);
 
   writeFiles(dir, {
     'extension.json': manifest,
@@ -54,7 +54,7 @@ function readInstalled(project) {
 test('an extension installs a skill, an injection, an MCP server and a command', t => {
   const project = initProject(t, 'empty');
 
-  aiFactory(project, ['extension', 'add', makeProbe(t)]);
+  aiFactory(project, ['extension', 'add', createProbe(t)]);
 
   const installed = readInstalled(project);
 
@@ -66,7 +66,7 @@ test('an extension installs a skill, an injection, an MCP server and a command',
 
 test('an update replaces each part of an extension', t => {
   const project = initProject(t, 'empty');
-  const probe = makeProbe(t);
+  const probe = createProbe(t);
 
   aiFactory(project, ['extension', 'add', probe]);
 
@@ -93,7 +93,7 @@ test('an update replaces each part of an extension', t => {
 // ai-factory deletes them itself, and "flow update" can become simpler.
 test('an update keeps a file that the new version does not have', t => {
   const project = initProject(t, 'empty');
-  const probe = makeProbe(t);
+  const probe = createProbe(t);
 
   aiFactory(project, ['extension', 'add', probe]);
   rmSync(path.join(probe, 'old-file.txt'));

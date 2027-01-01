@@ -2,11 +2,11 @@
 import { findCommit, readGit } from './git.mjs';
 import { UserError } from './user-error.mjs';
 
-const split = output => (output ?? '').split('\0').filter(Boolean);
+const parseFileList = output => (output ?? '').split('\0').filter(Boolean);
 
 // All files that Git does not ignore. Without a repository the list is empty.
 export function listProjectFiles(project, folder = '.') {
-  return split(readGit(project, ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', folder]));
+  return parseFileList(readGit(project, ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', folder]));
 }
 
 // The copy of the remote branch is first, because a local branch is often old.
@@ -51,7 +51,7 @@ export function findChangedFiles(project, settings, wanted) {
     throw new UserError('"git diff" failed. Make sure that the repository is correct.');
   }
 
-  const added = split(readGit(project, ['ls-files', '-z', '--others', '--exclude-standard']));
+  const added = parseFileList(readGit(project, ['ls-files', '-z', '--others', '--exclude-standard']));
 
-  return { files: [...new Set([...split(changed), ...added])].sort(), base: base?.name ?? null };
+  return { files: [...new Set([...parseFileList(changed), ...added])].sort(), base: base?.name ?? null };
 }

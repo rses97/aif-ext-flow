@@ -7,13 +7,13 @@ const list = of => ({ type: 'list', of, fallback: [] });
 export const group = (keys, options = {}) => ({ type: 'group', keys, ...options });
 export const text = (options = {}) => ({ type: 'text', ...options });
 
-export function branchProblem(value) {
+export function findBranchProblem(value) {
   const incorrect = /[\s~^:?*[\\]|\.\.|@\{|\/\/|^[-/.]|[/.]$|\.lock$/.test(value);
 
   return incorrect ? 'must be a correct Git branch name' : null;
 }
 
-function patternProblem(value) {
+function findPatternProblem(value) {
   if (value === 'conventional') {
     return null;
   }
@@ -27,25 +27,25 @@ function patternProblem(value) {
   }
 }
 
-export function pathProblem(value) {
+export function findPathProblem(value) {
   const outside = /^([/\\]|[A-Za-z]:)/.test(value) || value.split(/[/\\]/).includes('..');
 
   return outside ? 'must be a path inside the project, relative to its root folder' : null;
 }
 
-function patternsProblem(value) {
-  return value.startsWith('!') ? 'must not start with "!", because a pattern can only add files' : pathProblem(value);
+function findPathPatternProblem(value) {
+  return value.startsWith('!') ? 'must not start with "!", because a pattern can only add files' : findPathProblem(value);
 }
 
-export const patterns = list(text({ problem: patternsProblem }));
+export const PATTERNS_RULE = list(text({ problem: findPathPatternProblem }));
 
 // The name is also the name of a folder in ".ai-factory/areas/".
-function areaNameProblem(name) {
+function findAreaNameProblem(name) {
   return /^\.{0,2}$|[/\\]/.test(name) ? 'must be a name without "/" and "\\"' : null;
 }
 
 // Each agent has a different format, so a name must be correct in all of them.
-function serverNameProblem(name) {
+function findServerNameProblem(name) {
   if (['servers', 'timeout'].includes(name)) {
     return 'has a different meaning in opencode, so use a different name';
   }
@@ -53,11 +53,11 @@ function serverNameProblem(name) {
   return /^[A-Za-z][\w-]*$/.test(name) ? null : 'must start with a letter, and contain only letters, digits, "_" and "-"';
 }
 
-const variable = {
+const VARIABLE_RULE = {
   problem: value => (/^[A-Za-z_]\w*$/.test(value) ? null : 'must be the name of an environment variable, and not its value'),
 };
 
-function urlProblem(value) {
+function findUrlProblem(value) {
   const url = URL.canParse(value) ? new URL(value) : null;
 
   if (!['http:', 'https:'].includes(url?.protocol)) {
@@ -67,22 +67,22 @@ function urlProblem(value) {
   return url.username || url.password ? 'must not contain a password. Use "token"' : null;
 }
 
-const checks = list(group({
+const CHECKS_RULE = list(group({
   name: text(),
   run: text(),
   proves: choice(['behaviour', 'style']),
 }));
 
-export const schema = group({
+export const SCHEMA = group({
   git: group({
     flow: choice(['staged', 'simple', 'own'], 'staged'),
     branches: group({
-      production: text({ fallback: 'main', problem: branchProblem }),
-      integration: text({ fallback: 'integration', problem: branchProblem }),
-      qa: text({ fallback: 'staging', problem: branchProblem, nullable: true }),
+      production: text({ fallback: 'main', problem: findBranchProblem }),
+      integration: text({ fallback: 'integration', problem: findBranchProblem }),
+      qa: text({ fallback: 'staging', problem: findBranchProblem, nullable: true }),
     }),
-    rules: text({ fallback: null, problem: pathProblem, nullable: true }),
-    branch_names: text({ fallback: 'conventional', problem: patternProblem }),
+    rules: text({ fallback: null, problem: findPathProblem, nullable: true }),
+    branch_names: text({ fallback: 'conventional', problem: findPatternProblem }),
     ticket_case: choice(['lower', 'keep'], 'lower'),
     tools: choice(['packages', 'builtin', 'own', 'none'], 'packages'),
     hook_manager: choice(['auto', 'extension', 'project'], 'auto'),
@@ -91,11 +91,11 @@ export const schema = group({
     draft_request: flag(false),
   }),
   plans: group({ tracked: flag(false) }),
-  checks,
+  checks: CHECKS_RULE,
   areas: {
     type: 'map',
-    keyProblem: areaNameProblem,
-    of: group({ paths: { ...patterns, required: true }, skills: list(text()), checks }),
+    keyProblem: findAreaNameProblem,
+    of: group({ paths: { ...PATTERNS_RULE, required: true }, skills: list(text()), checks: CHECKS_RULE }),
     fallback: {},
   },
   rules: group({ max_lines: { type: 'number', whole: true, fallback: 200 } }),
@@ -103,13 +103,13 @@ export const schema = group({
     sets: list(choice(['docs', 'browser', 'browser-diagnostics'])),
     servers: {
       type: 'map',
-      keyProblem: serverNameProblem,
+      keyProblem: findServerNameProblem,
       of: group({
         command: text({ fallback: null }),
         args: list(text()),
-        env: list(text(variable)),
-        url: text({ fallback: null, problem: urlProblem }),
-        token: text({ fallback: null, ...variable }),
+        env: list(text(VARIABLE_RULE)),
+        url: text({ fallback: null, problem: findUrlProblem }),
+        token: text({ fallback: null, ...VARIABLE_RULE }),
       }),
       fallback: {},
     },

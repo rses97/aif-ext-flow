@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test } from 'node:test';
-import { hasFile, installExtension, minimumSkills, readFlow, readProject } from './support/flow.mjs';
-import { aiFactory, projectNames, readJson, snapshot, tryNode } from './support/sandbox.mjs';
+import { hasFile, installExtension, MINIMUM_SKILLS, readFlow, readProject } from './support/flow.mjs';
+import { aiFactory, PROJECT_NAMES, readJson, snapshot, tryNode } from './support/sandbox.mjs';
 
 const expectedChecks = {
   typescript: ['test', 'typecheck', 'build'],
@@ -11,7 +11,7 @@ const expectedChecks = {
   monorepo: [],
 };
 
-for (const name of projectNames) {
+for (const name of PROJECT_NAMES) {
   test(`${name}: init in a new project, and a second run changes nothing`, t => {
     const { project } = installExtension(t, name);
     const before = snapshot(project);
@@ -26,10 +26,10 @@ for (const name of projectNames) {
     assert.match(readProject(project, '.gitignore'), /^\/\.ai-factory\/plans\/$/m);
 
     for (const agent of readJson(path.join(project, '.ai-factory.json')).agents) {
-      assert.deepEqual(agent.installedSkills.toSorted(), minimumSkills.toSorted(), agent.id);
+      assert.deepEqual(agent.installedSkills.toSorted(), MINIMUM_SKILLS.toSorted(), agent.id);
 
       // ai-factory does not record the skills of an extension.
-      for (const skill of [...minimumSkills, 'aif-flow']) {
+      for (const skill of [...MINIMUM_SKILLS, 'aif-flow']) {
         assert.ok(hasFile(project, path.join(agent.skillsDir, skill, 'SKILL.md')));
       }
 

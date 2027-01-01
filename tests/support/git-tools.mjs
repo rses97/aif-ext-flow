@@ -3,22 +3,22 @@ import assert from 'node:assert/strict';
 import { cpSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { git, makeTempDir, tryGit, writeFiles } from './sandbox.mjs';
-import { addPackageFiles, commit, hashOf, makeProject, runScript, startScript, tryScript } from './repository.mjs';
+import { git, createTempDir, tryGit, writeFiles } from './sandbox.mjs';
+import { addPackageFiles, commit, hashOf, createProject, runScript, startScript, tryScript } from './repository.mjs';
 
-const correct = [
+const CORRECT_MESSAGES = [
   'feat: add a list', 'feat(ui): API Export', 'feat!: drop the old format', 'fix(a/b)!: x', 'chore: x...', 'feat: x!',
   `feat: x\n\nA body with a long address https://example.com/${'a'.repeat(120)}`, 'feat: x\n\nBREAKING CHANGE: y',
   "Merge branch 'integration' into epic/orders", "Merge remote-tracking branch 'origin/main'", 'Merge pull request #1 from a/b',
   'Revert "feat: x"', 'revert: feat: x', 'fixup! feat: x', 'squash! feat: x', '1.2.0', 'v1.2.0', `feat: ${'a'.repeat(94)}`,
 ];
-const incorrect = [
+const INCORRECT_MESSAGES = [
   'add a list', 'Feat: x', 'feature: x', 'feat:x', 'feat : x', 'feat: ', 'feat: x.', ' feat: x', 'feat(a)b: x', 'feat-x: a', 'WIP',
   'Merge the lists', 'feat: x\nbody', `feat: ${'a'.repeat(95)}`, '',
 ];
 
 function installTools(t, tools) {
-  const project = makeProject(t, { flow: 'simple', tools }, { origin: false });
+  const project = createProject(t, { flow: 'simple', tools }, { origin: false });
 
   if (tools === 'packages') {
     addPackageFiles(project);
@@ -49,7 +49,7 @@ export function testTools(tools) {
     const project = installTools(t, tools);
 
     await t.test('the script', async () => {
-      const open = [...correct.map(message => [message, 0]), ...incorrect.map(message => [message, 1])];
+      const open = [...CORRECT_MESSAGES.map(message => [message, 0]), ...INCORRECT_MESSAGES.map(message => [message, 1])];
 
       // commitlint starts slowly, so four messages go at the same time.
       await Promise.all(Array.from({ length: 4 }, async () => {
@@ -77,7 +77,7 @@ export function testTools(tools) {
     });
 
     await t.test('the hook in a second working tree, with a space in its path', () => {
-      const folder = path.join(makeTempDir(t), 'work tree');
+      const folder = path.join(createTempDir(t), 'work tree');
 
       git(project, ['worktree', 'add', '--quiet', folder, '-b', 'fix/second']);
       // In a real project, Git contains the extension.

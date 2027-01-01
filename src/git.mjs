@@ -20,7 +20,8 @@ export function runGit(project, args, { input } = {}) {
     env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
   });
 
-  if (result.error) {
+  // A hook can stop Git before it reads the input. Then the exit code and the text of Git give the real reason.
+  if (result.error && result.error.code !== 'EPIPE') {
     throw result.error;
   }
 

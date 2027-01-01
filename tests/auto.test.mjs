@@ -364,7 +364,7 @@ test('the permission list contains the checks, and no push without a permission'
   assert.ok(allow.includes('Bash(make test)') && allow.includes('Bash(tee log)'));
   assert.ok(!allow.some(rule => /push|release|^Bash$|Bash\(\*|Bash\(cd/.test(rule)), allow.join('\n'));
 
-  for (const rule of ['Bash(git push *)', 'Bash(gh *)', 'Bash(git switch main *)', 'Edit(./.ai-factory/flow.yaml)']) {
+  for (const rule of ['Bash(git push *)', 'Bash(gh *)', 'Bash(git switch *)', 'Edit(./.ai-factory/flow.yaml)']) {
     assert.ok(deny.includes(rule), rule);
   }
 

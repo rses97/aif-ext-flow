@@ -180,6 +180,11 @@ export class Repository {
     this.#call(['push', '--quiet', '--set-upstream', 'origin', `${LOCAL_PREFIX}${name}:${LOCAL_PREFIX}${name}`]);
   }
 
+  /** @param {string} name - A branch on this computer. */
+  select(name) {
+    this.#call(['switch', '--quiet', '--no-guess', name]);
+  }
+
   /** Creates a branch without an upstream branch, and selects it. */
   createBranch(name, commit) {
     this.#call(['switch', '--quiet', '--no-track', '--create', name, commit]);

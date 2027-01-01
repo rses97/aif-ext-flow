@@ -191,6 +191,8 @@ Result of the trial runs, with agents of one Claude Code session:
 - [ ] 9.5 Do these tests with the user. They start an agent with its own permissions, or need a program that is not installed:
   - In Claude Code: start a request with `/aif-flow`, and work until the context summary, to see the hook.
   - In Claude Code: run `auto.mjs start` with a small request, and examine if the permission list is sufficient.
+    Look at commands that get their text from a heredoc, for example `branch.mjs commit`, because no test shows that a
+    permission accepts them.
   - In opencode: do one complete request.
   - In Codex and Cursor: do one complete request, and examine if they read their MCP settings.
 - [ ] 9.4 Release 1.0.0 with the release commands of this workflow, after 9.5. Version 0.9.0 is the first release with these

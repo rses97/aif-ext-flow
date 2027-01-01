@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -26,6 +26,24 @@ async function startRegistry(t) {
 }
 
 const readSource = project => readJson(path.join(project, '.ai-factory.json')).extensions.map(({ source }) => source);
+
+async function stageVersion(t) {
+  const variables = await startRegistry(t);
+  const repository = createRepository(t);
+  const stage = () => tryNode(repository.dir, ['build/npm.mjs', '--stage'], { variables });
+
+  repository.publish();
+  assert.match(stage().output, /does not have the tag/);
+
+  git(repository.dir, ['push', '--quiet', 'origin', 'HEAD:refs/heads/main']);
+  git(repository.dir, ['tag', `v${version}`]);
+  const staged = stage();
+
+  assert.equal(staged.code, 0, staged.output);
+  assert.match(staged.output, new RegExp(`staged with id staged-${version.replaceAll('.', '\\.')}`));
+  assert.match(staged.output, /^aif-ext-flow .* waits for approval on npm\./m);
+  assert.equal((await fetch(new URL('aif-ext-flow', variables.npm_config_registry))).status, 404);
+}
 
 test('a package from npm installs, updates, and replaces an installation from the branch', async t => {
   const variables = await startRegistry(t);
@@ -77,6 +95,18 @@ test('a package from npm installs, updates, and replaces an installation from th
   aiFactory(project, ['flow', 'update', '--defaults'], { variables });
   assert.match(readProject(project, 'AGENTS.md'), /New block\./);
   assert.match(aiFactory(project, ['flow']), /^aif-ext-flow 99\.0\.0$/m);
+});
+
+test('a version for approval is not public', t => {
+  const [major, minor] = spawnSync('npm', ['--version'], { encoding: 'utf8', shell: process.platform === 'win32' }).stdout.split('.').map(Number);
+
+  if (major < 11 || (major === 11 && minor < 15)) {
+    t.skip('"npm stage" needs npm 11.15.0');
+
+    return;
+  }
+
+  return stageVersion(t);
 });
 
 test('the package contains each licence, and its readme has no private link', () => {

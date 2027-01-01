@@ -3,8 +3,8 @@ import { rmSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { hashText } from '../src/changes.mjs';
-import { toAnswers, CONTEXT_FILE, hasFile, installExtension, installOldVersion, publishNextVersion, readParts, readProject } from './support/flow.mjs';
-import { aiFactory, tryAiFactory, writeFiles } from './support/sandbox.mjs';
+import { toAnswers, CONTEXT_FILE, hasFile, installExtension, installOldVersion, publishNextVersion, readParts, readProject, UPSTREAM_SKILLS } from './support/flow.mjs';
+import { aiFactory, readJson, tryAiFactory, writeFiles } from './support/sandbox.mjs';
 
 test('an update shows the difference of a changed file, and asks', t => {
   const { repository, project } = installOldVersion(t, 'empty');
@@ -85,4 +85,20 @@ test('an update refuses a record with a path that the extension cannot own', t =
     assert.match(result.output, /flow-files\.json is incorrect/);
     assert.equal(readProject(project, 'notes.md'), text);
   }
+});
+
+test('an update adds the upstream skills that the project does not have', t => {
+  const { project } = installExtension(t, 'empty');
+
+  aiFactory(project, ['flow', 'init', '--defaults']);
+  aiFactory(project, ['init', '--agents', 'claude', '--skills', 'aif-plan']);
+  assert.equal(hasFile(project, '.claude/skills/aif-explore'), false);
+  assert.match(aiFactory(project, ['flow', 'update', '--no-download'], toAnswers('y')), /Run "ai-factory init --agents claude"\n/);
+
+  const { agents: [{ installedSkills }] } = readJson(path.join(project, '.ai-factory.json'));
+
+  assert.deepEqual(installedSkills.toSorted(), UPSTREAM_SKILLS.toSorted());
+  assert.ok(hasFile(project, '.claude/skills/aif-flow/SKILL.md'));
+  assert.match(readProject(project, '.claude/skills/aif-review/SKILL.md'), /aif-ext:aif-workflow/);
+  assert.match(aiFactory(project, ['flow', 'update', '--no-download', '--defaults']), /nothing to change/);
 });

@@ -22,7 +22,7 @@ test('init writes the files of the packages, and deletes them after a different 
   assert.match(aiFactory(project, ['flow']), /These packages are not installed/);
 
   writeFiles(project, { 'lefthook.yml': `${block}pre-push:\n  commands: {}\n` });
-  aiFactory(project, ['flow', 'init'], toAnswers('5', '2', '', 'y'));
+  aiFactory(project, ['flow', 'init'], toAnswers('4', '2', '', 'y'));
 
   for (const file of toolFiles) {
     assert.equal(hasFile(project, file), false, file);
@@ -42,12 +42,12 @@ test('init keeps the hook manager of the project, and asks about it', t => {
   assert.ok(output.includes('Add this command to its hook "commit-msg"') && output.includes(line));
   assert.equal(readFlow(project).git.hook_manager, 'auto');
 
-  const kept = aiFactory(project, ['flow', 'init'], toAnswers('5', '2', 'y', '', 'y'));
+  const kept = aiFactory(project, ['flow', 'init'], toAnswers('4', '2', 'y', '', 'y'));
 
   assert.match(kept, /The project keeps its hook manager: husky/);
   assert.match(kept, /The project already uses husky for Git hooks/);
   assert.equal(readFlow(project).git.hook_manager, 'project');
-  aiFactory(project, ['flow', 'init'], toAnswers('5', '1', 'n', '', 'y'));
+  aiFactory(project, ['flow', 'init'], toAnswers('4', '1', 'n', '', 'y'));
   assert.equal(readFlow(project).git.hook_manager, 'extension');
   assert.equal(readProject(project, 'lefthook.yml'), block);
 });

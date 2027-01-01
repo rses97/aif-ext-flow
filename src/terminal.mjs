@@ -69,10 +69,13 @@ export function openTerminal({ input = process.stdin, output = process.stdout } 
       });
     },
 
-    async chooseSeveral(options, current) {
+    async chooseSeveral(options, current, { canBeNone = false } = {}) {
       printOptions(options, value => current.includes(value));
-      return askUntilCorrect('Numbers with commas between them, or Enter for the default ones: ', answer => {
-        if (answer === '' && current.length > 0) return { value: current };
+      const none = canBeNone ? ', "-" for none' : '';
+      const fallback = current.length > 0 ? 'the default ones' : 'none';
+      return askUntilCorrect(`Numbers with commas between them${none}, or Enter for ${fallback}: `, answer => {
+        if (answer === '' && (current.length > 0 || canBeNone)) return { value: current };
+        if (answer === '-' && canBeNone) return { value: [] };
         const selected = answer.split(',').map(part => readNumber(part.trim(), options));
         if (selected.includes(undefined)) return { problem: `Type numbers from 1 to ${options.length}, for example "1,2".` };
         return { value: options.filter(option => selected.includes(option)).map(option => option.value) };

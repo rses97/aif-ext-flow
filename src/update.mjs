@@ -1,4 +1,4 @@
-import { runAiFactory } from './ai-factory.mjs';
+import { readInstallation, runAiFactory } from './ai-factory.mjs';
 import { configFile, readConfig } from './config.mjs';
 import { agreeAndWrite, makeDecision } from './init.mjs';
 import { planOwnedParts, planUnusedFiles, version } from './owned-parts.mjs';
@@ -19,7 +19,8 @@ export async function updateProject(project, { defaults = false, download = true
 
   const terminal = defaults ? null : openTerminal();
   try {
-    const { changes, kept } = await planOwnedParts(project, existing.config, { decide: makeDecision(terminal) });
+    const agents = readInstallation(project).map(agent => agent.id);
+    const { changes, kept } = await planOwnedParts(project, existing.config, { agents, decide: makeDecision(terminal) });
     const written = await agreeAndWrite({ project, terminal, kept, changes: [...planUnusedFiles(project), ...changes] });
     if (written) (terminal?.print ?? console.log)(`\nThe files of the project agree with aif-workflow ${version}.`);
   } finally {

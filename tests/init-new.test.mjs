@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test } from 'node:test';
 import { hasFile, installExtension, minimumSkills, readFlow, readProject } from './support/flow.mjs';
-import { aiFactory, projectNames, readJson, snapshot } from './support/sandbox.mjs';
+import { aiFactory, projectNames, readJson, snapshot, tryNode } from './support/sandbox.mjs';
 
 const expectedChecks = {
   typescript: ['test', 'typecheck', 'build'],
@@ -26,6 +26,9 @@ for (const name of projectNames) {
       assert.deepEqual(agent.installedSkills.toSorted(), minimumSkills.toSorted(), agent.id);
       // ai-factory does not record the skills of an extension.
       for (const skill of [...minimumSkills, 'aif-flow']) assert.ok(hasFile(project, path.join(agent.skillsDir, skill, 'SKILL.md')));
+      // "aif-review" does not read the build layer itself.
+      const review = readProject(project, path.join(agent.skillsDir, 'aif-review/SKILL.md'));
+      assert.equal(review.split('skill-context/build-skill-context.md').length, 2, agent.id);
     }
 
     const after = snapshot(project);
@@ -35,5 +38,16 @@ for (const name of projectNames) {
     assert.match(aiFactory(project, ['flow', 'init', '--defaults']), /nothing to change/);
     assert.deepEqual(snapshot(project), after);
     assert.match(aiFactory(project, ['flow']), /flow\.yaml is correct/);
+    assert.ok(hasFile(project, '.ai-factory/skill-context/build-skill-context.md'));
+
+    // The texts for the agents name files of the installed extension.
+    const texts = ['AGENTS.md', '.ai-factory/skill-context/global-skill-context.md', '.claude/skills/aif-review/SKILL.md']
+      .map(file => readProject(project, file)).join('\n');
+    const named = new Set(texts.match(/\.ai-factory\/extensions\/aif-workflow\/[\w./-]+\w/g));
+    assert.deepEqual([...named].map(file => path.basename(file)).toSorted(), ['lesson-to-rule.md', 'rules.mjs']);
+    for (const file of named) assert.ok(hasFile(project, file), file);
+    const { code, output } = tryNode(project, ['.ai-factory/extensions/aif-workflow/scripts/rules.mjs']);
+    assert.equal(code, 0, output);
+    assert.match(output, /^Checks/m);
   });
 }

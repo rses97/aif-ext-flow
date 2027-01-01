@@ -22,6 +22,7 @@ mobile app and infrastructure code. All other content belongs to the project.
 | Skill `aif-flow`, scripts, templates | this extension | replaced |
 | `skill-context/global-skill-context.md`, `build-skill-context.md` | this extension | replaced, after a diff |
 | Marked blocks in `AGENTS.md` and `.gitignore` | this extension | only the block is replaced |
+| The MCP servers from `flow.yaml`, in the settings files of the agents | this extension | only these servers are replaced |
 | `flow.yaml`, `rules/`, `areas/`, `skill-context/<skill>/` | the project | never changed |
 
 - A file of the project is stronger than a file of the extension. Upstream already reads the layers in this
@@ -58,7 +59,7 @@ Agents and skills are not in `flow.yaml`, because `.ai-factory.json` already rec
 | Host for merge requests | from the `origin` address: GitHub · GitLab · none |
 | Checks | found commands · own · none yet |
 | Areas | none · list of folders |
-| MCP | none · `docs` · `browser` · `browser-diagnostics` · own |
+| MCP | none · `docs` · `browser` · `browser-diagnostics`. Own servers are in `flow.yaml` |
 | Plans in git | no · yes |
 | Limits for `auto` | 3 fix rounds, no budget · own |
 | Push and draft merge request | not permitted · permitted |
@@ -91,6 +92,11 @@ areas:
     paths: ['apps/web/**']
     skills: []
     checks: []
+rules:
+  max_lines: 200
+mcp:
+  sets: [] # docs, browser, browser-diagnostics
+  servers: {}
 finish: []
 auto:
   fix_rounds: 3
@@ -229,6 +235,13 @@ has file tools. GitHub and GitLab use `gh` and `glab`.
 The wizard writes the MCP files itself, because an extension manifest always installs its servers and cannot
 describe an HTTP server.
 
+- Each server is one owned part of a settings file, with a hash as for the other parts. The rest of the file belongs to
+  the project.
+- The settings files are in Git, so they contain only the names of variables, and not a secret.
+- The packages have exact versions, and an update of the extension changes them.
+- For opencode the servers are in `mcp.<name>`. Version 2 has a new form, `mcp.servers.<name>`, but it also reads the old
+  one, and version 1 reads only the old one.
+
 ## 12. Agents
 
 Claude Code has full support. opencode, Codex and Cursor get the same flow through `AGENTS.md` and skills, but
@@ -236,9 +249,14 @@ hooks and subagents are not guaranteed. `CLAUDE.md` contains `@AGENTS.md`. No mo
 
 ## 13. Rules and lessons
 
-- Each rule topic says when to read it. A script finds the topics for the changed files and checks sizes and links.
-- A lesson is a short record after a corrected error. It stays in its project. The agent marks a lesson that looks
-  general, and the user decides if it goes to this repository, without client data.
+- Each rule topic is one Markdown file. `when` in its header says when to read it, and `paths` limits it to some files.
+  A rule without a header applies to each change, so a missing or incorrect header cannot hide a rule.
+- `scripts/rules.mjs` finds the topics, the skills and the checks for the changed files, and checks sizes and links. It
+  is a script and not an `ai-factory` command, thus CI and other developers need only Node and Git.
+- A rule without `paths` is always listed. The agent sees the condition and decides if it reads the file.
+- A lesson is a short record after a corrected error. It stays in its project. The lessons are the patch files of
+  `aif-fix`, because the upstream skills already read them. A line in the lesson records the decision about a rule.
+- The agent marks a lesson that looks general, and the user decides if it goes to this repository, without client data.
 
 ## 14. Verified by prototype
 

@@ -43,8 +43,13 @@ export function defaultConfig() {
   return parseConfig('').config;
 }
 
-// Returns the configuration with all default values. Throws one error that names each incorrect key.
 export function parseConfig(text, file = configFile) {
+  const { value, document } = parseYaml(text, file, schema, findConflicts);
+  return { text, config: value, document };
+}
+
+// Returns the value with all default values. Throws one error that names each incorrect key.
+export function parseYaml(text, file, rules, findProblems = () => []) {
   const lines = new LineCounter();
   const document = parseDocument(text, { lineCounter: lines, prettyErrors: false });
   const problems = [];
@@ -101,6 +106,8 @@ export function parseConfig(text, file = configFile) {
         if (!isMap(node)) return incorrect(node, keys, `must be ${expected.map}`);
         return Object.fromEntries(node.items.map(({ key, value }) => {
           const name = String(key.value ?? key);
+          const problem = rule.keyProblem?.(name);
+          if (problem) incorrect(key, [...keys, name], problem);
           return [name, read(value, rule.of, [...keys, name], key)];
         }));
       case 'group':
@@ -127,13 +134,13 @@ export function parseConfig(text, file = configFile) {
     return Object.fromEntries(known.map(name => [name, read(values.get(name), rule.keys[name], [...keys, name], position)]));
   }
 
-  const config = read(document.contents, schema, [], null);
+  const value = read(document.contents, rules, [], null);
   if (problems.length > 0) fail();
-  for (const [keys, message] of findConflicts(config)) {
+  for (const [keys, message] of findProblems(value)) {
     incorrect(findNearestNode(document, keys), keys, message);
   }
   if (problems.length > 0) fail();
-  return { text, config, document };
+  return { value, document };
 }
 
 // Returns null when the project has no configuration.
@@ -154,6 +161,7 @@ const comments = {
   'git.ticket_case': 'lower | keep',
   'git.tools': 'packages | builtin | own | none',
   'git.host': 'github | gitlab | none',
+  'rules.max_lines': 'the maximum number of lines in one rule file',
   'auto.budget': 'the maximum cost of one run in US dollars, null for no limit',
 };
 

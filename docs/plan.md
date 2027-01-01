@@ -47,15 +47,16 @@ Done when: init works in a new and in an existing project, and an update does no
 
 Goal: an agent reads only the rules that fit the change.
 
-- [ ] 3.1 Write the topic script: map, search by changed files, size and link check. The base branch, groups and
-  limits come from the configuration.
-- [ ] 3.2 Add areas: shared rules, area rules, skills and checks for each area.
-- [ ] 3.3 Complete the global layer from phase 2, and write the build layer, with rules that pass the core test. Add
+- [x] 3.1 Write the topic script: map, search by changed files, size and link check. The base branch, groups and
+  limits come from the configuration. The groups are the areas.
+- [x] 3.2 Add areas: shared rules, area rules, skills and checks for each area.
+- [x] 3.3 Complete the global layer from phase 2, and write the build layer, with rules that pass the core test. Add
   the pointer to `aif-review`.
-- [ ] 3.4 Add the way from a lesson to a rule, with a mark for a general lesson.
-- [ ] 3.5 Add the MCP sets for Claude Code, opencode, Codex and Cursor, the key `mcp` in `flow.yaml`, and the question
-  in the wizard.
-- [ ] 3.6 Write `docs/customization.md`: skills, rules, areas, MCP, hooks.
+- [x] 3.4 Add the way from a lesson to a rule, with a mark for a general lesson. The lessons are the patch files of
+  `aif-fix`.
+- [x] 3.5 Add the MCP sets for Claude Code, opencode, Codex and Cursor, the key `mcp` in `flow.yaml`, and the question
+  in the wizard. Claude Code and opencode read the files. Codex and Cursor were not installed for a test.
+- [x] 3.6 Write `docs/customization.md`: skills, rules, areas, MCP, hooks.
 
 Done when: in the monorepo, a frontend change does not list a backend rule, and a shared rule is always listed.
 
@@ -131,6 +132,7 @@ Done when: both trial runs end as complete or `blocked`, with no question, no pu
 ## Phase 9. Version 1.0.0
 
 - [ ] 9.1 Run the flow in opencode, and write down what is different. Codex and Cursor need an installed copy.
+  Also make sure that they read their MCP settings.
 - [ ] 9.2 Read all documentation as a new user, and install from the start with only these pages.
 - [ ] 9.3 Write the upgrade procedure for a new ai-factory version.
 - [ ] 9.4 Release 1.0.0 with the release commands of this workflow.

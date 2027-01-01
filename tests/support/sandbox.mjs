@@ -48,6 +48,10 @@ export function tryAiFactory(project, args, options = {}) {
   return run(process.execPath, [cli, ...args], { cwd: project, ...options });
 }
 
+export function tryNode(cwd, args) {
+  return run(process.execPath, args, { cwd });
+}
+
 export function git(project, args) {
   return runOrFail('git', args, { cwd: project });
 }
@@ -58,10 +62,16 @@ export function makeTempDir(t) {
   return dir;
 }
 
-export function initProject(t, name) {
+// A copy of a test project in an empty repository, without ai-factory.
+export function copyProject(t, name) {
   const project = makeTempDir(t);
   cpSync(path.join(repoRoot, 'tests/projects', name), project, { recursive: true });
-  runOrFail('git', ['init', '--quiet'], { cwd: project });
+  runOrFail('git', ['init', '--quiet', '--initial-branch', 'main'], { cwd: project });
+  return project;
+}
+
+export function initProject(t, name) {
+  const project = copyProject(t, name);
   aiFactory(project, ['init', '--agents', agentIds.join(','), '--skills', 'aif-plan,aif-review', '--no-symlinks', '--config']);
   return project;
 }

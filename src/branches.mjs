@@ -1,38 +1,11 @@
 // Starts, refreshes and joins branches. Each function makes sure that the result is correct before it changes something.
-import { correctTicketCase, findNameProblem, isEpic, isReleaseWork, listSharedBranches } from './branch-names.mjs';
+// "context" contains the project folder, the group "git" of flow.yaml as "settings", and a "Repository".
+import { correctTicketCase, findNameProblem, isEpic, isReleaseWork, listBaseBranches, listSharedBranches } from './branch-names.mjs';
 import { findMessageProblems } from './commit-messages.mjs';
-import { callGit, findCommit, readGit, runGit } from './git.mjs';
 import { UserError } from './user-error.mjs';
 
 const formatCommit = commit => commit.slice(0, 7);
 const formatCount = (number, name) => `${number} ${name}${number === 1 ? '' : 's'}`;
-const hasCommit = (project, commit, older) => runGit(project, ['merge-base', '--is-ancestor', older, commit]).status === 0;
-const countCommits = (project, from, to) => Number(callGit(project, ['rev-list', '--count', `${from}..${to}`]));
-
-export const readCurrentBranch = project => readGit(project, ['symbolic-ref', '--quiet', '--short', 'HEAD'])?.trim() ?? null;
-
-function assertRepository(project) {
-  if (!findCommit(project, 'HEAD')) {
-    throw new UserError('The project must be a Git repository with one commit or more.');
-  }
-}
-
-// A new file also counts, because it can enter a commit of the new branch by accident.
-function assertClean(project) {
-  const files = callGit(project, ['status', '--porcelain']).trimEnd().split('\n').filter(Boolean);
-
-  if (files.length === 0) {
-    return;
-  }
-
-  const shown = files.slice(0, 10).map(file => `  ${file}`);
-
-  if (files.length > shown.length) {
-    shown.push(`  and ${files.length - shown.length} more`);
-  }
-
-  throw new UserError(`The working tree is not clean. Commit, stash or ignore these files first:\n${shown.join('\n')}`);
-}
 
 function assertName(name, settings) {
   const problem = findNameProblem(name, settings);
@@ -40,85 +13,6 @@ function assertName(name, settings) {
   if (problem) {
     throw new UserError(problem);
   }
-}
-
-// Returns the branches of "origin" with their commits, or null when the repository has no "origin".
-function readRemote(project, offline) {
-  if (readGit(project, ['remote', 'get-url', 'origin']) === null) {
-    return null;
-  }
-
-  const read = (text, prefix) => new Map(text.split('\n').filter(Boolean).map(line => {
-    const [commit, ref] = line.split(/\s+/);
-
-    return [ref.slice(prefix.length), commit];
-  }));
-
-  if (offline) {
-    return read(callGit(project, ['for-each-ref', '--format=%(objectname) %(refname)', 'refs/remotes/origin']), 'refs/remotes/origin/');
-  }
-
-  const result = runGit(project, ['ls-remote', '--heads', 'origin']);
-
-  if (result.status === 0) {
-    return read(result.stdout, 'refs/heads/');
-  }
-
-  throw new UserError(`Git cannot read "origin", so the base is possibly old. Correct the connection. To use the last known state, add "--offline".\n${result.stderr.trim()}`);
-}
-
-// Finds the newest commit of a branch, on this computer or in "origin".
-function findNewest(project, name, remote, offline) {
-  const local = findCommit(project, `refs/heads/${name}`);
-  let other = remote?.get(name) ?? null;
-
-  if (other && !offline) {
-    callGit(project, ['fetch', '--quiet', '--no-tags', 'origin', `+refs/heads/${name}:refs/remotes/origin/${name}`]);
-    other = findCommit(project, `refs/remotes/origin/${name}`);
-  }
-
-  if (!local && !other) {
-    return null;
-  }
-
-  if (!other || (local && hasCommit(project, local, other))) {
-    return { name, label: name, commit: local, local, ahead: other ? countCommits(project, other, local) : 0 };
-  }
-
-  if (local && !hasCommit(project, other, local)) {
-    throw new UserError(`The branch "${name}" and its copy in "origin" have different commits. Join them first, and run the command again.`);
-  }
-
-  return { name, label: `origin/${name}`, commit: other, local, ahead: 0 };
-}
-
-// Accepted work comes to a shared branch through "origin", so a local commit in it is a mistake.
-function findSharedBase(project, name, remote, offline) {
-  const base = findNewest(project, name, remote, offline);
-
-  if (!base) {
-    throw new UserError(`The branch "${name}" does not exist. Correct "git.branches" in flow.yaml, or ask a person to create the branch.`);
-  }
-
-  if (base.ahead > 0) {
-    throw new UserError(`The local branch "${name}" has ${formatCount(base.ahead, 'commit')} that "origin" does not have. Move the work to its own branch, or push it, and run the command again.`);
-  }
-
-  return base;
-}
-
-function findEpic(project, name, remote, offline) {
-  if (!isEpic(name)) {
-    throw new UserError(`"${name}" is not the name of an epic branch. Such a name starts with "epic/".`);
-  }
-
-  const epic = findNewest(project, name, remote, offline);
-
-  if (!epic) {
-    throw new UserError(`The epic branch "${name}" does not exist.`);
-  }
-
-  return epic;
 }
 
 function assertEpicFlow({ flow }) {
@@ -131,31 +25,46 @@ function assertEpicFlow({ flow }) {
   }
 }
 
-// A difference only in the letter case is not possible in each file system.
-function assertFree(name, names, place) {
-  const same = names.find(other => other.toLowerCase() === name.toLowerCase());
+// Accepted work comes to a shared branch through "origin", so a local commit in it is a mistake.
+function getSharedBase(repository, name) {
+  const base = repository.findNewest(name);
 
-  if (same) {
-    throw new UserError(`The branch "${same}" already exists ${place}. Use a new name, also for a correction of merged work.`);
+  if (!base) {
+    throw new UserError(`The branch "${name}" does not exist. Correct "git.branches" in flow.yaml, or ask a person to create the branch.`);
   }
+
+  if (base.ahead > 0) {
+    throw new UserError(`The local branch "${name}" has ${formatCount(base.ahead, 'commit')} that "origin" does not have. Move the work to its own branch, or push it, and run the command again.`);
+  }
+
+  return base;
 }
 
-const listLocalBranches = project => callGit(project, ['for-each-ref', '--format=%(refname)', 'refs/heads'])
-  .split('\n').filter(Boolean).map(ref => ref.slice('refs/heads/'.length));
+function getEpic(repository, name) {
+  if (!isEpic(name)) {
+    throw new UserError(`"${name}" is not the name of an epic branch. Such a name starts with "epic/".`);
+  }
 
-export function startBranch(project, settings, wanted, { epic: epicName, base: baseName, offline = false } = {}) {
-  const { flow, branches } = settings;
+  const epic = repository.findNewest(name);
 
-  if (flow === 'own' && !baseName) {
+  if (!epic) {
+    throw new UserError(`The epic branch "${name}" does not exist.`);
+  }
+
+  return epic;
+}
+
+function assertBaseOption({ flow }, base) {
+  if (flow === 'own' && !base) {
     throw new UserError('In the flow "own", give the base with "--base <branch>". Your rule file says which one is correct.');
   }
 
-  if (flow !== 'own' && baseName) {
+  if (flow !== 'own' && base) {
     throw new UserError(`In the flow "${flow}", the script selects the base itself. Remove "--base".`);
   }
+}
 
-  const name = correctTicketCase(wanted, settings);
-
+function assertNewName(name, settings, epicName) {
   if (epicName || isEpic(name)) {
     assertEpicFlow(settings);
   }
@@ -166,108 +75,85 @@ export function startBranch(project, settings, wanted, { epic: epicName, base: b
 
   assertName(name, settings);
 
-  if (flow !== 'own' && isReleaseWork(name)) {
+  if (settings.flow !== 'own' && isReleaseWork(name)) {
     throw new UserError('This version does not start a release or a hotfix. A person does this work.');
   }
+}
 
-  assertRepository(project);
-  assertClean(project);
-  assertFree(name, listLocalBranches(project), 'on this computer');
+function getFreshEpic(repository, epicName, base) {
+  const epic = getEpic(repository, epicName);
 
-  const remote = readRemote(project, offline);
-
-  assertFree(name, [...(remote?.keys() ?? [])], 'in "origin"');
-  const shared = baseName ?? (flow === 'simple' ? branches.production : branches.integration);
-  let base = findSharedBase(project, shared, remote, offline);
-
-  if (epicName) {
-    const epic = findEpic(project, epicName, remote, offline);
-
-    if (!hasCommit(project, epic.commit, base.commit)) {
-      throw new UserError(`The epic "${epicName}" is old, because it does not contain the newest "${shared}". Run "branch.mjs refresh ${epicName}" first.`);
-    }
-
-    base = epic;
+  if (!repository.hasCommit(epic.commit, base.commit)) {
+    throw new UserError(`The epic "${epicName}" is old, because it does not contain the newest "${base.name}". Run "branch.mjs refresh ${epicName}" first.`);
   }
 
-  callGit(project, ['switch', '--quiet', '--no-track', '--create', name, base.commit]);
+  return epic;
+}
+
+/**
+ * Creates a work branch from the newest base, and selects it.
+ * @param {{ settings: object, repository: object }} context
+ * @param {string} wantedName - The name of the branch. The function corrects the letter case of a ticket key.
+ * @param {object} [options]
+ * @param {string} [options.epic] - The epic branch that the feature starts from.
+ * @param {string} [options.base] - The base. It is necessary in the flow "own", and not permitted in the other flows.
+ * @returns {string} The result for the user.
+ * @throws {UserError} When the name, the working tree or the base is not correct.
+ */
+export function startBranch({ settings, repository }, wantedName, { epic: epicName, base: baseName } = {}) {
+  const name = correctTicketCase(wantedName, settings);
+
+  assertBaseOption(settings, baseName);
+  assertNewName(name, settings, epicName);
+  repository.assertReady();
+  repository.assertFreeName(name);
+
+  const shared = getSharedBase(repository, baseName ?? listBaseBranches(settings)[0]);
+  const base = epicName ? getFreshEpic(repository, epicName, shared) : shared;
+
+  repository.createBranch(name, base.commit);
 
   return `Created the branch "${name}" from ${base.label} (${formatCommit(base.commit)}).`;
 }
 
-// Selects the local branch at its newest commit, and returns a function that goes back.
-function switchTo(project, { name, commit, local }) {
-  const branch = readCurrentBranch(project);
-  const before = branch ? [branch] : ['--detach', findCommit(project, 'HEAD')];
-
-  callGit(project, ['switch', '--quiet', ...(local ? [name] : ['--no-track', '--create', name, commit])]);
-  const goBack = () => callGit(project, ['switch', '--quiet', ...before]);
-
-  if (local && local !== commit) {
-    try {
-      callGit(project, ['merge', '--quiet', '--ff-only', commit]);
-    } catch (error) {
-      goBack();
-      throw error;
-    }
-  }
-
-  return goBack;
-}
-
-export function refreshEpic(project, settings, name, { offline = false } = {}) {
+/**
+ * Merges the newest integration branch into an epic. The selected branch stays the same.
+ * @param {{ settings: object, repository: object }} context
+ * @param {string} name - The epic branch.
+ * @returns {string} The result for the user.
+ * @throws {UserError} When the merge is not possible. Then no branch has a new commit.
+ */
+export function refreshEpic({ settings, repository }, name) {
   assertEpicFlow(settings);
-  assertRepository(project);
-  assertClean(project);
-  const remote = readRemote(project, offline);
+  repository.assertReady();
   const { integration } = settings.branches;
-  const epic = findEpic(project, name, remote, offline);
-  const base = findSharedBase(project, integration, remote, offline);
+  const epic = getEpic(repository, name);
+  const base = getSharedBase(repository, integration);
 
-  if (hasCommit(project, epic.commit, base.commit)) {
+  if (repository.hasCommit(epic.commit, base.commit)) {
     return `The epic "${name}" already contains the newest "${integration}".`;
   }
 
-  const goBack = switchTo(project, epic);
-  const result = runGit(project, ['merge', '--quiet', '--no-ff', '--message', `Merge branch '${integration}' into ${name}`, base.commit]);
-
-  if (result.status !== 0) {
-    const files = callGit(project, ['diff', '--name-only', '--diff-filter=U']).trim();
-
-    runGit(project, ['merge', '--abort']);
-    goBack();
-
-    if (!files) {
-      throw new UserError(`Git cannot merge "${integration}" into "${name}". No branch has a new commit.\n${(result.stderr + result.stdout).trim()}`);
-    }
-
-    throw new UserError(`"${integration}" and "${name}" change the same lines. No branch has a new commit. Run "git switch ${name}" and "git merge ${base.label}", and correct these files:\n${files}`);
-  }
+  const goBack = repository.selectNewest(epic);
+  const failure = repository.tryMerge(base.commit, `Merge branch '${integration}' into ${name}`);
 
   goBack();
+
+  if (failure?.files) {
+    throw new UserError(`"${integration}" and "${name}" change the same lines. No branch has a new commit. Run "git switch ${name}" and "git merge ${base.label}", and correct these files:\n${failure.files}`);
+  }
+
+  if (failure) {
+    throw new UserError(`Git cannot merge "${integration}" into "${name}". No branch has a new commit.\n${failure.details}`);
+  }
 
   return `Merged ${base.label} (${formatCommit(base.commit)}) into "${name}". In each open feature of the epic, run "git merge ${name}".`;
 }
 
-// Puts all commits of a feature into its epic as one commit.
-export function squashFeature(project, settings, name, { into, message, offline = false }) {
-  assertEpicFlow(settings);
-
-  if (isEpic(name) || listSharedBranches(settings).includes(name)) {
-    throw new UserError(`"${name}" is not the branch of a feature.`);
-  }
-
-  assertRepository(project);
-  assertClean(project);
-  const problems = findMessageProblems(project, settings, message);
-
-  if (problems) {
-    throw new UserError(`The message is incorrect:\n${problems}`);
-  }
-
-  const remote = readRemote(project, offline);
-  const epic = findEpic(project, into, remote, offline);
-  const feature = findNewest(project, name, remote, offline);
+// Returns the feature and the epic when the squash gives the epic exactly the files that the checks examined.
+function getSquashBranches(repository, name, epicName) {
+  const epic = getEpic(repository, epicName);
+  const feature = repository.findNewest(name);
 
   if (!feature) {
     throw new UserError(`The branch "${name}" does not exist.`);
@@ -277,32 +163,64 @@ export function squashFeature(project, settings, name, { into, message, offline 
     throw new UserError(`The branch "${name}" on this computer is not the newest one. Run "git switch ${name}" and "git merge ${feature.label}", and run the checks again.`);
   }
 
-  // Thus the epic gets exactly the files that the checks examined.
-  if (!hasCommit(project, feature.commit, epic.commit)) {
-    throw new UserError(`"${name}" does not contain the newest "${into}". Run "git switch ${name}" and "git merge ${epic.label}", and run the checks again. If the epic already contains this feature, start a new branch for a correction.`);
+  if (!repository.hasCommit(feature.commit, epic.commit)) {
+    throw new UserError(`"${name}" does not contain the newest "${epicName}". Run "git switch ${name}" and "git merge ${epic.label}", and run the checks again. If the epic already contains this feature, start a new branch for a correction.`);
   }
 
-  if (runGit(project, ['diff', '--quiet', epic.commit, feature.commit]).status === 0) {
-    throw new UserError(`"${name}" has no changes that "${into}" does not have.`);
+  if (repository.hasSameFiles(epic.commit, feature.commit)) {
+    throw new UserError(`"${name}" has no changes that "${epicName}" does not have.`);
   }
 
-  const goBack = switchTo(project, epic);
+  return { epic, feature };
+}
+
+/**
+ * Puts all commits of a feature into its epic as one commit, and selects the epic.
+ * @param {{ project: string, settings: object, repository: object }} context
+ * @param {string} name - The branch of the feature.
+ * @param {object} options
+ * @param {string} options.into - The epic branch.
+ * @param {string} options.message - The message of the commit.
+ * @returns {string} The result for the user.
+ * @throws {UserError} When a condition is not correct, or a hook refuses the commit. Then the branches stay as they were.
+ */
+export function squashFeature({ project, settings, repository }, name, { into, message }) {
+  assertEpicFlow(settings);
+
+  if (isEpic(name) || listSharedBranches(settings).includes(name)) {
+    throw new UserError(`"${name}" is not the branch of a feature.`);
+  }
+
+  repository.assertReady();
+  const problems = findMessageProblems(project, settings, message);
+
+  if (problems) {
+    throw new UserError(`The message is incorrect:\n${problems}`);
+  }
+
+  const { epic, feature } = getSquashBranches(repository, name, into);
+  const goBack = repository.selectNewest(epic);
 
   try {
-    callGit(project, ['merge', '--quiet', '--squash', feature.commit]);
-    callGit(project, ['commit', '--quiet', '--file', '-'], { input: message });
+    repository.commitSquash(feature.commit, message);
   } catch (error) {
-    // The tree was clean before, so this removes only the changes of the squash.
-    callGit(project, ['reset', '--quiet', '--hard', epic.commit]);
     goBack();
+
     throw error;
   }
 
-  return `"${into}" has the feature "${name}" as one commit (${formatCommit(findCommit(project, 'HEAD'))}), and it is the current branch now. Do not use "${name}" again. A correction gets a new branch.`;
+  return `"${into}" has the feature "${name}" as one commit (${formatCommit(repository.getCurrentCommit())}), and it is the current branch now. Do not use "${name}" again. A correction gets a new branch.`;
 }
 
-export function checkBranchName(project, settings, wanted) {
-  const name = wanted ?? readCurrentBranch(project);
+/**
+ * Examines the name of a branch.
+ * @param {{ settings: object, repository: object }} context
+ * @param {string} [wantedName] - The default is the selected branch.
+ * @returns {string} The result for the user.
+ * @throws {UserError} When the name is not correct.
+ */
+export function checkBranchName({ settings, repository }, wantedName) {
+  const name = wantedName ?? repository.findCurrentBranch();
 
   if (!name) {
     throw new UserError('No branch is selected. Give the name, for example "branch.mjs check feature/export-orders".');

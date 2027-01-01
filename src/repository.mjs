@@ -1,0 +1,251 @@
+// The branches of a repository, on this computer and in "origin". The class reads "origin" one time, and only when necessary.
+import { callGit, findCommit, readGit, runGit } from './git.mjs';
+import { UserError } from './user-error.mjs';
+
+const MAX_SHOWN_FILES = 10;
+const LOCAL_PREFIX = 'refs/heads/';
+const REMOTE_PREFIX = 'refs/remotes/origin/';
+
+const splitLines = text => text.split('\n').filter(Boolean);
+
+const parseBranches = (text, prefix) => new Map(splitLines(text).map(line => {
+  const [commit, ref] = line.split(/\s+/);
+
+  return [ref.slice(prefix.length), commit];
+}));
+
+// A difference only in the letter case is not possible in each file system.
+function assertFree(name, names, place) {
+  const existing = names.find(other => other.toLowerCase() === name.toLowerCase());
+
+  if (existing) {
+    throw new UserError(`The branch "${existing}" already exists ${place}. Use a new name, also for a correction of merged work.`);
+  }
+}
+
+/** Reads and changes the branches of one project. */
+export class Repository {
+  #project;
+  #isOffline;
+  #remoteBranches;
+
+  /**
+   * @param {string} project - The root folder of the project.
+   * @param {object} [options]
+   * @param {boolean} [options.offline] - Use the last known state of "origin".
+   */
+  constructor(project, { offline = false } = {}) {
+    this.#project = project;
+    this.#isOffline = offline;
+  }
+
+  /** @returns {string | null} The name of the selected branch, or null when no branch is selected. */
+  findCurrentBranch() {
+    return this.#read(['symbolic-ref', '--quiet', '--short', 'HEAD'])?.trim() ?? null;
+  }
+
+  /** @returns {string} The commit of the selected branch. */
+  getCurrentCommit() {
+    return this.#call(['rev-parse', 'HEAD']).trim();
+  }
+
+  /**
+   * A new file also counts, because it can enter a commit of the new branch by accident.
+   * @throws {UserError} When the repository has no commit, or a file is not in a commit.
+   */
+  assertReady() {
+    if (!findCommit(this.#project, 'HEAD')) {
+      throw new UserError('The project must be a Git repository with one commit or more.');
+    }
+
+    const files = splitLines(this.#call(['status', '--porcelain']).trimEnd());
+
+    if (files.length === 0) {
+      return;
+    }
+
+    const shown = files.slice(0, MAX_SHOWN_FILES).map(file => `  ${file}`);
+
+    if (files.length > shown.length) {
+      shown.push(`  and ${files.length - shown.length} more`);
+    }
+
+    throw new UserError(`The working tree is not clean. Commit, stash or ignore these files first:\n${shown.join('\n')}`);
+  }
+
+  /**
+   * @param {string} name - The name of a new branch.
+   * @throws {UserError} When the branch exists on this computer or in "origin".
+   */
+  assertFreeName(name) {
+    const local = splitLines(this.#call(['for-each-ref', '--format=%(refname)', LOCAL_PREFIX])).map(ref => ref.slice(LOCAL_PREFIX.length));
+
+    assertFree(name, local, 'on this computer');
+    assertFree(name, [...this.#readRemoteBranches().keys()], 'in "origin"');
+  }
+
+  /**
+   * @param {string} commit
+   * @param {string} older
+   * @returns {boolean} True when the history of "commit" contains "older".
+   */
+  hasCommit(commit, older) {
+    return runGit(this.#project, ['merge-base', '--is-ancestor', older, commit]).status === 0;
+  }
+
+  /** @returns {boolean} True when both commits have the same files. */
+  hasSameFiles(first, second) {
+    return runGit(this.#project, ['diff', '--quiet', first, second]).status === 0;
+  }
+
+  /**
+   * Finds the newest commit of a branch, on this computer or in "origin".
+   * @param {string} name
+   * @returns {{ name: string, label: string, commit: string, local: string | null, ahead: number } | null} "local" is the
+   * commit on this computer, and "ahead" is the number of commits that "origin" does not have.
+   * @throws {UserError} When both places have different commits, or Git cannot read "origin".
+   */
+  findNewest(name) {
+    const local = findCommit(this.#project, LOCAL_PREFIX + name);
+    const remote = this.#findRemoteCommit(name);
+
+    if (!local && !remote) {
+      return null;
+    }
+
+    if (!remote || (local && this.hasCommit(local, remote))) {
+      return { name, label: name, commit: local, local, ahead: remote ? this.#countCommits(remote, local) : 0 };
+    }
+
+    if (local && !this.hasCommit(remote, local)) {
+      throw new UserError(`The branch "${name}" and its copy in "origin" have different commits. Join them first, and run the command again.`);
+    }
+
+    return { name, label: `origin/${name}`, commit: remote, local, ahead: 0 };
+  }
+
+  /** Creates a branch without an upstream branch, and selects it. */
+  createBranch(name, commit) {
+    this.#call(['switch', '--quiet', '--no-track', '--create', name, commit]);
+  }
+
+  /**
+   * Selects a branch, and moves it to its newest commit.
+   * @param {{ name: string, commit: string, local: string | null }} branch - A result of "findNewest".
+   * @returns {() => void} Selects the previous branch again.
+   */
+  selectNewest({ name, commit, local }) {
+    const branch = this.findCurrentBranch();
+    const previous = branch ? [branch] : ['--detach', this.getCurrentCommit()];
+    const goBack = () => this.#call(['switch', '--quiet', ...previous]);
+
+    if (!local) {
+      this.createBranch(name, commit);
+
+      return goBack;
+    }
+
+    this.#call(['switch', '--quiet', name]);
+
+    if (local === commit) {
+      return goBack;
+    }
+
+    try {
+      this.#call(['merge', '--quiet', '--ff-only', commit]);
+    } catch (error) {
+      goBack();
+
+      throw error;
+    }
+
+    return goBack;
+  }
+
+  /**
+   * Merges a commit into the selected branch. After a failure the branch stays as it was.
+   * @returns {{ files: string, details: string } | null} Null after a merge. "files" are the files with a conflict.
+   */
+  tryMerge(commit, message) {
+    const result = runGit(this.#project, ['merge', '--quiet', '--no-ff', '--message', message, commit]);
+
+    if (result.status === 0) {
+      return null;
+    }
+
+    const files = this.#call(['diff', '--name-only', '--diff-filter=U']).trim();
+
+    runGit(this.#project, ['merge', '--abort']);
+
+    return { files, details: `${result.stderr}${result.stdout}`.trim() };
+  }
+
+  /**
+   * Adds all changes of a commit to the selected branch as one commit. After a failure the branch stays as it was.
+   * @throws {UserError} When Git or a hook refuses the commit.
+   */
+  commitSquash(commit, message) {
+    const start = this.getCurrentCommit();
+
+    try {
+      this.#call(['merge', '--quiet', '--squash', commit]);
+      this.#call(['commit', '--quiet', '--file', '-'], { input: message });
+    } catch (error) {
+      // The caller made sure that the tree is clean, so this removes only the changes of the squash.
+      this.#call(['reset', '--quiet', '--hard', start]);
+
+      throw error;
+    }
+  }
+
+  #call(args, options) {
+    return callGit(this.#project, args, options);
+  }
+
+  #read(args) {
+    return readGit(this.#project, args);
+  }
+
+  #countCommits(from, to) {
+    return Number(this.#call(['rev-list', '--count', `${from}..${to}`]));
+  }
+
+  #findRemoteCommit(name) {
+    const commit = this.#readRemoteBranches().get(name) ?? null;
+
+    if (!commit || this.#isOffline) {
+      return commit;
+    }
+
+    this.#call(['fetch', '--quiet', '--no-tags', 'origin', `+${LOCAL_PREFIX}${name}:${REMOTE_PREFIX}${name}`]);
+
+    return findCommit(this.#project, REMOTE_PREFIX + name);
+  }
+
+  // Without "origin" the result is empty.
+  #readRemoteBranches() {
+    if (!this.#remoteBranches) {
+      this.#remoteBranches = this.#loadRemoteBranches();
+    }
+
+    return this.#remoteBranches;
+  }
+
+  #loadRemoteBranches() {
+    if (this.#read(['remote', 'get-url', 'origin']) === null) {
+      return new Map();
+    }
+
+    if (this.#isOffline) {
+      return parseBranches(this.#call(['for-each-ref', '--format=%(objectname) %(refname)', REMOTE_PREFIX]), REMOTE_PREFIX);
+    }
+
+    const result = runGit(this.#project, ['ls-remote', '--heads', 'origin']);
+
+    if (result.status === 0) {
+      return parseBranches(result.stdout, LOCAL_PREFIX);
+    }
+
+    throw new UserError(`Git cannot read "origin", so the base is possibly old. Correct the connection. To use the last known state, add "--offline".\n${result.stderr.trim()}`);
+  }
+}

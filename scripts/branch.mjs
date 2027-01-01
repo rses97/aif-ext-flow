@@ -1,6 +1,7 @@
 // Starts, refreshes, joins and examines branches. It needs only Node and Git.
 import { checkBranchName, refreshEpic, squashFeature, startBranch } from '../src/branches.mjs';
 import { readConfig } from '../src/config.mjs';
+import { Repository } from '../src/repository.mjs';
 import { findProject, readArguments, runScript } from '../src/script.mjs';
 import { findToolProblems } from '../src/tools.mjs';
 import { UserError } from '../src/user-error.mjs';
@@ -24,9 +25,9 @@ The command "start" in flow "staged" uses the integration branch as base, and in
 const COMMANDS = {
   start: {
     options: ['epic', 'base', 'offline'],
-    run(project, settings, name, options) {
-      const result = startBranch(project, settings, name, options);
-      const notes = findToolProblems(project, settings).map(problem => `Tell the user: ${problem}`);
+    run(context, name, options) {
+      const result = startBranch(context, name, options);
+      const notes = findToolProblems(context.project, context.settings).map(problem => `Tell the user: ${problem}`);
 
       return [result, ...notes].join('\n');
     },
@@ -56,7 +57,9 @@ function run() {
 
   const project = findProject();
 
-  return console.log(command.run(project, readConfig(project).config.git, name, values));
+  const context = { project, settings: readConfig(project).config.git, repository: new Repository(project, { offline: values.offline }) };
+
+  return console.log(command.run(context, name, values));
 }
 
 runScript(run);

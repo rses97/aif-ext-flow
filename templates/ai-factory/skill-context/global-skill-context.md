@@ -10,6 +10,15 @@ the project is stronger than a rule in this file.
   checks for the paths. Use it before you plan, change or review code, also as a subagent.
 - A rule of an area is stronger than a shared rule. If two rules of the same level contradict each other, ask the user.
 
+## Skills
+
+- The script also lists skills. Start each one before the work, unless its condition does not fit. Compare the condition with
+  the purpose of the change, and not only with the code that exists. If you are not sure, start the skill.
+- If you cannot start a skill, for example as a subagent, read its complete `SKILL.md` in the skill folder of your agent or in
+  `.agents/skills/`. A part of the file is not sufficient.
+- Before the work, say in one line which rules and skills you use, and which listed ones you do not use and why.
+- Do not read a file again that is still in your context. After a context summary, read the rules of the current task again.
+
 ## Checks
 
 - Use the commands that the script lists for tests, types, build and style. Do not guess a command while the list has one

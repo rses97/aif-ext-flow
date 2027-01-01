@@ -76,6 +76,32 @@ test('a change in one area lists the shared rules and the rules of this area', t
   assert.doesNotMatch(output, /api/);
 });
 
+test('the shared skills have a condition and paths, and an area replaces the condition', t => {
+  const project = createProject(t);
+  const skills = `skills:
+  - { name: diagrams, when: a page needs a picture, paths: ['**/*.md'] }
+  - { name: review-style, when: you examine a change }
+  - { name: web-forms, when: you change a form }
+`;
+
+  writeFiles(project, { '.ai-factory/flow.yaml': settings + skills });
+  const listSkills = args => /^Skills\..*:\n((?:- .*\n)+)/m.exec(show(project, args))[1].trim().split('\n');
+
+  assert.deepEqual(listSkills(['README.md']), [
+    '- diagrams - a page needs a picture', '- review-style - you examine a change', '- web-forms - you change a form',
+  ]);
+  assert.deepEqual(listSkills(['apps/web/src/new.js']), ['- review-style - you examine a change', '- web-forms']);
+  assert.match(show(project, ['--map']), /\nShared skills:\n- diagrams - a page needs a picture \(\*\*\/\*\.md\)\n[\s\S]*Area web .*\n[\s\S]*Skills: web-forms\n/);
+
+  writeFiles(project, { '.ai-factory/flow.yaml': `${settings}${skills}  - { name: web-forms, paths: [none] }\n` });
+  assert.match(tryNode(project, [script]).output, /repeats the name "web-forms"/);
+
+  writeFiles(project, { '.ai-factory/flow.yaml': `${settings}skills: [{ name: web-forms, paths: [none] }, { name: missing }]\n` });
+  assert.deepEqual(tryNode(project, [script, '--check']).output.trim().split('\n'), [
+    'The list "skills": The pattern "none" selects no file.', 'The list "skills": The skill "missing" is not installed.',
+  ]);
+});
+
 test('the paths select the rules before a change', t => {
   const project = createProject(t);
   const cases = [

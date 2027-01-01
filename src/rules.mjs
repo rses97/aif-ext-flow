@@ -68,12 +68,20 @@ export function listTopics(project, config) {
   ];
 }
 
+// A skill of an area has no condition, so it replaces the same skill with a condition.
+function selectSkills(config, areas, files) {
+  const shared = config.skills.filter(({ paths }) => paths.length === 0 || files.some(createMatcher(paths)));
+  const ofAreas = areas.flatMap(area => area.skills).map(name => ({ name, when: null }));
+
+  return [...new Map([...shared, ...ofAreas].map(({ name, when }) => [name, { name, when }])).values()];
+}
+
 /**
  * Finds what applies to a change of the given files.
  * @param {string} project - The root folder of the project.
  * @param {object} config - The values of flow.yaml.
  * @param {string[]} files - Paths, relative to the root folder.
- * @returns {{ areas: string[], topics: object[], skills: string[], checks: object[] }}
+ * @returns {{ areas: string[], topics: object[], skills: { name: string, when: string | null }[], checks: object[] }}
  */
 export function selectForFiles(project, config, files) {
   const areas = Object.entries(config.areas)
@@ -92,7 +100,7 @@ export function selectForFiles(project, config, files) {
   return {
     areas: areas.map(area => area.name),
     topics,
-    skills: [...new Set(areas.flatMap(area => area.skills))],
+    skills: selectSkills(config, areas, files),
     checks: [
       ...config.checks.map(check => ({ ...check, area: null })),
       ...areas.flatMap(area => area.checks.map(check => ({ ...check, area: area.name }))),
@@ -161,13 +169,17 @@ function findTopicProblems(project, topic, { files, config }) {
   ];
 }
 
-function findAreaProblems(project, { files, config }) {
+function findSelectionProblems(project, { files, config }) {
   const installed = listInstalledSkills(project);
+  const findProblems = (place, paths, skills) => [
+    ...findUnusedPatterns(paths, files).map(pattern => `${place}: The pattern "${pattern}" selects no file.`),
+    ...skills.filter(skill => installed && !installed.has(skill)).map(skill => `${place}: The skill "${skill}" is not installed.`),
+  ];
 
-  return Object.entries(config.areas).flatMap(([name, area]) => [
-    ...findUnusedPatterns(area.paths, files).map(pattern => `Area "${name}": The pattern "${pattern}" selects no file.`),
-    ...area.skills.filter(skill => installed && !installed.has(skill)).map(skill => `Area "${name}": The skill "${skill}" is not installed.`),
-  ]);
+  return [
+    ...Object.entries(config.areas).flatMap(([name, area]) => findProblems(`Area "${name}"`, area.paths, area.skills)),
+    ...config.skills.flatMap(({ name, paths }) => findProblems('The list "skills"', paths, [name])),
+  ];
 }
 
 function findUnknownAreas(project, { areas }) {
@@ -193,7 +205,7 @@ export function findRuleProblems(project, config) {
 
   return [
     ...listTopics(project, config).flatMap(topic => findTopicProblems(project, topic, context)),
-    ...findAreaProblems(project, context),
+    ...findSelectionProblems(project, context),
     ...findUnknownAreas(project, config),
     ...findLessonProblems(project),
   ];

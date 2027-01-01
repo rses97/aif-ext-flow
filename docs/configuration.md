@@ -31,6 +31,8 @@ areas:
     skills: [web-forms]
     checks:
       - { name: test, run: 'cd apps/web && npm test', proves: behaviour }
+skills:
+  - { name: diagrams, when: a page explains a flow or a structure, paths: ['docs/**'] }
 rules:
   max_lines: 150
 mcp:
@@ -106,6 +108,19 @@ An area is a part of one repository with its own rules, skills and checks, for e
 
 In a pattern, `*` is a part of one name, `**` is any number of folders, `?` is one character, and `{a,b}` is a choice. The
 name of a folder selects all files in it. A pattern cannot exclude files. One file can be in more than one area.
+
+## `skills`
+
+The skills that an agent uses for the full repository. [Customization](customization.md#skills) describes where to put a skill.
+
+| Key | Description | Default | Used |
+| --- | --- | --- | --- |
+| `skills` | The list of the skills. A list cannot contain a name two times. | empty | agents |
+| `skills[].name` | The name of the skill. It is necessary. | | agents |
+| `skills[].when` | The condition. The agent sees it in the list, and decides if it starts the skill. Without it, the agent always uses the skill. | `null` | agents |
+| `skills[].paths` | The files that the skill applies to, with the patterns of an area. The list shows the skill only when one of these files changes. Without it, the skill applies to all files. | empty | agents |
+
+When an area also contains the skill, the condition has no effect in this area.
 
 ## `rules`
 

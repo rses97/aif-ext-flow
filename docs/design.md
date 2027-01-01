@@ -101,6 +101,7 @@ areas:
     paths: ['apps/web/**']
     skills: []
     checks: []
+skills: [] # { name, when, paths }
 rules:
   max_lines: 200
 mcp:
@@ -322,6 +323,9 @@ context summary. `PreCompact` is not necessary, because the state is always in t
 - `scripts/rules.mjs` finds the topics, the skills and the checks for the changed files, and checks sizes and links. It
   is a script and not an `ai-factory` command, thus CI and other developers need only Node and Git.
 - A rule without `paths` is always listed. The agent sees the condition and decides if it reads the file.
+- A skill has the same two conditions as a rule, in `skills` of `flow.yaml`. Its own description says what it can do, and not
+  when a project needs it. The list is in `flow.yaml` and not in the skill, because the skill can come from a different author.
+- A subagent possibly has no tool that starts a skill, so the rule for all skills tells it to read the complete file.
 - A lesson is a short record after a corrected error. It stays in its project. The lessons are the patch files of
   `aif-fix`, because the upstream skills already read them. A line in the lesson records the decision about a rule.
 - The agent marks a lesson that looks general, and the user decides if it goes to this repository, without client data.

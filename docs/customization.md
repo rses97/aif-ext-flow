@@ -8,7 +8,7 @@ extension does not change them.
 | give the agents a rule | write a file in `.ai-factory/rules/` |
 | limit a rule to one part of the repository | add an [area](#areas) |
 | change the behaviour of one skill | write `.ai-factory/skill-context/<skill>/SKILL.md` |
-| add knowledge about a tool or a library | add a [skill](#skills) |
+| add knowledge about a tool or a library | add a [skill](#skills), and say when to use it |
 | connect a service | add an [MCP server](#mcp-servers) |
 | enforce something without an agent | add a [check](configuration.md#checks), a hook or a CI step |
 
@@ -58,7 +58,7 @@ node .ai-factory/extensions/aif-workflow/scripts/rules.mjs apps/web/src/form.js
 | `<path> ...` | the rules, the skills and the checks for these files or folders. A file does not need to exist |
 | none | the same for the files that the branch changed, with the changes that have no commit |
 | `--base <branch>` | the same, compared with this branch |
-| `--map` | all rules |
+| `--map` | all rules, and the skills from `flow.yaml` |
 | `--check` | the problems: too many lines, an incorrect header, a broken link, a pattern without files, a skill that is not installed, an area that is not in `flow.yaml` |
 | `--lessons` | the lessons without a decision, and the general ones |
 
@@ -95,15 +95,28 @@ Then put the rules of the area into `.ai-factory/areas/web/rules/`.
 | --- | --- |
 | Change one upstream skill, for example the format of a commit message | `.ai-factory/skill-context/<skill>/SKILL.md` |
 | Add your own skill | the skill folder of each agent, for example `.claude/skills/<name>/SKILL.md` |
+| Say when the agents use a skill | its name and its condition in `skills` of `flow.yaml` |
 | Use a skill only for one area | its name in `areas.<name>.skills` |
+
+The description of a skill tells an agent what the skill can do. It does not tell the agent when your project needs it, and a
+subagent possibly cannot start a skill. Thus write each important skill into `flow.yaml`:
+
+```yaml
+skills:
+  - { name: api-design, when: you add or change an endpoint, paths: ['services/**'] }
+  - { name: refactoring, when: you change the structure of existing code }
+```
+
+`rules.mjs` shows the skills that fit the change, together with the rules and the checks. Write the condition in the words of
+the work, for example "you add a form", because the agent reads it before the code exists.
 
 - Do not change the files of an upstream skill. ai-factory replaces them.
 - The extension adds its own rules to `aif-explore` and `aif-review`. Your rule in `skill-context/aif-explore/SKILL.md` or
   `skill-context/aif-review/SKILL.md` is stronger.
 - When `skill-context/aif-implement/SKILL.md` or `skill-context/aif-fix/SKILL.md` exists, this skill does not read the
   last lessons by default.
-- An agent sees the description of each installed skill. The list of an area tells the agent which ones to use, but it
-  does not hide the others.
+- An agent sees the description of each installed skill. The lists in `flow.yaml` tell the agent which ones to use, but they
+  do not hide the others.
 
 ## From a lesson to a rule
 

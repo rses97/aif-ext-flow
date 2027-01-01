@@ -23,8 +23,3 @@ the project is stronger than a rule in this file.
 - After you correct an error that a rule could prevent, follow
   `.ai-factory/extensions/aif-workflow/guides/lesson-to-rule.md`. Such an error comes from a failed check, a review or a
   correction by the user. A spelling error needs no lesson.
-
-## Skills
-
-- The skill set can be small. If a skill recommends a skill that is not installed, do that work directly, or tell the
-  user that the skill is optional.

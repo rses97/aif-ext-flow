@@ -101,6 +101,20 @@ test('an update changes the servers after a change of flow.yaml', t => {
   }
 });
 
+test('the agents get a rule for the two browser servers only when the project has both', t => {
+  const { project } = installExtension(t, 'empty');
+  const rule = /Use `chrome-devtools` only for/;
+
+  setUp(project, 'mcp: { sets: [browser, browser-diagnostics] }\n');
+  assert.match(readProject(project, 'AGENTS.md'), rule);
+  assert.match(aiFactory(project, ['flow', 'init', '--defaults']), /nothing to change/);
+
+  for (const sets of ['browser', 'browser-diagnostics', '']) {
+    setUp(project, `mcp: { sets: [${sets}] }\n`);
+    assert.doesNotMatch(readProject(project, 'AGENTS.md'), rule, sets);
+  }
+});
+
 test('a new settings file of opencode has the key that opencode adds itself', t => {
   const { project } = installExtension(t, 'empty');
 

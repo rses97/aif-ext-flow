@@ -3,12 +3,12 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { listProjectFiles } from './changed-files.mjs';
-import { parseYaml } from './config.mjs';
 import { findLessonProblems } from './lessons.mjs';
 import { createMatcher } from './patterns.mjs';
 import { group, PATTERNS_RULE, text } from './schema.mjs';
 import { readUpstreamPaths } from './upstream-paths.mjs';
 import { UserError } from './user-error.mjs';
+import { parseYaml } from './yaml-reader.mjs';
 
 export const AREAS_FOLDER = '.ai-factory/areas';
 
@@ -38,7 +38,7 @@ function readTopic(project, file, area) {
 
   try {
     // The empty line replaces the first "---", so an error has the correct line number.
-    return { ...topic, ...parseYaml(`\n${yaml[1]}`, file, HEADER_RULE).value };
+    return { ...topic, ...parseYaml(`\n${yaml[1]}`, { file, rules: HEADER_RULE }).value };
   } catch (error) {
     if (!(error instanceof UserError)) {
       throw error;

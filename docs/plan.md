@@ -133,16 +133,19 @@ Live runs on 2027-01-01 in the monorepo, with a contradiction between two source
 
 Goal: a person releases with a few commands, in any language.
 
-- [ ] 7.0 Add the version and the changelog to both Git tools: release-it in `.ai-factory/tools/`, and the built-in script.
+- [x] 7.0 Add the version and the changelog to both Git tools: release-it in `.ai-factory/tools/`, and the built-in script.
   Run the same tests for both.
-- [ ] 7.1 `release start`, `cut` and `finish` for both flows.
-- [ ] 7.2 Tag after the merge, for merge commit, squash and rebase.
-- [ ] 7.3 Publish the release page with `gh` and `glab`. A second run is safe.
-- [ ] 7.4 `hotfix start` and `finish`, with a warning for an open `rc/` branch.
-- [ ] 7.5 Recovery after a stop at each step.
-- [ ] 7.6 Write `docs/releasing.md`.
+- [x] 7.1 `release start`, `cut` and `finish` for both flows.
+- [x] 7.2 Tag after the merge, for merge commit, squash and rebase.
+- [x] 7.3 Publish the release page with `gh` and `glab`. A second run is safe.
+- [x] 7.4 `hotfix start` and `finish`, with a warning for an open `rc/` branch.
+- [x] 7.5 Recovery after a stop at each step.
+- [x] 7.6 Write `docs/releasing.md`.
 
 Done when: release and hotfix pass with a local test remote, and `finish` refuses to delete work that is not released.
+
+The tests run a release with each type of merge, and a hotfix, for both tools. `gh` and `glab` are test programs, so the real
+hosts are not tested. Phase 9 uses the commands on GitHub.
 
 ## Phase 8. Autonomous mode
 

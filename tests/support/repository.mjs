@@ -30,6 +30,9 @@ export function createProject(t, settings = {}, { origin = true, ...groups } = {
     const remote = createTempDir(t);
 
     git(remote, ['init', '--quiet', '--bare', '--initial-branch', 'main']);
+    // Git starts this work in the background after a push, and then a clone at the same time can fail.
+    git(remote, ['config', 'receive.autogc', 'false']);
+    git(remote, ['config', 'maintenance.auto', 'false']);
     git(project, ['remote', 'add', 'origin', remote]);
     git(project, ['push', '--quiet', '--all', 'origin']);
     git(project, ['fetch', '--quiet', 'origin']);

@@ -8,6 +8,7 @@ import { findLocalManager } from './hooks.mjs';
 import { planClaudeFile, planOwnedParts } from './owned-parts.mjs';
 import { findHost, findProductionBranch } from './project-facts.mjs';
 import { openTerminal } from './terminal.mjs';
+import { findVersionFiles } from './version-files.mjs';
 import { runWizard } from './wizard.mjs';
 
 // The default values, with the facts of the project.
@@ -27,6 +28,7 @@ function proposeConfig(project) {
       hook_manager: findLocalManager(project) ? 'project' : git.hook_manager,
     },
     checks: findChecks(project),
+    release: { version_files: findVersionFiles(project) },
   };
 }
 

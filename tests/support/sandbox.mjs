@@ -26,8 +26,8 @@ export function readJson(file) {
   return JSON.parse(readFileSync(file, 'utf8'));
 }
 
-function run(command, args, { cwd, input = '' }) {
-  const result = spawnSync(command, args, { cwd, input, env, encoding: 'utf8', timeout: 120_000 });
+function run(command, args, { cwd, input = '', variables = {} }) {
+  const result = spawnSync(command, args, { cwd, input, env: { ...env, ...variables }, encoding: 'utf8', timeout: 120_000 });
 
   if (result.error) {
     throw result.error;

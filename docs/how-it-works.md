@@ -12,8 +12,9 @@ the work of each step. A script keeps the state, so you can stop at any time and
 | `/aif-flow epic <request>` | the same, but you decided that it is an epic |
 | `/aif-flow next` | continues the open work of the selected branch |
 | `/aif-flow` | shows the open work |
+| `/aif-flow release`, `/aif-flow hotfix <request>` | guides you through a [release](releasing.md) |
 
-The words `auto`, `release` and `hotfix` come in a later version. Codex uses `$aif-flow`.
+The word `auto` comes in a later version. Codex uses `$aif-flow`.
 
 Only you can start the skill. An agent does not start it itself, because the flow is larger than a small question needs.
 

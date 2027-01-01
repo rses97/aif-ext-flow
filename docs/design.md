@@ -233,16 +233,23 @@ and `rc/`. `release/vX.Y.Z` is impossible while a branch `release` exists.
 
 ## 9. Release
 
+`scripts/release.mjs` has the commands. [releasing.md](releasing.md) describes them for a user.
+
 1. `release start` derives the version from Conventional Commits and cuts `rc/vX.Y.Z` from `integration`. For
    `simple` the branch is `chore/release-vX.Y.Z` from `main`.
-2. `release cut` updates the version file and `CHANGELOG.md` and makes the release commit. It makes no tag.
+2. `release cut` updates the version files and `CHANGELOG.md` and makes the release commit. It makes no tag.
 3. A person merges the request into `production`.
 4. `release finish` makes the tag on `production`, publishes the release page with `gh` or `glab`, and creates
-   `integration` and `qa` again. It stops if `integration` has work that is not in the release.
+   `integration` and `qa` again. It stops if `integration` has work that is not in the release. With `--keep`, it merges
+   `production` forward and deletes nothing.
 
 A hotfix starts from `production`. Its finish step merges forward into `integration` and `qa` and never
 creates them again. If an `rc/` branch is open, the command gives a warning.
 
+- No file records the state. The changelog in `production` says which release is merged, so `finish` also works after the
+  host deleted the release branch. Each step first looks if it is complete.
+- `finish` only shows its steps until a person adds `--yes`.
+- One function selects the version for both Git tools, because two functions can disagree. release-it writes only the changelog.
 - `fix` gives a patch, `feat` a minor, a breaking change a major. `Changelog: skip` hides a correction of
   unreleased work.
 - The tag comes after the merge, so a squash merge cannot detach it.
@@ -255,8 +262,8 @@ creates them again. If an `rc/` branch is open, the command gives a warning.
 ## 10. Git tools
 
 - **Packages (default):** commitlint and lefthook, with exact versions. They are in `.ai-factory/tools/` with their own
-  `package.json`, about 45 MB, not in git. Phase 7 adds release-it and its changelog plugin, then it is about 87 MB.
-- **Built-in script:** a message check with fewer functions and no packages. Phase 7 adds the version and the changelog.
+  `package.json`, not in git. release-it and its plugin write the changelog. All packages together need about 80 MB.
+- **Built-in script:** a message check with fewer functions and no packages. It also writes the changelog, without links.
 - Both pass the same tests. `scripts/commits.mjs` is the entry for both, thus the hook and CI do not depend on the option.
 - Each developer runs `scripts/tools.mjs install`. It runs `npm ci` without install scripts, because lefthook changes the
   hooks in its install script, also in a project with its own hook manager.

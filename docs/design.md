@@ -297,7 +297,7 @@ describe an HTTP server.
 ## 12. Agents
 
 Claude Code has full support. opencode, Codex and Cursor get the same flow through `AGENTS.md` and skills, but
-hooks and subagents are not guaranteed. In Claude Code, a hook for the event `SessionStart` shows the open work after a
+hooks and subagents are not guaranteed. [how-it-works.md](how-it-works.md#other-agents) shows what was tested. In Claude Code, a hook for the event `SessionStart` shows the open work after a
 context summary. `PreCompact` is not necessary, because the state is always in the file. `CLAUDE.md` contains `@AGENTS.md`. No model name is fixed.
 
 ## 13. Rules and lessons
@@ -342,6 +342,6 @@ estimates for a manager, deployment.
 | --- | --- |
 | Upstream depends mainly on one person | fixed version, install tests before each upgrade |
 | Upstream has no LICENSE file, only `MIT` in `package.json` | do not copy its code into this repository |
-| The autonomous mode is not proven on a real task | trial run before version 1.0.0 |
+| The autonomous mode is proven only on two small trial projects | the limits, the report, and a first use on a small request |
 | `staged` is heavy for a small project | the wizard explains both flows |
 | Instructions are not a hard limit for an agent | scripts and CI check what a machine can check |

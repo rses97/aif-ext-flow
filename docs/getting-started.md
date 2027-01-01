@@ -192,8 +192,14 @@ uncommitted changes. They were tested from version 0.9.0. Your settings and rule
    ai-factory flow init
    ```
 
-4. Run `git grep aif-workflow`. Write the new name into each file that it shows, for example the CI file or the settings of your hook
-   manager. Git does not show your own hooks in `.git/hooks/`, so examine them too.
+4. Find the other files with the old name, for example the CI file or the settings of your hook manager, and write the new name into
+   them. This command does not show the extension itself, which must keep the old name in one file:
+
+   ```sh
+   git grep aif-workflow -- ':!.ai-factory/extensions'
+   ```
+
+   Git does not show your own hooks in `.git/hooks/`, so examine them too.
 5. Examine the changes, and commit them.
 6. With `git.tools: packages` or `builtin`, each developer gets the commit, and then runs this command one time. Before that, an old
    hook can accept each commit message without a warning:

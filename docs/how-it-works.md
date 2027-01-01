@@ -153,7 +153,9 @@ node .ai-factory/extensions/aif-workflow/scripts/flow.mjs next
 
 ## After a context summary
 
-When a conversation becomes too long, the agent replaces it with a summary and can lose the details.
+When a conversation becomes too long, the agent replaces it with a summary and can lose the details. Thus the agents write
+facts that only the conversation has into `.ai-factory/notes/<branch>.md`, for example a rejected option and its reason. Git
+ignores this file, and `flow.mjs next` names it.
 
 - **Claude Code:** `flow init` adds a hook to `.claude/settings.json`. After a summary, it runs `flow.mjs next --hook`, and
   the agent gets the open work and the next step. Without open work, the hook shows nothing. If you delete the hook,

@@ -2,7 +2,7 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
-  existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync,
+  existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -90,11 +90,16 @@ function getAction({ before, after }) {
 }
 
 /**
- * @param {object} change - A result of "createChange".
+ * @param {object} change - A result of "createChange" or "planSkillLinks".
  * @returns {string} The action, the file, and the changed lines or the note.
  */
 export function formatChange(change) {
-  const { file, before, after, note } = change;
+  const { file, before, after, note, link } = change;
+
+  if (link) {
+    return `Create ${file}\n  A link to ${link}\n`;
+  }
+
   const action = getAction(change);
 
   if (note) {
@@ -135,14 +140,37 @@ export function diffTexts(before, after) {
   }
 }
 
+function writeLink(project, { file, link }) {
+  assertInside(project, path.dirname(file));
+  const target = path.join(project, file);
+
+  // "ai-factory init" runs before this, and it can install a skill with the same name.
+  if (lstatSync(target, { throwIfNoEntry: false })) {
+    return;
+  }
+
+  mkdirSync(path.dirname(target), { recursive: true });
+
+  try {
+    symlinkSync(link, target, 'dir');
+  } catch (error) {
+    throw new UserError(`The link ${file} is not possible on this computer: ${error.message}. On Windows, switch on the developer mode. Or copy the skill folder to ${file}.`);
+  }
+}
+
 /**
  * Writes the changes that the user accepted.
  * @param {string} project - The root folder of the project.
- * @param {object[]} changes - Results of "createChange". A change can have a function "edit" for a file that is not the same now.
- * @throws {UserError} When a path leads outside the project.
+ * @param {object[]} changes - Results of "createChange" and "planSkillLinks". A change can have a function "edit" for a
+ * file that is not the same now.
+ * @throws {UserError} When a path leads outside the project, or a link is not possible.
  */
 export function writeChanges(project, changes) {
-  for (const { file, before, after: planned, edit } of changes) {
+  for (const change of changes.filter(({ link }) => link)) {
+    writeLink(project, change);
+  }
+
+  for (const { file, before, after: planned, edit } of changes.filter(({ link }) => !link)) {
     // "ai-factory init" runs before this, and it can change the same file. Then the edit starts from the new text.
     const current = edit ? readText(project, file) : before;
     const after = isSameText(current, before) ? planned : keepLineEnds(current, edit(current));

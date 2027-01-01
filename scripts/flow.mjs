@@ -7,6 +7,7 @@ import { EpicWork } from '../src/epic-work.mjs';
 import { AUTO_TEXT, formatAutoReport, formatEpic, formatWork } from '../src/flow-report.mjs';
 import { FlowRun } from '../src/flow-run.mjs';
 import { GATES } from '../src/gate-result.mjs';
+import { findMissingContext } from '../src/project-facts.mjs';
 import { removeFile } from '../src/remove-file.mjs';
 import { findProject, readArguments, readInput, runScript } from '../src/script.mjs';
 import { findToolProblems } from '../src/tools.mjs';
@@ -114,15 +115,22 @@ function showReport({ auto, epics }) {
 }
 
 function showNext(context, { hook, epic }) {
+  const { project, run } = context;
   const text = findOpenWork(context, epic) ?? findAutoText(context);
 
   if (text) {
-    return hook ? `${HOOK_TEXT}\n\n${text}` : text;
+    const notes = run.findNotes();
+    const lines = [hook ? HOOK_TEXT : null, text, notes ? `Read the notes about this branch first: ${notes}` : null];
+
+    return lines.filter(Boolean).join('\n\n');
   }
+
+  const missing = findMissingContext(project);
 
   return hook ? null : [
     'The selected branch has no open work.',
-    ...formatList('Open work on other branches:', context.run.listOtherBranches(), 'Select one with "git switch <branch>", and run this command again.'),
+    ...(missing ? [missing] : []),
+    ...formatList('Open work on other branches:', run.listOtherBranches(), 'Select one with "git switch <branch>", and run this command again.'),
     ...formatList('Open epics:', context.epics.listFiles(), 'Select one with "flow.mjs next --epic <file>".'),
   ].join('\n');
 }

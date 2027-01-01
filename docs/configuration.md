@@ -127,7 +127,11 @@ When an area also contains the skill, the condition has no effect in this area.
 | Key | Description | Default | Used |
 | --- | --- | --- | --- |
 | `rules` | The settings for the rule files. | | |
-| `rules.max_lines` | The maximum number of lines in one rule file. `rules.mjs --check` reports a longer file. | `200` | yes |
+| `rules.max_lines` | The maximum number of lines in one rule file. | `200` | yes |
+| `rules.max_characters` | The maximum number of characters in each file that the agents read: a rule, `ARCHITECTURE.md` and its topics, `DESCRIPTION.md`, and a file in `skill-context/`. The spaces that align a table do not count. | `15000` | yes |
+| `rules.max_agents_file_characters` | The maximum number of characters in `AGENTS.md`. Each session and each subagent reads this file, so its limit is smaller. | `6000` | yes |
+
+`rules.mjs --check` reports a larger file. [Customization](customization.md#size-limits) describes what to do then.
 
 ## `mcp`
 

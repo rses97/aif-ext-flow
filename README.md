@@ -36,6 +36,11 @@ Run these commands in the root folder of your project:
 npm install --global ai-factory@2.25.0
 ai-factory init --agents claude --config
 ai-factory extension add "https://github.com/rses97/aif-workflow.git#dist"
+```
+
+Then start `/aif` in your agent. It describes the project for all other skills, so do not omit it. At the end, run:
+
+```sh
 ai-factory flow init
 ```
 
@@ -104,7 +109,8 @@ npm test
 - `release-builtin.test.mjs` and `release-packages.test.mjs` run the same releases and hotfixes with both tools, and
   `release-steps.test.mjs` tests the recovery after a stop. The remote is local, and the host is a small program.
 - `auto.test.mjs` tests the limits, the blocked work and the report of an autonomous run. A small program replaces Claude Code.
-- `flow-skill.test.mjs` fails when an upstream skill loses a function that the guides use.
+- `flow-skill.test.mjs` fails when an upstream skill loses a function that the guides or the files in `injections/` use.
+- `shared-skills.test.mjs` tests the links to the skills in `.agents/skills/`.
 - `agent-hook.test.mjs` tests the hook in the settings of Claude Code.
 - `config.test.mjs` tests the reader and the writer of `flow.yaml`.
 - `documentation.test.mjs` fails when a key or a question has no description.

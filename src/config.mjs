@@ -57,6 +57,8 @@ const KEY_COMMENTS = {
   'git.hook_manager': 'auto | extension | project',
   'git.host': 'github | gitlab | none',
   'rules.max_lines': 'the maximum number of lines in one rule file',
+  'rules.max_characters': 'the maximum size of each file that the agents read',
+  'rules.max_agents_file_characters': 'the maximum size of AGENTS.md, which each session reads',
   'auto.budget': 'the maximum cost of one run in US dollars, null for no limit',
 };
 

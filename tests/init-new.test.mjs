@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test } from 'node:test';
 import { hasFile, installExtension, readFlow, readProject, UPSTREAM_SKILLS } from './support/flow.mjs';
-import { aiFactory, PROJECT_NAMES, readJson, snapshot, tryNode } from './support/sandbox.mjs';
+import { aiFactory, PROJECT_NAMES, readJson, repoRoot, snapshot, tryNode } from './support/sandbox.mjs';
 
 const expectedChecks = {
   typescript: ['test', 'typecheck', 'build'],
@@ -16,7 +16,7 @@ for (const name of PROJECT_NAMES) {
     const { project } = installExtension(t, name);
     const before = snapshot(project);
 
-    aiFactory(project, ['flow', 'init', '--defaults']);
+    assert.match(aiFactory(project, ['flow', 'init', '--defaults']), /DESCRIPTION\.md and \.ai-factory\/ARCHITECTURE\.md do not exist\. Start the skill "aif"/);
 
     const config = readFlow(project);
 
@@ -38,9 +38,11 @@ for (const name of PROJECT_NAMES) {
 
       assert.equal(review.split('skill-context/build-skill-context.md').length, 2, agent.id);
 
-      const explore = readProject(project, path.join(agent.skillsDir, 'aif-explore/SKILL.md'));
+      for (const { target } of readJson(path.join(repoRoot, 'extension.json')).injections.filter(injection => injection.target !== 'aif-review')) {
+        const text = readProject(project, path.join(agent.skillsDir, target, 'SKILL.md'));
 
-      assert.equal(explore.split('## Rules of the aif-workflow extension for this skill').length, 2, agent.id);
+        assert.equal(text.split('## Rules of the aif-workflow extension for this skill').length, 2, `${agent.id}: ${target}`);
+      }
     }
 
     const after = snapshot(project);
@@ -61,7 +63,7 @@ for (const name of PROJECT_NAMES) {
       .map(file => readProject(project, file)).join('\n');
     const named = new Set(texts.match(/\.ai-factory\/extensions\/aif-workflow\/[\w./-]+\w/g));
 
-    assert.deepEqual([...named].map(file => path.basename(file)).toSorted(), ['branch.mjs', 'flow.mjs', 'lesson-to-rule.md', 'rules.mjs']);
+    assert.deepEqual([...named].map(file => path.basename(file)).toSorted(), ['branch.mjs', 'flow.mjs', 'lesson-to-rule.md', 'rules.mjs', 'size-limits.md']);
 
     for (const file of named) {
       assert.ok(hasFile(project, file), file);

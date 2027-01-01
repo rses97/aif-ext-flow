@@ -26,6 +26,45 @@ test('the upstream skills have the functions that the guides use', () => {
   assert.ok(readUpstream('aif-review/SKILL.md').includes('"id": "review-validation-failed"'));
 });
 
+test('each added text belongs to one upstream skill, and names only files and skills that exist', () => {
+  const { injections } = JSON.parse(read('extension.json'));
+
+  assert.deepEqual(injections.map(({ file }) => file).toSorted(), readdirSync(path.join(repoRoot, 'injections')).map(file => `injections/${file}`).toSorted());
+
+  for (const { target, position, file } of injections) {
+    const text = read(file);
+
+    assert.ok(UPSTREAM_SKILLS.includes(target), target);
+    assert.equal(position, 'prepend', file);
+    // An agent pays for this text with each start of the skill.
+    assert.ok(text.length <= 3500, `${file}: ${text.length}`);
+
+    if (target !== 'aif-review') {
+      assert.ok(text.startsWith('## Rules of the aif-workflow extension for this skill\n'), file);
+      assert.ok(text.includes(`.ai-factory/skill-context/${target}/SKILL.md`), file);
+    }
+
+    for (const [, name] of text.matchAll(/\.ai-factory\/extensions\/aif-workflow\/([\w./-]+\.(?:mjs|md))/g)) {
+      assert.ok(existsSync(path.join(repoRoot, name)), `${file}: ${name}`);
+    }
+
+    for (const [, skill] of text.matchAll(/`(aif-[a-z-]+)`/g)) {
+      assert.ok(['aif-flow', 'aif-workflow', ...UPSTREAM_SKILLS].includes(skill), `${file}: ${skill}`);
+    }
+  }
+});
+
+test('the upstream skills have the parts that the added texts use', () => {
+  const architecture = readUpstream('aif-architecture/SKILL.md');
+  const archive = readUpstream('aif-archive/SKILL.md');
+
+  assert.ok(architecture.includes('## Folder Structure') && architecture.includes('## Code Examples'));
+  assert.ok(readUpstream('aif-plan/references/ULTRA-FORMAT.md').includes('## Research Context (optional) Source:'));
+  assert.ok(archive.includes('paths.archive') && archive.includes('paths.plans'));
+  assert.ok(readUpstream('aif-evolve/SKILL.md').includes('patch-cursor.json'));
+  assert.ok(readUpstream('aif/references/SETUP-AGENTS.md').includes('Project Structure]'));
+});
+
 test('the added text of "aif-explore" names parts and skills that exist', () => {
   const added = read('injections/explore.md');
   const explore = read('node_modules/ai-factory/skills/aif-explore/SKILL.md');

@@ -10,7 +10,7 @@ import { findChangedPlanFiles } from './plan-age.mjs';
 import { assertPlan, readTasks } from './plan-file.mjs';
 import { Repository } from './repository.mjs';
 import { UserError } from './user-error.mjs';
-import { getResearchFolder } from './upstream-paths.mjs';
+import { getNotesFolder, getResearchFolder } from './upstream-paths.mjs';
 
 const BRANCH_SCRIPT = 'branch.mjs start <type>/<text>';
 
@@ -39,6 +39,13 @@ export class FlowRun {
   /** @returns {boolean} True when the selected branch has open work. */
   get isOpen() {
     return this.#run !== null;
+  }
+
+  /** @returns {string | null} The file with the notes about the selected branch, or null when it does not exist. */
+  findNotes() {
+    const file = `${getNotesFolder(this.#project)}/${this.#branch?.replaceAll('/', '-')}.md`;
+
+    return this.#branch && readText(this.#project, file) !== null ? file : null;
   }
 
   /** @returns {string[]} The other branches on this computer with open work. */

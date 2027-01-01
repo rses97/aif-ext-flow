@@ -35,10 +35,10 @@ function assertInstalled(project, repository, expectedVersion) {
   assert.doesNotMatch(output, /warning/i);
 }
 
-// The extension adds a block to "aif-review", and no other file changes.
+// The extension adds a block to some upstream skills, and no other file changes.
 function assertKept(before, after) {
   for (const [file, hash] of Object.entries(before)) {
-    if (file.endsWith('/aif-review/SKILL.md')) {
+    if (/\/aif-(plan|review)\/SKILL\.md$/.test(file)) {
       assert.notEqual(after[file], hash, `${file} did not change`);
     } else {
       assert.equal(after[file], hash, `${file} changed`);

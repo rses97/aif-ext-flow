@@ -19,8 +19,7 @@ uses the upstream skills, so a new version can break it without an error message
    git diff --no-index --stat old/package/skills new/package/skills
    ```
 
-   Read the complete difference of `aif-plan`, `aif-implement`, `aif-verify`, `aif-review`, `aif-commit`, `aif-fix` and
-   `aif-explore`. Look for new questions, new commits, new files, and changes of the block `aif-gate-result`.
+   Read the complete difference of `aif-implement`, and of each skill that `injections` in `extension.json` names. Look for new questions, new commits, new files, and changes of the block `aif-gate-result`.
 
 ## 2. Install it and run the tests
 

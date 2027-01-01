@@ -11,7 +11,7 @@ import { listTemplates, readTemplate, version } from './installed-extension.mjs'
 import { findSettingsFile, listServers } from './mcp.mjs';
 import { findPathProblem } from './schema.mjs';
 import { TOOLS_FOLDER } from './tools.mjs';
-import { readUpstreamPaths } from './upstream-paths.mjs';
+import { getNotesFolder, readUpstreamPaths } from './upstream-paths.mjs';
 import { UserError } from './user-error.mjs';
 
 const RECORD_FILE = '.ai-factory/flow-files.json';
@@ -30,7 +30,7 @@ function listIgnoreParts(project, { plans: { tracked } }) {
   const { plans, plan, fix_plan: fixPlan } = readUpstreamPaths(project);
   const planFiles = tracked ? [] : ['# The plans of the agents are local files.', ...[plans, plan, fixPlan].map(file => `/${file.replace(/^\//, '')}`)];
 
-  return [['.gitignore#block', ['# The open work of this computer.', `/${STATE_FILE}*`, ...planFiles, ''].join('\n')]];
+  return [['.gitignore#block', ['# The open work of this computer.', `/${STATE_FILE}*`, `/${getNotesFolder(project)}/`, ...planFiles, ''].join('\n')]];
 }
 
 function listToolParts(project, { git }) {

@@ -4,6 +4,7 @@ import { planInstallation, readInstallation, runAiFactory } from './ai-factory.m
 import { CONFIG_FILE, readConfig } from './config.mjs';
 import { planUnusedFiles, version } from './installed-extension.mjs';
 import { planOwnedParts } from './owned-parts.mjs';
+import { planSkillLinks } from './shared-skills.mjs';
 import { openTerminal } from './terminal.mjs';
 import { UserError } from './user-error.mjs';
 
@@ -22,7 +23,7 @@ async function updateFiles(terminal, project, config) {
     project,
     terminal,
     kept,
-    changes: [...planUnusedFiles(project), ...changes],
+    changes: [...planUnusedFiles(project), ...changes, ...planSkillLinks(project, agents)],
     // A new version of ai-factory can have new skills, and "ai-factory update" does not add them.
     installation: planInstallation(installed, agents),
   });

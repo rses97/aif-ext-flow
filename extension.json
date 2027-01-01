@@ -12,7 +12,16 @@
   ],
   "skills": ["skills/aif-flow", "skills/lplan", "skills/grilling"],
   "injections": [
+    { "target": "aif", "position": "prepend", "file": "injections/setup.md" },
+    { "target": "aif-architecture", "position": "prepend", "file": "injections/architecture.md" },
+    { "target": "aif-explore", "position": "prepend", "file": "injections/explore.md" },
+    { "target": "aif-plan", "position": "prepend", "file": "injections/plan.md" },
+    { "target": "aif-fix", "position": "prepend", "file": "injections/fix.md" },
+    { "target": "aif-verify", "position": "prepend", "file": "injections/verify.md" },
     { "target": "aif-review", "position": "prepend", "file": "injections/review.md" },
-    { "target": "aif-explore", "position": "prepend", "file": "injections/explore.md" }
+    { "target": "aif-commit", "position": "prepend", "file": "injections/commit.md" },
+    { "target": "aif-docs", "position": "prepend", "file": "injections/docs.md" },
+    { "target": "aif-archive", "position": "prepend", "file": "injections/archive.md" },
+    { "target": "aif-evolve", "position": "prepend", "file": "injections/evolve.md" }
   ]
 }

@@ -1,5 +1,5 @@
 // Finds who manages the Git hooks of a project. The extension never replaces a hook that it does not own.
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { readGit } from './git.mjs';
 import { SCRIPTS_FOLDER } from './script.mjs';
@@ -40,6 +40,24 @@ function findHookFile(project) {
   const file = readGit(project, ['rev-parse', '--git-path', 'hooks/commit-msg'])?.trim();
 
   return file ? path.resolve(project, file) : null;
+}
+
+/**
+ * @param {string} project - The root folder of the project.
+ * @returns {string | null} The folder that Git uses for hooks, without links and relative to the root folder. The result is
+ * null when it is not a folder in the project.
+ */
+export function findOwnHooksFolder(project) {
+  const file = readGit(project, ['rev-parse', '--git-path', 'hooks'])?.trim();
+  const folder = file && path.resolve(project, file);
+
+  if (!folder || !existsSync(folder)) {
+    return null;
+  }
+
+  const name = path.relative(realpathSync(project), realpathSync(folder)).split(path.sep).join('/');
+
+  return !name || name === '..' || name.startsWith('../') || path.isAbsolute(name) ? null : name;
 }
 
 /**

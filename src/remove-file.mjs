@@ -2,10 +2,19 @@
 // a pattern for their paths cannot protect the files of the workflow.
 import { lstatSync, realpathSync, rmSync } from 'node:fs';
 import path from 'node:path';
+import { PROTECTED_FILES } from './auto-permissions.mjs';
 import { runGit } from './git.mjs';
+import { findOwnHooksFolder } from './hooks.mjs';
+import { createMatcher } from './patterns.mjs';
 import { UserError } from './user-error.mjs';
 
-const PROTECTED_FOLDERS = ['.git', '.ai-factory', '.claude'];
+// A file system possibly ignores the letter case, so the name is compared in lowercase.
+function isProtected(project, name) {
+  const hooksFolder = findOwnHooksFolder(project);
+  const patterns = [...PROTECTED_FILES, '.ai-factory/**', ...(hooksFolder ? [hooksFolder] : [])].map(pattern => pattern.toLowerCase());
+
+  return createMatcher(patterns)(name.toLowerCase());
+}
 
 /**
  * @param {string} project - The root folder of the project.
@@ -24,7 +33,7 @@ export function removeFile(project, file) {
   const real = path.join(realpathSync(path.dirname(target)), path.basename(target));
   const name = path.relative(realpathSync(project), real).split(path.sep).join('/');
 
-  if (name.startsWith('../') || path.isAbsolute(name) || PROTECTED_FOLDERS.includes(name.split('/')[0].toLowerCase()) || lstatSync(target).isDirectory()) {
+  if (name.startsWith('../') || path.isAbsolute(name) || isProtected(project, name) || lstatSync(target).isDirectory()) {
     throw new UserError(`"${file}" is not a file that this command can delete. It deletes one file of the project, and no folder and no file of the workflow.`);
   }
 

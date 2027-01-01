@@ -19,7 +19,7 @@ const FLOW_OPTIONS = [
 ];
 
 const TOOL_OPTIONS = [
-  { value: 'packages', label: 'packages', about: 'commitlint and lefthook in .ai-factory/tools/, about 45 MB, not in Git. Each developer installs them with one command.' },
+  { value: 'packages', label: 'packages', about: 'commitlint, lefthook and release-it in .ai-factory/tools/, about 80 MB, not in Git. Each developer installs them with one command.' },
   { value: 'builtin', label: 'built-in script', about: 'A check of the messages with fewer rules. No packages. Each developer installs the Git hook with one command.' },
   { value: 'own', label: 'own commands', about: 'The project has its own tools. The extension adds nothing.' },
   { value: 'none', label: 'none', about: 'No tools. Nothing examines a commit message.' },

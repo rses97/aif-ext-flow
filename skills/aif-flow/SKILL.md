@@ -1,7 +1,7 @@
 ---
 name: aif-flow
 description: The complete way of one request, from the plan to the commits - branch, plan, code, check, review. Only the user starts it.
-argument-hint: "<request> | single <request> | epic <request> | next"
+argument-hint: "<request> | single <request> | epic <request> | next | release | hotfix <request>"
 disable-model-invocation: true
 ---
 
@@ -20,7 +20,8 @@ folder `guides/flow/` is in `.ai-factory/extensions/aif-workflow/`.
 | `next` | Run `FLOW next`, and go to part 3. |
 | `single` | The user decided the size. The rest is the request. Go to part 2. |
 | `epic` | The user decided the size. The rest is the request. Do step 1 of part 2, and then follow `guides/flow/epic-plan.md`. |
-| `auto`, `release`, `hotfix` | If the word is a command and not a part of the request, tell the user that this version does not have it. Stop. |
+| `release`, `hotfix` | If the word is a command and not a part of the request, follow `guides/flow/release.md`. |
+| `auto` | If the word is a command and not a part of the request, tell the user that this version does not have it. Stop. |
 | no argument | Run `FLOW next`. If there is open work or an open epic, show it, and ask if you continue. If not, ask for the request. |
 | other text | This is the request. Go to part 2. |
 

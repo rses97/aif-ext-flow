@@ -63,3 +63,6 @@ export function callGit(project, args, options) {
 export const findCommit = (project, name) => (
   readGit(project, ['rev-parse', '--verify', '--quiet', '--end-of-options', `${name}^{commit}`])?.trim() ?? null
 );
+
+/** @type {(text: string) => string[]} */
+export const splitLines = text => text.split('\n').filter(Boolean);

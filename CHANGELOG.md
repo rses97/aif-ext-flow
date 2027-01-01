@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0 (2027-01-01)
+
+### Features
+
+* install the extension from npm (7eb6b26)
+
 ## 1.0.0 (2027-01-01)
 
 ### ⚠ BREAKING CHANGES

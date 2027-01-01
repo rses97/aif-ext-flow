@@ -3,6 +3,7 @@
 import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { readText } from './changes.mjs';
+import { runGit } from './git.mjs';
 import { formatJson } from './json-text.mjs';
 import { UserError } from './user-error.mjs';
 
@@ -12,6 +13,17 @@ export const STATE_FILE = '.ai-factory/flow-state.json';
 const FORMAT_VERSION = 1;
 
 /**
+ * If Git sees the file, each step makes the working tree dirty, and the file can enter a commit.
+ * @param {string} project - The root folder of the project.
+ * @throws {UserError} When Git does not ignore the state file.
+ */
+export function assertStateIgnored(project) {
+  if (runGit(project, ['check-ignore', '--quiet', STATE_FILE]).status !== 0) {
+    throw new UserError(`Git does not ignore ${STATE_FILE}. Run "ai-factory flow update --no-download", and commit the change of .gitignore.`);
+  }
+}
+
+/**
  * The record of one branch.
  * @typedef {object} Run
  * @property {string} request - The text of the user.
@@ -19,6 +31,17 @@ const FORMAT_VERSION = 1;
  * @property {string | null} plan - The path of the plan.
  * @property {Record<string, { status: string, commit: string, blockers: object[], rounds: number }>} gates - The last result of each gate.
  * @property {number} finished - The number of complete steps from "finish" in flow.yaml.
+ * @property {string | null} [planBase] - The commit of the base branch when the plan was recorded.
+ * @property {{ file: string, feature: number, branch: string | null }} [epic] - The plan of the epic, the number of the
+ * feature, and the epic branch.
+ */
+
+/**
+ * The record of one epic. Its plan contains the features.
+ * @typedef {object} Epic
+ * @property {string | null} planBase - The commit of the base branch when the plan was recorded.
+ * @property {Record<string, { commit: string | null, isMerged: boolean }>} features - The complete features. "commit" is
+ * the last commit of the feature, or null when a person reported the merge.
  */
 
 const isGroup = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -27,7 +50,7 @@ function parseState(text) {
   try {
     const state = JSON.parse(text);
 
-    return state.version === FORMAT_VERSION && isGroup(state.runs) ? state : null;
+    return state.version === FORMAT_VERSION && isGroup(state.runs) && isGroup(state.epics ?? {}) ? state : null;
   } catch {
     return null;
   }
@@ -56,29 +79,47 @@ function saveState(project, state) {
   renameSync(temporary, target);
 }
 
+function readGroup(project, group) {
+  return new Map(Object.entries(readState(project)[group] ?? {}));
+}
+
+function saveRecord(project, group, key, record) {
+  const state = readState(project);
+  const records = new Map(Object.entries(state[group] ?? {}));
+
+  if (record) {
+    records.set(key, record);
+  } else {
+    records.delete(key);
+  }
+
+  saveState(project, { ...state, [group]: Object.fromEntries(records) });
+}
+
 /**
  * @param {string} project - The root folder of the project.
  * @returns {Map<string, Run>} The name of each branch with open work, and its record.
  * @throws {UserError} When the file is incorrect.
  */
-export function readRuns(project) {
-  return new Map(Object.entries(readState(project).runs));
-}
+export const readRuns = project => readGroup(project, 'runs');
 
 /**
  * @param {string} project - The root folder of the project.
  * @param {string} branch
  * @param {Run | null} run - The new record. Null deletes the record.
  */
-export function saveRun(project, branch, run) {
-  const state = readState(project);
-  const runs = new Map(Object.entries(state.runs));
+export const saveRun = (project, branch, run) => saveRecord(project, 'runs', branch, run);
 
-  if (run) {
-    runs.set(branch, run);
-  } else {
-    runs.delete(branch);
-  }
+/**
+ * @param {string} project - The root folder of the project.
+ * @returns {Map<string, Epic>} The path of the plan of each open epic, and its record.
+ * @throws {UserError} When the file is incorrect.
+ */
+export const readEpics = project => readGroup(project, 'epics');
 
-  saveState(project, { ...state, runs: Object.fromEntries(runs) });
-}
+/**
+ * @param {string} project - The root folder of the project.
+ * @param {string} file - The path of the plan.
+ * @param {Epic | null} epic - The new record. Null deletes the record.
+ */
+export const saveEpic = (project, file, epic) => saveRecord(project, 'epics', file, epic);

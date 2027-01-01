@@ -10,7 +10,7 @@ extension does not change it. Commit it, so all developers and agents use the sa
 - `.ai-factory/config.yaml` is a different file. It contains the settings of ai-factory, for example the language and the
   folders for plans.
 
-**Version 0.5.0 only records some settings.** The scripts that use them come in later versions. The column "Used" shows
+**Version 0.6.0 only records some settings.** The scripts that use them come in later versions. The column "Used" shows
 this:
 
 - "yes": a command or a script uses the setting.

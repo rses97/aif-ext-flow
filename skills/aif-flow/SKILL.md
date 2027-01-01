@@ -1,7 +1,7 @@
 ---
 name: aif-flow
 description: The complete way of one request, from the plan to the commits - branch, plan, code, check, review. Only the user starts it.
-argument-hint: "<request> | single <request> | next"
+argument-hint: "<request> | single <request> | epic <request> | next"
 disable-model-invocation: true
 ---
 
@@ -10,7 +10,8 @@ disable-model-invocation: true
 You guide one request from the plan to the commits. Other skills do the work of each step. A script keeps the state, so
 you always know the next step, also after a stop or a context summary.
 
-`FLOW` below means `node .ai-factory/extensions/aif-workflow/scripts/flow.mjs`. Run it in the root folder of the project.
+`FLOW` below means `node .ai-factory/extensions/aif-workflow/scripts/flow.mjs`. Run it in the root folder of the project. The
+folder `guides/flow/` is in `.ai-factory/extensions/aif-workflow/`.
 
 ## 1. Read the argument
 
@@ -18,8 +19,9 @@ you always know the next step, also after a stop or a context summary.
 | --- | --- |
 | `next` | Run `FLOW next`, and go to part 3. |
 | `single` | The user decided the size. The rest is the request. Go to part 2. |
-| `epic`, `auto`, `release`, `hotfix` | If the word is a command and not a part of the request, tell the user that this version does not have it. Stop. |
-| no argument | Run `FLOW next`. If there is open work, show it, and ask if you continue. If not, ask for the request. |
+| `epic` | The user decided the size. The rest is the request. Do step 1 of part 2, and then follow `guides/flow/epic-plan.md`. |
+| `auto`, `release`, `hotfix` | If the word is a command and not a part of the request, tell the user that this version does not have it. Stop. |
+| no argument | Run `FLOW next`. If there is open work or an open epic, show it, and ask if you continue. If not, ask for the request. |
 | other text | This is the request. Go to part 2. |
 
 ## 2. Start
@@ -27,10 +29,10 @@ you always know the next step, also after a stop or a context summary.
 1. Run `FLOW next`. If the branch has open work, ask the user: continue it, or start the new request on a new branch.
 2. Read only as much code as you need to decide the size.
    - **One plan:** the request has one result that a person can check and merge. A bug or a small task always has one plan.
-   - **Epic:** the request has two or more results that can be checked and merged alone. This version cannot plan an epic.
-     Propose the first result as this request, and list the other results for later.
+   - **Epic:** the request has two or more results that can be checked and merged alone.
 3. Ask the user one question that contains your proposal for the size, the branch name and its base. Do not ask about a
-   part that the request already decides, for example the size after `single`.
+   part that the request already decides, for example the size after `single`. If the size is an epic, follow
+   `guides/flow/epic-plan.md` now, and not the next steps.
 4. Create the branch: `node .ai-factory/extensions/aif-workflow/scripts/branch.mjs start <type>/<text>`. Use `bugfix/` for
    a bug, `feature/` for new behaviour, and `chore/` for other work. If the script refuses, do what its message says, or
    tell the user.

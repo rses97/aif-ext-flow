@@ -121,6 +121,14 @@ Goal: a large request becomes features that are planned and delivered in sequenc
 
 Done when: an epic with three features passes in the monorepo, in `staged` and in `simple`.
 
+Live runs on 2027-01-01 in the monorepo, with a contradiction between two sources:
+
+- `staged`: an epic with three features went to `close`.
+- `simple`: the agent cut the same request into two features, and a person merged each one as one commit. The second merge had
+  a conflict, because both features changed the same files. The script now lets such a feature wait. The tests repeat this
+  case and an epic with three features, but the corrected guides did not run again with an agent.
+- The change of a small task into an epic has only tests of the script.
+
 ## Phase 7. Release and hotfix
 
 Goal: a person releases with a few commands, in any language.

@@ -33,7 +33,8 @@ Only you can start the skill. An agent does not start it itself, because the flo
 
 A bug uses the same steps. Its first task contains a test that fails because of the bug, and the correction.
 
-The size is an [epic](#epics) when the request has two or more results that you can check and merge alone.
+The size is an [epic](#epics) when the request has two or more results that you can check and merge alone, and each one is
+large enough for its own plan. Each feature of an epic has its own plan, verify and review, so an epic costs more.
 
 ## The gates
 
@@ -72,7 +73,8 @@ alone. It then has the same steps as each other request, with its own plan.
 2. It writes the epic plan `epic-<text>.md` in the folder of the plans: the features, their sequence and their
    dependencies. You accept it.
 3. It does one feature at a time. The plan of a feature is written only when the feature starts, because the code is
-   different then. A feature that depends on a different one starts only after the merge.
+   different then. A feature starts only after the merge of the features that it depends on. In `simple`, it also waits for a
+   complete feature that changed the same files.
 4. At the end, it compares your original request with the code, and runs all checks.
 
 | | `staged` | `simple` |
@@ -84,7 +86,8 @@ alone. It then has the same steps as each other request, with its own plan.
 
 **How the script finds a merge.** In `simple`, it reads the main branch in `origin`. It finds a merge commit, one commit for
 the complete branch, and new commits. If a later change of the same lines hides the merge, the agent uses `merged <number>`.
-This search needs Git 2.38 or later.
+A conflict during the
+merge can also hide it. This search needs Git 2.38 or later.
 
 **Old plans.** When a different feature or person changes a file that a plan names, the script shows this file. The agent
 then compares the plan with the code before it continues.

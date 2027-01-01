@@ -79,10 +79,13 @@ export function formatEpic(config, { file, plan, features, step, changedFiles })
   return [
     `Epic: ${file}, ${merged.length} of ${features.length} features are merged`,
     ...(plan.branch ? [`Epic branch: ${plan.branch}`] : []),
-    ...features.map(({ number, title, branch, status }) => `- Feature ${number}: ${title} (${branch}): ${STATUS_TEXTS[status]}`),
+    ...features.map(({ number, title, branch, status, overlaps }) => (
+      `- Feature ${number}: ${title} (${branch}): ${STATUS_TEXTS[status]}${overlaps.length > 0 ? `, changes the same files as feature ${overlaps.join(', ')}` : ''}`
+    )),
     ...formatChangedFiles(changedFiles, 'the epic plan'),
     ...(step.name === 'close' ? [formatPermissions(config)] : []),
+    ...(step.name === 'wait' ? ['If a person already merged a feature, but this list does not show it, run "flow.mjs merged <number>".'] : []),
     '',
-    `Next step: epic, ${step.name}${step.feature ? ` feature ${step.feature.number}` : ''}. Read ${GUIDES_FOLDER}/epic.md and follow it.`,
+    `Next step: epic, ${step.name}${step.features.length > 0 ? ` feature ${step.features.map(({ number }) => number).join(', ')}` : ''}. Read ${GUIDES_FOLDER}/epic.md and follow it.`,
   ].join('\n');
 }

@@ -120,6 +120,11 @@ export class Repository {
     return runGit(this.#project, ['merge-base', '--is-ancestor', older, commit]).status === 0;
   }
 
+  /** @returns {string | null} The newest commit that is in both histories. */
+  findCommonCommit(first, second) {
+    return this.#read(['merge-base', first, second])?.trim() ?? null;
+  }
+
   /** @returns {boolean} True when both commits have the same files. */
   hasSameFiles(first, second) {
     return runGit(this.#project, ['diff', '--quiet', first, second]).status === 0;

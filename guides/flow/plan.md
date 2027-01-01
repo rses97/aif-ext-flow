@@ -15,7 +15,7 @@ HANDOFF_BRANCH_NAME: <branch>
 These two values also apply without HANDOFF_MODE. The branch exists. Make sure that it is selected, and do not create or
 select a branch.
 Answers to your questions about preferences: write tests: yes. Logging: standard. Docs: no. Commit strategy: incremental.
-Development methodology: implementation-first, but in each task write the test before the code. Roadmap: no link.
+Development methodology: implementation-first. A task describes its test and its code together. Roadmap: no link.
 Do not write the section "Commit Plan" and do not write commit tasks. Each task is one commit, so a test and the code
 that it tests are one task.
 After you save the plan, do not propose next steps.

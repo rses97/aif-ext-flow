@@ -8,7 +8,7 @@ import { writeVersion } from '../src/version-files.mjs';
 import { compareVersions, incrementVersion } from '../src/versions.mjs';
 import { commit, createProject, currentBranch, hashOf, tryScript } from './support/repository.mjs';
 import { acceptRequest, addAccepted, assertRefused, createHost, createReleased, push, read, release, remoteState } from './support/release.mjs';
-import { createTempDir, git, writeFiles } from './support/sandbox.mjs';
+import { createTempDir, git, tryNode, writeFiles } from './support/sandbox.mjs';
 
 // A release that a person merged, and "finish" did not run.
 function createMerged(t, settings) {
@@ -121,6 +121,23 @@ test('the release page gets the notes, and a second run creates only a missing p
     assert.match(readFileSync(path.join(pages, 'v1.1.0'), 'utf8'), /^### Features\n\n\* new work \(\w{7}\)\s*$/);
     assert.match(run('finish', '--yes').output, /nothing to do/);
   }
+});
+
+test('a program that ends before it reads its input gives its own error', { skip: process.platform === 'win32' }, t => {
+  const project = createMerged(t, { flow: 'simple', host: 'github' });
+  const { breakHost, programs } = createHost(t, project);
+
+  breakHost();
+  const script = `
+    const { createPage } = await import(${JSON.stringify(new URL('../src/release-page.mjs', import.meta.url).href)});
+    const { callGit } = await import(${JSON.stringify(new URL('../src/git.mjs', import.meta.url).href)});
+    const input = 'x'.repeat(1024 * 1024);
+    for (const run of [() => createPage(process.cwd(), 'github', { tag: 'v1.1.0', notes: input }), () => callGit(process.cwd(), ['no-command'], { input })]) {
+      try { run(); } catch (error) { console.log(error.message); }
+    }`;
+  const { output } = tryNode(project, ['--input-type=module', '--eval', script], { variables: { PATH: programs } });
+
+  assert.match(output, /release create" failed.*\nno access\n"git no-command" failed with exit code 1/);
 });
 
 test('the tag is on the merge of the release, also when "main" has newer work', t => {

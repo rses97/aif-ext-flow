@@ -236,11 +236,14 @@ cat > "${pages}/$3"
     chmodSync(path.join(folder, program), 0o755);
   }
 
+  const programs = `${folder}${path.delimiter}${process.env.PATH}`;
+
   return {
     pages,
+    programs,
     breakHost: () => writeFiles(folder, { broken: '' }),
     repairHost: () => rmSync(path.join(folder, 'broken')),
-    run: (...args) => tryNode(project, [SCRIPT, ...args], { variables: { PATH: `${folder}${path.delimiter}${process.env.PATH}` } }),
+    run: (...args) => tryNode(project, [SCRIPT, ...args], { variables: { PATH: programs } }),
     hasPage: tag => existsSync(path.join(pages, tag)),
   };
 }

@@ -43,13 +43,14 @@ mobile app and infrastructure code. All other content belongs to the project.
   file, it belongs to the project from then on. `.ai-factory/flow-files.json` records a hash of each part for this.
 - The branch `dist` contains `files.json`, the list of its files. `flow update` deletes each other file in the folder of
   the extension, because ai-factory does not do this.
-- Users install from the branch `dist`. CI writes it from `main` after the tests pass, and it contains only the files
-  of the extension. A tag on `main` contains the full repository, so users must not install from it.
+- Users install from npm, or from the branch `dist`. Both have the same files, from `build/dist-tree.mjs`. CI writes `dist` from
+  `main` after the tests pass, and publishes on npm only the commit with the tag of a release. A tag on `main` contains the full repository, so users must not install from it.
 - The name has the form `aif-ext-<name>`, as in the documentation of ai-factory. Names with only `aif-` belong to the upstream
   skills. The one exception is our skill `aif-flow`. ai-factory finds an installed extension by its name, so a new name is a
   breaking change.
 - The extension lives in `.ai-factory/extensions/aif-ext-flow/` and is committed. Thus other developers and CI
-  do not need access to the private repository.
+  do not need access to npm or to the repository.
+- The licence of the extension is MIT. `THIRD-PARTY.md` names the source and the licence of each part from another author.
 
 ## 3. Setup wizard
 

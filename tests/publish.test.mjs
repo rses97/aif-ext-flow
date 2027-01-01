@@ -10,10 +10,13 @@ test('publish writes only the extension files, and only when they change', t => 
   assert.match(repository.publish(), /^Published /);
   const files = repository.publishedFiles();
 
-  assert.ok(files.includes('extension.json'));
+  for (const name of ['extension.json', 'files.json', 'LICENSE', 'THIRD-PARTY.md', 'README.md', 'package.json']) {
+    assert.ok(files.includes(name), name);
+  }
+
   const folders = new Set(files.map(file => file.split('/')[0]));
 
-  for (const name of ['tests', 'docs', 'build', '.claude', '.github', 'package.json', 'CLAUDE.md', 'README.md']) {
+  for (const name of ['tests', 'docs', 'build', '.claude', '.github', 'package-lock.json', 'CLAUDE.md', 'CHANGELOG.md']) {
     assert.equal(folders.has(name), false, `${name} is published`);
   }
 

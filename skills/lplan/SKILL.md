@@ -24,7 +24,7 @@ Get ahead of any challenges you might run into while achieving the requested tas
 
 - After you present your first set of proposals to the user, the user will give you feedback.
 
-- You will allow the user to be terse in his feedback / decision making, and will assume their intent.
+- You will allow the user to be terse in his feedback / decision making, and will assume their intent. 
 
 - Your next message after the user gives feedback on a set of proposals always starts with a single line that summarizes how you interpreted the users decision, and a tally of which proposals are still open.
 
@@ -57,3 +57,4 @@ Do not repeat the proposals, you only write them once.
 
 ### Fallback Presentation technique
 Write a html file into a temporary location that has pairs of proposal + background-section in foldout. Then also respond with the proposals without background sections inline, and after every proposal emit a link to the html file at the correct anchor, that when clicked, will open the html file at that proposals foldout. background sections always start collapsed. use `./fallback-render.html` as a template.
+

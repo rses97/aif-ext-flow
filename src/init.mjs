@@ -1,103 +1,101 @@
-import { minimumSkills, planInstallation, readInstallation, runAiFactory } from './ai-factory.mjs';
-import { describeChange, makeChange, writeChanges } from './changes.mjs';
+// The command "ai-factory flow init".
+import { agreeAndWrite, createDecision, printToolProblems } from './agreement.mjs';
+import { MINIMUM_SKILLS, planInstallation, readInstallation } from './ai-factory.mjs';
+import { createChange } from './changes.mjs';
 import { findChecks } from './checks.mjs';
-import { changeConfigText, configFile, createConfigText, defaultConfig, parseConfig, readConfig } from './config.mjs';
+import { changeConfigText, CONFIG_FILE, createConfigText, createDefaultConfig, parseConfig, readConfig } from './config.mjs';
+import { findLocalManager } from './hooks.mjs';
 import { planClaudeFile, planOwnedParts } from './owned-parts.mjs';
 import { findHost, findProductionBranch } from './project-facts.mjs';
 import { openTerminal } from './terminal.mjs';
 import { runWizard } from './wizard.mjs';
 
+// The default values, with the facts of the project.
 function proposeConfig(project) {
-  const config = defaultConfig();
-  config.git.host = findHost(project);
-  const { branches } = config.git;
+  const config = createDefaultConfig();
+  const { git } = config;
   const production = findProductionBranch(project);
-  if (production && production !== branches.integration && production !== branches.qa) branches.production = production;
-  config.checks = findChecks(project);
-  return config;
-}
+  const isFree = production && production !== git.branches.integration && production !== git.branches.qa;
 
-// Asks about a part that the user changed. Without a terminal, the version of the user stays.
-export function makeDecision(terminal) {
-  return async ({ name, content, difference }) => {
-    if (!terminal) return false;
-    terminal.print(`\nThe project has a different version of ${name}. The new version of the extension makes this change:\n${difference}`);
-    return terminal.askYesNo(content === null ? 'Delete it?' : 'Replace it?', false);
+  return {
+    ...config,
+    git: {
+      ...git,
+      host: findHost(project),
+      branches: isFree ? { ...git.branches, production } : git.branches,
+      // The other developers cannot find a manager that is only on this computer, so the file must name it.
+      hook_manager: findLocalManager(project) ? 'project' : git.hook_manager,
+    },
+    checks: findChecks(project),
   };
 }
 
-// Returns true when it wrote the changes.
-export async function agreeAndWrite({ project, terminal, changes, kept, installation = null }) {
-  const print = terminal?.print ?? console.log;
-  if (changes.length === 0 && !installation) {
-    print('\nAll files are correct. There is nothing to change.');
-    printKept(print, kept);
-    return false;
-  }
-  print('\nChanges:\n');
-  if (installation) {
-    print(`Run "ai-factory ${installation.join(' ')}"`);
-    print('  This installs the selected upstream skills again, and deletes the ones that you did not select. It replaces');
-    print('  your changes in the files of an upstream skill.\n');
-  }
-  for (const change of changes) print(describeChange(change));
-  printKept(print, kept);
-  if (terminal && !await terminal.askYesNo('Make these changes?', true)) {
-    print('No file was changed.');
-    return false;
-  }
-  // If ai-factory fails, no other file is changed.
-  if (installation) {
-    // Its normal output recommends skills that are possibly not installed, so only warnings are visible.
-    runAiFactory(project, installation, { capture: true });
-  }
-  writeChanges(project, changes);
-  return true;
+// The values that the wizard shows and changes.
+function createState(project, existing, installed) {
+  return {
+    project,
+    config: structuredClone(existing?.config ?? proposeConfig(project)),
+    agents: installed.map(agent => agent.id),
+    // The skills that the project already has stay, unless the user selects a different set.
+    skills: [...new Set([...MINIMUM_SKILLS, ...installed.flatMap(agent => agent.skills)])],
+  };
 }
 
-function printKept(print, kept) {
-  for (const name of kept) print(`Not changed, because it contains your changes: ${name}`);
+async function writeSetup(terminal, { state, existing, installed }) {
+  const { project, agents } = state;
+  const text = existing ? changeConfigText(existing, state.config) : createConfigText(state.config);
+  // A second read proves that the new text is correct.
+  const { config } = parseConfig(text);
+  const { changes, kept } = await planOwnedParts(project, config, { agents, decide: createDecision(terminal), askAgain: true });
+  const claude = agents.includes('claude') ? planClaudeFile(project) : null;
+  const isWritten = await agreeAndWrite({
+    project,
+    terminal,
+    kept,
+    changes: [createChange(project, { file: CONFIG_FILE, after: text }), claude, ...changes].filter(Boolean),
+    installation: planInstallation(installed, agents, state.skills),
+  });
+
+  if (isWritten) {
+    printEnd(terminal, project, config);
+  }
 }
 
+function printEnd(terminal, project, config) {
+  terminal.print('\nThe setup is complete. Commit the changed files, so other developers get the same setup.');
+  const checks = [...config.checks, ...Object.values(config.areas).flatMap(area => area.checks)];
+
+  if (!checks.some(check => check.proves === 'behaviour')) {
+    terminal.print(`No check shows that the code works. Add one to "checks" in ${CONFIG_FILE}, or run "ai-factory flow init" again.`);
+  }
+
+  printToolProblems(text => terminal.print(text), project, config);
+}
+
+/**
+ * Asks what the project uses, and writes the settings after the user agrees.
+ * @param {string} project - The root folder of the project.
+ * @param {object} [options]
+ * @param {boolean} [options.defaults] - Ask nothing, and keep each file that the user changed.
+ * @returns {Promise<void>}
+ * @throws {UserError} When a file of the project is incorrect.
+ */
 export async function initProject(project, { defaults = false } = {}) {
   const existing = readConfig(project);
-  const terminal = defaults ? null : openTerminal();
+  const terminal = openTerminal({ defaults });
+
   try {
     const installed = readInstallation(project);
-    const state = {
-      project,
-      config: structuredClone(existing?.config ?? proposeConfig(project)),
-      agents: installed.map(agent => agent.id),
-      // The skills that the project already has stay, unless the user selects a different set.
-      skills: [...new Set([...minimumSkills, ...installed.flatMap(agent => agent.skills)])],
-    };
-    if (terminal && !await runWizard(terminal, state)) {
+    const state = createState(project, existing, installed);
+
+    if (terminal.isInteractive && !await runWizard(terminal, state)) {
       terminal.print('No file was changed.');
+
       return;
     }
 
-    const text = existing ? changeConfigText(existing, state.config) : createConfigText(state.config);
-    // A second read proves that the new text is correct.
-    const { config } = parseConfig(text);
-    const { changes, kept } = await planOwnedParts(project, config, { agents: state.agents, decide: makeDecision(terminal), askAgain: true });
-    const claude = state.agents.includes('claude') ? planClaudeFile(project) : null;
-    const written = await agreeAndWrite({
-      project,
-      terminal,
-      kept,
-      changes: [makeChange(project, configFile, text), claude, ...changes].filter(Boolean),
-      installation: planInstallation(installed, state.agents, state.skills),
-    });
-    if (written) printEnd(terminal?.print ?? console.log, config);
+    await writeSetup(terminal, { state, existing, installed });
   } finally {
-    terminal?.close();
-  }
-}
-
-function printEnd(print, config) {
-  print('\nThe setup is complete. Commit the changed files, so other developers get the same setup.');
-  const all = [...config.checks, ...Object.values(config.areas).flatMap(area => area.checks)];
-  if (!all.some(check => check.proves === 'behaviour')) {
-    print(`No check shows that the code works. Add one to "checks" in ${configFile}, or run "ai-factory flow init" again.`);
+    terminal.close();
   }
 }

@@ -1,93 +1,182 @@
+// Asks the user questions in the terminal.
 import { createInterface } from 'node:readline';
 import { UserError } from './user-error.mjs';
 
-// "readline/promises" loses lines when the input is a pipe, so this keeps them in a queue.
-export function openTerminal({ input = process.stdin, output = process.stdout } = {}) {
-  const lines = [];
-  let waiting = null;
-  let ended = false;
-  const reader = createInterface({ input, output, terminal: Boolean(input.isTTY && output.isTTY) });
+const findOption = (answer, options) => (/^\d+$/.test(answer) ? options[Number(answer) - 1] : undefined);
 
-  const end = () => new UserError('The input ended before all questions had an answer. No file was changed.');
-  reader.on('line', line => {
-    if (waiting) waiting.resolve(line);
-    else lines.push(line);
-    waiting = null;
-  });
-  reader.on('close', () => {
-    ended = true;
-    waiting?.reject(end());
-    waiting = null;
+/** A terminal with a user. "readline/promises" loses lines when the input is a pipe, so this class keeps them in a queue. */
+class Terminal {
+  isInteractive = true;
+  #lines = [];
+  #waiting = null;
+  #hasEnded = false;
+  #output = process.stdout;
+  #reader = createInterface({
+    input: process.stdin, output: process.stdout, terminal: Boolean(process.stdin.isTTY && process.stdout.isTTY),
   });
 
-  async function ask(question) {
-    reader.setPrompt(question);
-    if (!ended) reader.prompt();
-    if (lines.length > 0) return lines.shift().trim();
-    if (ended) throw end();
-    return (await new Promise((resolve, reject) => { waiting = { resolve, reject }; })).trim();
+  constructor() {
+    this.#reader.on('line', line => this.#addLine(line));
+    this.#reader.on('close', () => this.#stop());
   }
 
-  // Repeats the question until "read" accepts the answer. "read" returns { value } or { problem }.
-  async function askUntilCorrect(question, read) {
+  print(text) {
+    this.#output.write(`${text}\n`);
+  }
+
+  close() {
+    this.#reader.close();
+  }
+
+  /**
+   * Repeats the question until the answer is correct.
+   * @param {string} question
+   * @param {(answer: string) => { value: any } | { problem: string }} read - Returns the value of an answer, or its problem.
+   * @returns {Promise<any>} The value.
+   */
+  async askUntilCorrect(question, read) {
     for (;;) {
-      const result = await read(await ask(question));
-      if (!result.problem) return result.value;
-      output.write(`  ${result.problem}\n`);
+      const result = read(await this.#ask(question));
+
+      if (!result.problem) {
+        return result.value;
+      }
+
+      this.print(`  ${result.problem}`);
     }
   }
 
-  function printOptions(options, isSelected) {
-    options.forEach((option, index) => {
-      output.write(`  ${index + 1}. ${option.label}${isSelected(option.value) ? ' (default)' : ''}\n`);
-      if (option.about) output.write(`     ${option.about}\n`);
+  /** @returns {Promise<boolean>} The answer, or "fallback" for an empty line. */
+  async askYesNo(question, fallback) {
+    return this.askUntilCorrect(`${question} ${fallback ? '[Y/n]' : '[y/N]'} `, answer => {
+      if (answer === '') {
+        return { value: fallback };
+      }
+
+      if (/^y(es)?$/i.test(answer)) {
+        return { value: true };
+      }
+
+      if (/^no?$/i.test(answer)) {
+        return { value: false };
+      }
+
+      return { problem: 'Type y or n.' };
     });
   }
 
-  const readNumber = (answer, options) => (/^\d+$/.test(answer) ? options[Number(answer) - 1] : undefined);
+  /** @returns {Promise<any>} The value of one option. */
+  async choose(options, current) {
+    this.#printOptions(options, value => value === current);
+    const fallback = options.findIndex(option => option.value === current) + 1;
 
-  return {
-    askUntilCorrect,
-    print: text => output.write(`${text}\n`),
-    close: () => reader.close(),
+    return this.askUntilCorrect(fallback ? `Number [${fallback}]: ` : 'Number: ', answer => {
+      const option = findOption(answer || String(fallback), options);
 
-    async askYesNo(question, fallback) {
-      return askUntilCorrect(`${question} ${fallback ? '[Y/n]' : '[y/N]'} `, answer => {
-        if (answer === '') return { value: fallback };
-        if (/^y(es)?$/i.test(answer)) return { value: true };
-        if (/^no?$/i.test(answer)) return { value: false };
-        return { problem: 'Type y or n.' };
-      });
-    },
+      return option ? { value: option.value } : { problem: `Type a number from 1 to ${options.length}.` };
+    });
+  }
 
-    async choose(options, current) {
-      printOptions(options, value => value === current);
-      const fallback = options.findIndex(option => option.value === current) + 1;
-      return askUntilCorrect(fallback ? `Number [${fallback}]: ` : 'Number: ', answer => {
-        const option = readNumber(answer || String(fallback), options);
-        return option ? { value: option.value } : { problem: `Type a number from 1 to ${options.length}.` };
-      });
-    },
+  /** @returns {Promise<any[]>} The values of the selected options, in the sequence of the options. */
+  async chooseSeveral(options, current, { canBeNone = false } = {}) {
+    this.#printOptions(options, value => current.includes(value));
+    const none = canBeNone ? ', "-" for none' : '';
+    const fallback = current.length > 0 ? 'the default ones' : 'none';
 
-    async chooseSeveral(options, current, { canBeNone = false } = {}) {
-      printOptions(options, value => current.includes(value));
-      const none = canBeNone ? ', "-" for none' : '';
-      const fallback = current.length > 0 ? 'the default ones' : 'none';
-      return askUntilCorrect(`Numbers with commas between them${none}, or Enter for ${fallback}: `, answer => {
-        if (answer === '' && (current.length > 0 || canBeNone)) return { value: current };
-        if (answer === '-' && canBeNone) return { value: [] };
-        const selected = answer.split(',').map(part => readNumber(part.trim(), options));
-        if (selected.includes(undefined)) return { problem: `Type numbers from 1 to ${options.length}, for example "1,2".` };
-        return { value: options.filter(option => selected.includes(option)).map(option => option.value) };
-      });
-    },
+    return this.askUntilCorrect(`Numbers with commas between them${none}, or Enter for ${fallback}: `, answer => {
+      if (answer === '' && (current.length > 0 || canBeNone)) {
+        return { value: current };
+      }
 
-    async askText(question, fallback, findProblem = () => null) {
-      return askUntilCorrect(fallback ? `${question} [${fallback}]: ` : `${question}: `, answer => {
-        const value = answer || fallback;
-        const problem = value ? findProblem(value) : 'An answer is necessary.';
-        return problem ? { problem } : { value };
-      });
-    },
-  };
+      if (answer === '-' && canBeNone) {
+        return { value: [] };
+      }
+
+      const selected = answer.split(',').map(part => findOption(part.trim(), options));
+
+      if (selected.includes(undefined)) {
+        return { problem: `Type numbers from 1 to ${options.length}, for example "1,2".` };
+      }
+
+      return { value: options.filter(option => selected.includes(option)).map(option => option.value) };
+    });
+  }
+
+  /** @returns {Promise<string>} The text, or "fallback" for an empty line. */
+  async askText(question, fallback, findProblem = () => null) {
+    return this.askUntilCorrect(fallback ? `${question} [${fallback}]: ` : `${question}: `, answer => {
+      const value = answer || fallback;
+      const problem = value ? findProblem(value) : 'An answer is necessary.';
+
+      return problem ? { problem } : { value };
+    });
+  }
+
+  #addLine(line) {
+    if (this.#waiting) {
+      this.#waiting.resolve(line);
+    } else {
+      this.#lines.push(line);
+    }
+
+    this.#waiting = null;
+  }
+
+  #stop() {
+    this.#hasEnded = true;
+    this.#waiting?.reject(this.#createEndError());
+    this.#waiting = null;
+  }
+
+  #createEndError() {
+    return new UserError('The input ended before all questions had an answer. No file was changed.');
+  }
+
+  async #ask(question) {
+    this.#reader.setPrompt(question);
+
+    if (!this.#hasEnded) {
+      this.#reader.prompt();
+    }
+
+    if (this.#lines.length > 0) {
+      return this.#lines.shift().trim();
+    }
+
+    if (this.#hasEnded) {
+      throw this.#createEndError();
+    }
+
+    const line = await new Promise((resolve, reject) => {
+      this.#waiting = { resolve, reject };
+    });
+
+    return line.trim();
+  }
+
+  #printOptions(options, isSelected) {
+    for (const [index, { label, value, about }] of options.entries()) {
+      this.print(`  ${index + 1}. ${label}${isSelected(value) ? ' (default)' : ''}`);
+
+      if (about) {
+        this.print(`     ${about}`);
+      }
+    }
+  }
+}
+
+// Shows the texts and asks nothing, so each question gets its default answer.
+const SILENT_TERMINAL = {
+  isInteractive: false,
+  print: text => console.log(text),
+  askYesNo: async (_question, fallback) => fallback,
+  close: () => {},
+};
+
+/**
+ * @param {{ defaults: boolean }} options - "defaults: true" asks the user nothing.
+ * @returns {object} The terminal. Call "close" at the end, or the process does not stop.
+ */
+export function openTerminal({ defaults }) {
+  return defaults ? SILENT_TERMINAL : new Terminal();
 }

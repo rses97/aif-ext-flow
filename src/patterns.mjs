@@ -1,13 +1,18 @@
 // Compares file paths with the patterns of areas and rules. "path.matchesGlob" is not in each version of Node 22.
 
-const escape = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escapeExpression = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // "a/{b,c}" becomes "a/b" and "a/c".
 function expandBraces(pattern) {
   const group = /\{([^{}]*,[^{}]*)\}/.exec(pattern);
-  if (!group) return [pattern];
+
+  if (!group) {
+    return [pattern];
+  }
+
   const before = pattern.slice(0, group.index);
   const after = pattern.slice(group.index + group[0].length);
+
   return group[1].split(',').flatMap(part => expandBraces(before + part + after));
 }
 
@@ -20,15 +25,21 @@ function toExpression(pattern) {
       case '**': return '.*';
       case '*': return '[^/]*';
       case '?': return '[^/]';
-      default: return escape(part);
+      default: return escapeExpression(part);
     }
   }).join('');
   // The name of a folder also selects the files in it. "src/*" selects only the direct files.
   const isName = !/[*?]/.test(text.split('/').at(-1));
+
   return new RegExp(`^${source}${isName ? '(?:/.*)?' : ''}$`, 's');
 }
 
-export function makeMatcher(patterns) {
+/**
+ * @param {string[]} patterns - Patterns with "*", "**", "?" and "{a,b}", or the names of folders.
+ * @returns {(file: string) => boolean} True for a file that one of the patterns selects.
+ */
+export function createMatcher(patterns) {
   const expressions = patterns.flatMap(expandBraces).map(toExpression);
+
   return file => expressions.some(expression => expression.test(file));
 }

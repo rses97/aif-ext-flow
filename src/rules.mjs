@@ -3,63 +3,92 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { listProjectFiles } from './changed-files.mjs';
-import { parseYaml } from './config.mjs';
 import { findLessonProblems } from './lessons.mjs';
-import { makeMatcher } from './patterns.mjs';
-import { group, patterns, text } from './schema.mjs';
+import { createMatcher } from './patterns.mjs';
+import { group, PATTERNS_RULE, text } from './schema.mjs';
 import { readUpstreamPaths } from './upstream-paths.mjs';
 import { UserError } from './user-error.mjs';
+import { parseYaml } from './yaml-reader.mjs';
 
-export const areasFolder = '.ai-factory/areas';
+/** The folder with one folder for each area. */
+export const AREAS_FOLDER = '.ai-factory/areas';
 
-const header = group({ when: text({ fallback: null }), paths: patterns });
+const HEADER_RULE = group({ when: text({ fallback: null }), paths: PATTERNS_RULE });
 
 const isFile = file => statSync(file, { throwIfNoEntry: false })?.isFile() ?? false;
 
 function listMarkdown(project, folder) {
-  if (!existsSync(path.join(project, folder))) return [];
+  if (!existsSync(path.join(project, folder))) {
+    return [];
+  }
+
   return readdirSync(path.join(project, folder), { recursive: true })
     .filter(file => file.endsWith('.md') && isFile(path.join(project, folder, file)))
     .map(file => path.posix.join(folder, file.split(path.sep).join('/')))
-    .sort();
+    .toSorted();
 }
 
 function readTopic(project, file, area) {
   const content = readFileSync(path.join(project, file), 'utf8').replace(/^\uFEFF/, '');
   const yaml = /^---[ \t]*\r?\n([\s\S]*?)^---[ \t]*$/m.exec(content);
   const topic = { file, area, content, when: null, paths: [], problems: [] };
-  if (yaml?.index !== 0) return topic;
+
+  if (yaml?.index !== 0) {
+    return topic;
+  }
+
   try {
     // The empty line replaces the first "---", so an error has the correct line number.
-    return { ...topic, ...parseYaml(`\n${yaml[1]}`, file, header).value };
+    return { ...topic, ...parseYaml(`\n${yaml[1]}`, { file, rules: HEADER_RULE }).value };
   } catch (error) {
-    if (!(error instanceof UserError)) throw error;
+    if (!(error instanceof UserError)) {
+      throw error;
+    }
+
     // An agent must not miss a rule because its header is incorrect, so the rule applies to each change.
     return { ...topic, problems: error.message.split('\n') };
   }
 }
 
-// The shared rules come first, because a later rule is stronger.
+/**
+ * Lists all rule files. The shared rules come first, because a later rule is stronger.
+ * @param {string} project - The root folder of the project.
+ * @param {object} config - The values of flow.yaml.
+ * @returns {object[]} The file, its content, its area or null, "when", "paths", and the problems of its header.
+ */
 export function listTopics(project, config) {
   const { rules, rules_file: rulesFile } = readUpstreamPaths(project);
   const shared = [...(isFile(path.join(project, rulesFile)) ? [rulesFile] : []), ...listMarkdown(project, rules)];
+
   return [
     ...[...new Set(shared)].map(file => readTopic(project, file, null)),
     ...Object.keys(config.areas).flatMap(area => (
-      listMarkdown(project, `${areasFolder}/${area}/rules`).map(file => readTopic(project, file, area))
+      listMarkdown(project, `${AREAS_FOLDER}/${area}/rules`).map(file => readTopic(project, file, area))
     )),
   ];
 }
 
+/**
+ * Finds what applies to a change of the given files.
+ * @param {string} project - The root folder of the project.
+ * @param {object} config - The values of flow.yaml.
+ * @param {string[]} files - Paths, relative to the root folder.
+ * @returns {{ areas: string[], topics: object[], skills: string[], checks: object[] }}
+ */
 export function selectForFiles(project, config, files) {
   const areas = Object.entries(config.areas)
-    .map(([name, area]) => ({ name, ...area, files: files.filter(makeMatcher(area.paths)) }))
+    .map(([name, area]) => ({ name, ...area, files: files.filter(createMatcher(area.paths)) }))
     .filter(area => area.files.length > 0);
   const topics = listTopics(project, config).filter(topic => {
     const candidates = topic.area === null ? files : areas.find(area => area.name === topic.area)?.files;
-    if (!candidates) return false;
-    return topic.paths.length === 0 || candidates.some(makeMatcher(topic.paths));
+
+    if (!candidates) {
+      return false;
+    }
+
+    return topic.paths.length === 0 || candidates.some(createMatcher(topic.paths));
   });
+
   return {
     areas: areas.map(area => area.name),
     topics,
@@ -71,16 +100,28 @@ export function selectForFiles(project, config, files) {
   };
 }
 
+function decodeName(target) {
+  try {
+    return decodeURIComponent(target);
+  } catch {
+    // The name contains a "%" that is not a code.
+    return target;
+  }
+}
+
 function findBrokenLinks(project, { file, content }) {
   const prose = content.replace(/^(```|~~~)[\s\S]*?^\1/gm, block => block.replace(/[^\n]/g, '')).replace(/`[^`\n]*`/g, '');
   const links = [...prose.matchAll(/\]\(\s*(?:<([^>\n]+)>|([^)\s]+))/g)].map(match => match[1] ?? match[2]);
+
   return links.filter(link => {
     const target = link.replace(/[#?].*$/, '');
-    if (target === '' || /^[a-z][a-z\d+.-]*:|^\/\//i.test(target)) return false;
-    let name = target;
-    try {
-      name = decodeURIComponent(target);
-    } catch { /* The name contains a "%" that is not a code. */ }
+
+    if (target === '' || /^[a-z][a-z\d+.-]*:|^\/\//i.test(target)) {
+      return false;
+    }
+
+    const name = decodeName(target);
+
     // As on a Git server, "/" is the root folder of the project.
     return !existsSync(name.startsWith('/') ? path.join(project, name) : path.join(project, path.dirname(file), name));
   });
@@ -88,48 +129,72 @@ function findBrokenLinks(project, { file, content }) {
 
 function listInstalledSkills(project) {
   const file = path.join(project, '.ai-factory.json');
-  if (!existsSync(file)) return null;
+
+  if (!existsSync(file)) {
+    return null;
+  }
+
   const { agents = [] } = JSON.parse(readFileSync(file, 'utf8'));
+
   return new Set(agents.flatMap(({ skillsDir }) => {
     const folder = path.join(project, skillsDir);
+
     return existsSync(folder) ? readdirSync(folder).filter(name => existsSync(path.join(folder, name, 'SKILL.md'))) : [];
   }));
 }
 
-// Returns one text for each problem that makes a rule too large, incorrect or not visible.
-export function findRuleProblems(project, config) {
-  const files = listProjectFiles(project);
-  const problems = [];
-  const unused = (list, candidates) => list.filter(pattern => !candidates.some(makeMatcher([pattern])));
+const findUnusedPatterns = (list, files) => list.filter(pattern => !files.some(createMatcher([pattern])));
 
-  for (const topic of listTopics(project, config)) {
-    const { file, content, area, paths } = topic;
-    problems.push(...topic.problems);
-    const lines = content.trimEnd().split('\n').length;
-    if (content.trim() === '') problems.push(`${file}: The file is empty.`);
-    if (lines > config.rules.max_lines) {
-      problems.push(`${file}: The file has ${lines} lines, and the maximum is ${config.rules.max_lines}. Divide it into topics.`);
-    }
-    for (const link of findBrokenLinks(project, topic)) problems.push(`${file}: The link "${link}" leads to no file.`);
-    const candidates = area === null ? files : files.filter(makeMatcher(config.areas[area].paths));
-    for (const pattern of unused(paths, candidates)) {
-      problems.push(`${file}: The pattern "${pattern}" selects no file${area === null ? '' : ` of the area "${area}"`}.`);
-    }
-  }
+function findTopicProblems(project, topic, { files, config }) {
+  const { file, content, area, paths } = topic;
+  const maxLines = config.rules.max_lines;
+  const lineCount = content.trimEnd().split('\n').length;
+  const candidates = area === null ? files : files.filter(createMatcher(config.areas[area].paths));
+  const place = area === null ? '' : ` of the area "${area}"`;
 
+  return [
+    ...topic.problems,
+    ...(content.trim() === '' ? [`${file}: The file is empty.`] : []),
+    ...(lineCount > maxLines ? [`${file}: The file has ${lineCount} lines, and the maximum is ${maxLines}. Divide it into topics.`] : []),
+    ...findBrokenLinks(project, topic).map(link => `${file}: The link "${link}" leads to no file.`),
+    ...findUnusedPatterns(paths, candidates).map(pattern => `${file}: The pattern "${pattern}" selects no file${place}.`),
+  ];
+}
+
+function findAreaProblems(project, { files, config }) {
   const installed = listInstalledSkills(project);
-  for (const [name, area] of Object.entries(config.areas)) {
-    for (const pattern of unused(area.paths, files)) problems.push(`Area "${name}": The pattern "${pattern}" selects no file.`);
-    for (const skill of area.skills) {
-      if (installed && !installed.has(skill)) problems.push(`Area "${name}": The skill "${skill}" is not installed.`);
-    }
+
+  return Object.entries(config.areas).flatMap(([name, area]) => [
+    ...findUnusedPatterns(area.paths, files).map(pattern => `Area "${name}": The pattern "${pattern}" selects no file.`),
+    ...area.skills.filter(skill => installed && !installed.has(skill)).map(skill => `Area "${name}": The skill "${skill}" is not installed.`),
+  ]);
+}
+
+function findUnknownAreas(project, { areas }) {
+  const folder = path.join(project, AREAS_FOLDER);
+
+  if (!existsSync(folder)) {
+    return [];
   }
-  const folder = path.join(project, areasFolder);
-  const folders = existsSync(folder) ? readdirSync(folder, { withFileTypes: true }).filter(entry => entry.isDirectory()) : [];
-  for (const { name } of folders) {
-    if (!Object.hasOwn(config.areas, name)) {
-      problems.push(`${areasFolder}/${name}: The area "${name}" is not in flow.yaml, so no agent reads its rules.`);
-    }
-  }
-  return [...problems, ...findLessonProblems(project)];
+
+  return readdirSync(folder, { withFileTypes: true })
+    .filter(entry => entry.isDirectory() && !Object.hasOwn(areas, entry.name))
+    .map(({ name }) => `${AREAS_FOLDER}/${name}: The area "${name}" is not in flow.yaml, so no agent reads its rules.`);
+}
+
+/**
+ * Finds each problem that makes a rule too large, incorrect or not visible.
+ * @param {string} project - The root folder of the project.
+ * @param {object} config - The values of flow.yaml.
+ * @returns {string[]} One text for each problem.
+ */
+export function findRuleProblems(project, config) {
+  const context = { files: listProjectFiles(project), config };
+
+  return [
+    ...listTopics(project, config).flatMap(topic => findTopicProblems(project, topic, context)),
+    ...findAreaProblems(project, context),
+    ...findUnknownAreas(project, config),
+    ...findLessonProblems(project),
+  ];
 }

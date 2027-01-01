@@ -1,6 +1,6 @@
 // The local file with the open work of "aif-flow", one record for each branch. It contains only the facts that the plan
 // and Git do not have. It is not in Git, because it describes the work on one computer.
-import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
+import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { readText } from './changes.mjs';
 import { formatJson } from './json-text.mjs';
@@ -62,9 +62,12 @@ export function saveRun(project, branch, run) {
   }
 
   const target = path.join(project, STATE_FILE);
+  const temporary = `${target}.new`;
 
   mkdirSync(path.dirname(target), { recursive: true });
+  // A link with this name can lead outside the project. "readRuns" examined only the folder and the file itself.
+  rmSync(temporary, { force: true });
   // A stop during the write must not damage the old file.
-  writeFileSync(`${target}.new`, formatJson({ version: FORMAT_VERSION, runs: Object.fromEntries(runs) }));
-  renameSync(`${target}.new`, target);
+  writeFileSync(temporary, formatJson({ version: FORMAT_VERSION, runs: Object.fromEntries(runs) }), { flag: 'wx' });
+  renameSync(temporary, target);
 }

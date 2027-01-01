@@ -4,7 +4,8 @@ One workflow for AI agents: request → plan → code → check → review → c
 extension of [ai-factory](https://github.com/lee-to/ai-factory) and does not depend on a language, a framework or a
 product.
 
-**Status: before version 1.0.0.** [docs/plan.md](docs/plan.md) shows what is not tested. The extension installs, updates and uninstalls, and a wizard sets up a project. The
+**Status: version 1.0.0.** Complete requests were tested only with Claude Code. [docs/plan.md](docs/plan.md) shows what is not
+tested. The extension installs, updates and uninstalls, and a wizard sets up a project. The
 agents get the rules, the skills and the checks for the files that they change. Scripts create
 correct branches and examine commit messages. The skill `aif-flow` guides one request from the plan to the commits. A large
 request becomes an epic with several features. Release commands write the version, the changelog, the tag and the release

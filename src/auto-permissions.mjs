@@ -9,7 +9,8 @@ export const AUTO_VARIABLE = 'AIF_WORKFLOW_AUTO';
 
 const FLOW_SCRIPTS = ['flow', 'branch', 'rules', 'commits'];
 const GIT_COMMANDS = ['add', 'merge', 'status', 'diff', 'log', 'show', 'rev-parse', 'ls-files', 'merge-base', 'blame'];
-const PROTECTED_FILES = [
+/** The files that an agent must not change or delete in an autonomous run, as patterns. */
+export const PROTECTED_FILES = [
   // The agent must not change its own limits, or the record of its work.
   '.ai-factory/flow.yaml', '.ai-factory/flow-state.json', '.ai-factory/flow-files.json', '.ai-factory/extensions/**', '.ai-factory/tools/**',
   // These files give permissions, or start programs without a question, also after this run. A skill can do both.
@@ -46,9 +47,10 @@ function listCheckCommands({ checks, areas }) {
 
 /**
  * @param {object} config - The values of flow.yaml.
+ * @param {string | null} [hooksFolder] - The result of "findOwnHooksFolder".
  * @returns {{ permissions: { allow: string[], deny: string[] } }} Settings for the option "--settings" of Claude Code.
  */
-export function createPermissions(config) {
+export function createPermissions(config, hooksFolder = null) {
   const openChecks = listOpenChecks(config);
 
   return {
@@ -62,7 +64,7 @@ export function createPermissions(config) {
       ],
       // A rule here has priority over each permission of the user.
       deny: [
-        ...PROTECTED_FILES.map(file => `Edit(./${file})`),
+        ...[...PROTECTED_FILES, ...(hooksFolder ? [`${hooksFolder}/**`] : [])].map(file => `Edit(./${file})`),
         ...DENIED_GIT.map(toGit),
         // "branch.mjs request" creates a draft, and always in the repository of the project.
         toBash('gh *'), toBash('glab *'),

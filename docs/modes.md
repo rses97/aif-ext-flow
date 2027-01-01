@@ -79,7 +79,8 @@ node $auto start "Add an export of the orders as CSV"
   branch, and the last two also need `git.push` and `git.draft_request`.
 - It also forbids a change of the folders `.claude/`, `.agents/`, `.opencode/`, `.codex/` and `.cursor/`, of Git hooks and of MCP
   settings, because these files give permissions or start programs, also after the run. Thus a request that changes a skill is
-  blocked. Do it in the normal mode.
+  blocked. Do it in the normal mode. `package.json` stays open, because normal work changes it. It can also contain commands that
+  start themselves, for example `postinstall` or `simple-git-hooks`, so examine its changes before you install or commit.
 - It permits a check only with its exact text, without more arguments. It cannot contain a check with `*`, and `start` names such
   a check. Put its command into a script or a build file.
 - `auto.budget` in `flow.yaml` stops the run at this cost in US dollars. Claude Code estimates the cost itself, and the real

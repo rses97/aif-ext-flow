@@ -2,19 +2,19 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { configFile } from './config.mjs';
+import { CONFIG_FILE } from './config.mjs';
 import { UserError } from './user-error.mjs';
 
-export const scriptsFolder = '.ai-factory/extensions/aif-workflow/scripts';
+export const SCRIPTS_FOLDER = '.ai-factory/extensions/aif-workflow/scripts';
 
 export function findProject() {
   for (let folder = process.cwd(); ; folder = path.dirname(folder)) {
-    if (existsSync(path.join(folder, configFile))) {
+    if (existsSync(path.join(folder, CONFIG_FILE))) {
       return folder;
     }
 
     if (folder === path.dirname(folder)) {
-      throw new UserError(`${configFile} does not exist in this folder or above it. Run "ai-factory flow init".`);
+      throw new UserError(`${CONFIG_FILE} does not exist in this folder or above it. Run "ai-factory flow init".`);
     }
   }
 }

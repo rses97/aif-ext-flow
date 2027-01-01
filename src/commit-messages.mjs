@@ -3,26 +3,26 @@ import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { callGit, findCommit } from './git.mjs';
-import { installCommand, toolsFolder } from './tools.mjs';
+import { INSTALL_COMMAND, TOOLS_FOLDER } from './tools.mjs';
 import { UserError } from './user-error.mjs';
 
-const types = ['build', 'chore', 'ci', 'docs', 'feat', 'fix', 'perf', 'refactor', 'revert', 'style', 'test'];
-const maxHeader = 100;
+const MESSAGE_TYPES = ['build', 'chore', 'ci', 'docs', 'feat', 'fix', 'perf', 'refactor', 'revert', 'style', 'test'];
+const MAX_HEADER_LENGTH = 100;
 
 // Git and the hosts write these messages themselves. commitlint also accepts them.
-const automatic = [
+const AUTOMATIC_MESSAGES = [
   /^Merge (pull request|branch|tag|remote-tracking branch) /, /^Merge .+ into /, /^Merged .+ in(to)? /, /^Merged PR .+: /,
   /^Automatic merge/, /^Auto-merged .+ into /, /^(Revert|Reapply) /, /^(amend|fixup|squash)!/, /^v?\d+\.\d+\.\d+(-[\w.-]+)?$/,
 ];
 
-function listProblems(message) {
+function findRuleViolations(message) {
   const [header, second = ''] = message.split('\n');
 
   if (message.trim() === '') {
     return ['The message is empty.'];
   }
 
-  if (automatic.some(pattern => pattern.test(header))) {
+  if (AUTOMATIC_MESSAGES.some(pattern => pattern.test(header))) {
     return [];
   }
 
@@ -31,8 +31,8 @@ function listProblems(message) {
 
   if (!parts) {
     problems.push('The first line must have the form "type: text" or "type(scope): text", for example "fix: keep the order of the list".');
-  } else if (!types.includes(parts[1])) {
-    problems.push(`"${parts[1]}" is not a known type. The types are: ${types.join(', ')}.`);
+  } else if (!MESSAGE_TYPES.includes(parts[1])) {
+    problems.push(`"${parts[1]}" is not a known type. The types are: ${MESSAGE_TYPES.join(', ')}.`);
   }
 
   if (parts?.[2].trim() === '') {
@@ -47,8 +47,8 @@ function listProblems(message) {
     problems.push('The first line must not end with a full stop.');
   }
 
-  if (header.length > maxHeader) {
-    problems.push(`The first line has ${header.length} characters, and the maximum is ${maxHeader}.`);
+  if (header.length > MAX_HEADER_LENGTH) {
+    problems.push(`The first line has ${header.length} characters, and the maximum is ${MAX_HEADER_LENGTH}.`);
   }
 
   if (second.trim() !== '') {
@@ -59,13 +59,13 @@ function listProblems(message) {
 }
 
 function runCommitlint(project, args, input) {
-  const cli = path.join(project, toolsFolder, 'node_modules/@commitlint/cli/cli.js');
+  const cli = path.join(project, TOOLS_FOLDER, 'node_modules/@commitlint/cli/cli.js');
 
   if (!existsSync(cli)) {
-    throw new UserError(`The Git tools are not installed, so nothing examined the message. Run "${installCommand}".`);
+    throw new UserError(`The Git tools are not installed, so nothing examined the message. Run "${INSTALL_COMMAND}".`);
   }
 
-  const config = path.join(project, toolsFolder, 'commitlint.config.mjs');
+  const config = path.join(project, TOOLS_FOLDER, 'commitlint.config.mjs');
   const result = spawnSync(process.execPath, [cli, '--config', config, '--color', 'false', ...args], { cwd: project, input, encoding: 'utf8' });
 
   if (result.error) {
@@ -87,7 +87,7 @@ export function findMessageProblems(project, settings, message) {
     return runCommitlint(project, [], message);
   }
 
-  const problems = listProblems(message.replace(/\n+$/, ''));
+  const problems = findRuleViolations(message.replace(/\n+$/, ''));
 
   return problems.length > 0 ? problems.map(problem => `- ${problem}`).join('\n') : null;
 }

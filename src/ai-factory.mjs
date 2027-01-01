@@ -8,9 +8,9 @@ const cli = realpathSync(process.argv[1]);
 const skillsFolder = path.resolve(cli, '../../skills');
 
 // The skills that the flow calls. The other upstream skills are optional.
-export const minimumSkills = ['aif-plan', 'aif-implement', 'aif-verify', 'aif-review', 'aif-commit', 'aif-fix'];
+export const MINIMUM_SKILLS = ['aif-plan', 'aif-implement', 'aif-verify', 'aif-review', 'aif-commit', 'aif-fix'];
 
-export const supportedAgents = [
+export const SUPPORTED_AGENTS = [
   { value: 'claude', label: 'Claude Code' },
   { value: 'opencode', label: 'opencode' },
   { value: 'codex', label: 'Codex' },
@@ -58,7 +58,7 @@ export function readInstallation(project) {
   }));
 }
 
-const serverNames = { chromeDevtools: 'chrome-devtools' };
+const SERVER_NAMES = { chromeDevtools: 'chrome-devtools' };
 
 // Returns the arguments for "ai-factory init", or null when the installation is already correct.
 export function planInstallation(installation, agents, skills) {
@@ -76,7 +76,7 @@ export function planInstallation(installation, agents, skills) {
   const shared = installation[0]?.servers.filter(name => installation.every(agent => agent.servers.includes(name))) ?? [];
 
   if (shared.length > 0) {
-    args.push('--mcp', shared.map(name => serverNames[name] ?? name).join(','));
+    args.push('--mcp', shared.map(name => SERVER_NAMES[name] ?? name).join(','));
   }
 
   return args;

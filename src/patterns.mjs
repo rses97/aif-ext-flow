@@ -1,6 +1,6 @@
 // Compares file paths with the patterns of areas and rules. "path.matchesGlob" is not in each version of Node 22.
 
-const escape = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escapeExpression = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // "a/{b,c}" becomes "a/b" and "a/c".
 function expandBraces(pattern) {
@@ -25,7 +25,7 @@ function toExpression(pattern) {
       case '**': return '.*';
       case '*': return '[^/]*';
       case '?': return '[^/]';
-      default: return escape(part);
+      default: return escapeExpression(part);
     }
   }).join('');
   // The name of a folder also selects the files in it. "src/*" selects only the direct files.
@@ -34,7 +34,7 @@ function toExpression(pattern) {
   return new RegExp(`^${source}${isName ? '(?:/.*)?' : ''}$`, 's');
 }
 
-export function makeMatcher(patterns) {
+export function createMatcher(patterns) {
   const expressions = patterns.flatMap(expandBraces).map(toExpression);
 
   return file => expressions.some(expression => expression.test(file));

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { rmSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { makeMatcher } from '../src/patterns.mjs';
+import { createMatcher } from '../src/patterns.mjs';
 import { copyProject, git, repoRoot, tryNode, writeFiles } from './support/sandbox.mjs';
 
 const script = path.join(repoRoot, 'scripts/rules.mjs');
@@ -269,7 +269,7 @@ test('the patterns select files', () => {
   ];
 
   for (const [pattern, yes, no] of cases) {
-    const matches = makeMatcher([pattern]);
+    const matches = createMatcher([pattern]);
 
     for (const file of yes) {
       assert.equal(matches(file), true, `${pattern}: ${file}`);

@@ -1,22 +1,22 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test } from 'node:test';
-import { answer, contextFile, hasFile, installExtension, readFlow, readProject } from './support/flow.mjs';
+import { toAnswers, CONTEXT_FILE, hasFile, installExtension, readFlow, readProject } from './support/flow.mjs';
 import { aiFactory, readJson, snapshot, tryAiFactory, writeFiles } from './support/sandbox.mjs';
 
 test('the wizard shows all changes, and writes nothing without an agreement', t => {
   const { project } = installExtension(t, 'python');
   const before = snapshot(project);
-  const refused = aiFactory(project, ['flow', 'init'], answer('', 'n'));
+  const refused = aiFactory(project, ['flow', 'init'], toAnswers('', 'n'));
 
-  for (const file of ['.ai-factory/flow.yaml', 'AGENTS.md', 'CLAUDE.md', '.gitignore', contextFile, '.ai-factory/flow-files.json']) {
+  for (const file of ['.ai-factory/flow.yaml', 'AGENTS.md', 'CLAUDE.md', '.gitignore', CONTEXT_FILE, '.ai-factory/flow-files.json']) {
     assert.ok(refused.includes(`Create ${file}\n`), file);
   }
 
   assert.match(refused, /Run "ai-factory init --agents .* --skills aif-plan,/);
   assert.match(refused, /No file was changed/);
-  assert.match(aiFactory(project, ['flow', 'init'], answer('q')), /No file was changed/);
-  const stopped = tryAiFactory(project, ['flow', 'init'], answer('7'));
+  assert.match(aiFactory(project, ['flow', 'init'], toAnswers('q')), /No file was changed/);
+  const stopped = tryAiFactory(project, ['flow', 'init'], toAnswers('7'));
 
   assert.equal(stopped.code, 1);
   assert.match(stopped.output, /The input ended before all questions had an answer\. No file was changed\./);
@@ -27,7 +27,7 @@ test('the wizard asks each item, and repeats a question after an incorrect answe
   const { project } = installExtension(t, 'monorepo');
 
   writeFiles(project, { 'docs/branches.md': 'Our rules.\n' });
-  aiFactory(project, ['flow', 'init'], answer(
+  aiFactory(project, ['flow', 'init'], toAnswers(
     'x', 'd',
     '9', '1,2',
     '3', 'aif-unknown', 'aif-docs, aif-improve',
@@ -77,7 +77,7 @@ test('a second run changes one item, and keeps the comments and the other parts'
   const own = readProject(project, '.ai-factory/flow.yaml').replace('checks:', '# Our checks\nchecks:');
 
   writeFiles(project, { '.ai-factory/flow.yaml': own, '.gitignore': `own/\n\n${readProject(project, '.gitignore')}` });
-  const output = aiFactory(project, ['flow', 'init'], answer('10', 'y', '', 'y'));
+  const output = aiFactory(project, ['flow', 'init'], toAnswers('10', 'y', '', 'y'));
 
   assert.doesNotMatch(output, /Run "ai-factory init/);
   assert.equal(readProject(project, '.ai-factory/flow.yaml'), own.replace('tracked: false', 'tracked: true'));

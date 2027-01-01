@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test } from 'node:test';
 import { findSettingsFile } from '../src/mcp.mjs';
-import { answer, hasFile, installExtension, readFlow, readParts, readProject } from './support/flow.mjs';
+import { toAnswers, hasFile, installExtension, readFlow, readParts, readProject } from './support/flow.mjs';
 import { aiFactory, readJson, tryAiFactory, writeFiles } from './support/sandbox.mjs';
 
 const flowFile = '.ai-factory/flow.yaml';
@@ -83,7 +83,7 @@ test('a server that the project already has stays, unless the user agrees', t =>
   assert.deepEqual(readJson(path.join(project, '.mcp.json')), own);
   assert.equal(readJson(path.join(project, 'opencode.json')).mcp.context7.type, 'remote');
 
-  aiFactory(project, ['flow', 'init'], answer('', 'y', 'n', 'y'));
+  aiFactory(project, ['flow', 'init'], toAnswers('', 'y', 'n', 'y'));
   assert.equal(readJson(path.join(project, '.mcp.json')).mcpServers.context7.type, 'http');
   assert.equal(readProject(project, '.codex/config.toml'), '[mcp_servers."context7"]\ncommand = "own"\n');
 });
@@ -106,7 +106,7 @@ test('a new agent keeps the servers that ai-factory writes in the same run', t =
 
   aiFactory(project, ['init', '--agents', 'claude', '--skills', 'aif-plan', '--mcp', 'filesystem']);
   // Item 1 selects Claude Code and Cursor. ai-factory then writes its own server for Cursor.
-  aiFactory(project, ['flow', 'init'], answer('1', '1,4', '9', '1', '', 'y'));
+  aiFactory(project, ['flow', 'init'], toAnswers('1', '1,4', '9', '1', '', 'y'));
   assert.deepEqual(readFlow(project).mcp.sets, ['docs']);
 
   for (const file of ['.mcp.json', '.cursor/mcp.json']) {

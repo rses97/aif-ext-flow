@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { bundleYaml } from '../build/third-party.mjs';
-import { changeConfigText, createConfigText, defaultConfig, parseConfig } from '../src/config.mjs';
+import { changeConfigText, createConfigText, createDefaultConfig, parseConfig } from '../src/config.mjs';
 import { repoRoot } from './support/sandbox.mjs';
 
 const errorOf = text => {
@@ -17,7 +17,7 @@ const errorOf = text => {
 };
 
 test('an empty file and an empty key give the default values', () => {
-  const config = defaultConfig();
+  const config = createDefaultConfig();
 
   assert.equal(config.git.flow, 'staged');
   assert.deepEqual(config.git.branches, { production: 'main', integration: 'integration', qa: 'staging' });
@@ -98,7 +98,7 @@ test('one error lists all problems in the order of the lines', () => {
 });
 
 test('a new file contains the same configuration', () => {
-  const config = defaultConfig();
+  const config = createDefaultConfig();
 
   config.checks = [{ name: 'test', run: 'make "test" # all', proves: 'behaviour' }];
   assert.deepEqual(parseConfig(createConfigText(config)).config, config);

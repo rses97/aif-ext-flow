@@ -4,9 +4,9 @@ import { findMessageProblems } from './commit-messages.mjs';
 import { callGit, findCommit, readGit, runGit } from './git.mjs';
 import { UserError } from './user-error.mjs';
 
-const short = commit => commit.slice(0, 7);
-const count = (number, name) => `${number} ${name}${number === 1 ? '' : 's'}`;
-const contains = (project, commit, older) => runGit(project, ['merge-base', '--is-ancestor', older, commit]).status === 0;
+const formatCommit = commit => commit.slice(0, 7);
+const formatCount = (number, name) => `${number} ${name}${number === 1 ? '' : 's'}`;
+const hasCommit = (project, commit, older) => runGit(project, ['merge-base', '--is-ancestor', older, commit]).status === 0;
 const countCommits = (project, from, to) => Number(callGit(project, ['rev-list', '--count', `${from}..${to}`]));
 
 export const readCurrentBranch = project => readGit(project, ['symbolic-ref', '--quiet', '--short', 'HEAD'])?.trim() ?? null;
@@ -81,11 +81,11 @@ function findNewest(project, name, remote, offline) {
     return null;
   }
 
-  if (!other || (local && contains(project, local, other))) {
+  if (!other || (local && hasCommit(project, local, other))) {
     return { name, label: name, commit: local, local, ahead: other ? countCommits(project, other, local) : 0 };
   }
 
-  if (local && !contains(project, other, local)) {
+  if (local && !hasCommit(project, other, local)) {
     throw new UserError(`The branch "${name}" and its copy in "origin" have different commits. Join them first, and run the command again.`);
   }
 
@@ -101,7 +101,7 @@ function findSharedBase(project, name, remote, offline) {
   }
 
   if (base.ahead > 0) {
-    throw new UserError(`The local branch "${name}" has ${count(base.ahead, 'commit')} that "origin" does not have. Move the work to its own branch, or push it, and run the command again.`);
+    throw new UserError(`The local branch "${name}" has ${formatCount(base.ahead, 'commit')} that "origin" does not have. Move the work to its own branch, or push it, and run the command again.`);
   }
 
   return base;
@@ -183,7 +183,7 @@ export function startBranch(project, settings, wanted, { epic: epicName, base: b
   if (epicName) {
     const epic = findEpic(project, epicName, remote, offline);
 
-    if (!contains(project, epic.commit, base.commit)) {
+    if (!hasCommit(project, epic.commit, base.commit)) {
       throw new UserError(`The epic "${epicName}" is old, because it does not contain the newest "${shared}". Run "branch.mjs refresh ${epicName}" first.`);
     }
 
@@ -192,7 +192,7 @@ export function startBranch(project, settings, wanted, { epic: epicName, base: b
 
   callGit(project, ['switch', '--quiet', '--no-track', '--create', name, base.commit]);
 
-  return `Created the branch "${name}" from ${base.label} (${short(base.commit)}).`;
+  return `Created the branch "${name}" from ${base.label} (${formatCommit(base.commit)}).`;
 }
 
 // Selects the local branch at its newest commit, and returns a function that goes back.
@@ -224,7 +224,7 @@ export function refreshEpic(project, settings, name, { offline = false } = {}) {
   const epic = findEpic(project, name, remote, offline);
   const base = findSharedBase(project, integration, remote, offline);
 
-  if (contains(project, epic.commit, base.commit)) {
+  if (hasCommit(project, epic.commit, base.commit)) {
     return `The epic "${name}" already contains the newest "${integration}".`;
   }
 
@@ -246,7 +246,7 @@ export function refreshEpic(project, settings, name, { offline = false } = {}) {
 
   goBack();
 
-  return `Merged ${base.label} (${short(base.commit)}) into "${name}". In each open feature of the epic, run "git merge ${name}".`;
+  return `Merged ${base.label} (${formatCommit(base.commit)}) into "${name}". In each open feature of the epic, run "git merge ${name}".`;
 }
 
 // Puts all commits of a feature into its epic as one commit.
@@ -278,7 +278,7 @@ export function squashFeature(project, settings, name, { into, message, offline 
   }
 
   // Thus the epic gets exactly the files that the checks examined.
-  if (!contains(project, feature.commit, epic.commit)) {
+  if (!hasCommit(project, feature.commit, epic.commit)) {
     throw new UserError(`"${name}" does not contain the newest "${into}". Run "git switch ${name}" and "git merge ${epic.label}", and run the checks again. If the epic already contains this feature, start a new branch for a correction.`);
   }
 
@@ -298,7 +298,7 @@ export function squashFeature(project, settings, name, { into, message, offline 
     throw error;
   }
 
-  return `"${into}" has the feature "${name}" as one commit (${short(findCommit(project, 'HEAD'))}), and it is the current branch now. Do not use "${name}" again. A correction gets a new branch.`;
+  return `"${into}" has the feature "${name}" as one commit (${formatCommit(findCommit(project, 'HEAD'))}), and it is the current branch now. Do not use "${name}" again. A correction gets a new branch.`;
 }
 
 export function checkBranchName(project, settings, wanted) {

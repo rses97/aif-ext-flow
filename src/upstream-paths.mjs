@@ -2,7 +2,7 @@
 import { isMap, parseDocument } from '../third-party/yaml.mjs';
 import { readText } from './changes.mjs';
 
-const defaults = {
+const DEFAULT_PATHS = {
   plans: '.ai-factory/plans/',
   plan: '.ai-factory/PLAN.md',
   fix_plan: '.ai-factory/FIX_PLAN.md',
@@ -15,5 +15,5 @@ export function readUpstreamPaths(project) {
   const document = parseDocument(readText(project, '.ai-factory/config.yaml') ?? '');
   const own = document.errors.length === 0 && isMap(document.contents) ? document.toJS().paths : null;
 
-  return Object.fromEntries(Object.entries(defaults).map(([key, value]) => [key, String(own?.[key] ?? value).replace(/^\.\//, '')]));
+  return Object.fromEntries(Object.entries(DEFAULT_PATHS).map(([key, value]) => [key, String(own?.[key] ?? value).replace(/^\.\//, '')]));
 }

@@ -3,10 +3,10 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { parseConfig } from '../src/config.mjs';
-import { schema } from '../src/schema.mjs';
+import { SCHEMA } from '../src/schema.mjs';
 import { parseDocument } from '../third-party/yaml.mjs';
-import { items } from '../src/wizard.mjs';
-import { minimumSkills } from './support/flow.mjs';
+import { WIZARD_ITEMS } from '../src/wizard.mjs';
+import { MINIMUM_SKILLS } from './support/flow.mjs';
 import { repoRoot } from './support/sandbox.mjs';
 
 const read = file => readFileSync(path.join(repoRoot, file), 'utf8');
@@ -31,13 +31,13 @@ function listKeys(rule, name = '') {
 test('docs/configuration.md describes each key, and no other key', () => {
   const described = [...configuration.matchAll(/^\| `([^`]+)` \|/gm)].map(match => match[1]);
   // "checks" has the same keys in an area, so the page describes them one time.
-  const keys = listKeys(schema).filter(key => !key.startsWith('areas.<name>.checks[]'));
+  const keys = listKeys(SCHEMA).filter(key => !key.startsWith('areas.<name>.checks[]'));
 
   assert.deepEqual(described.toSorted(), keys.toSorted());
 });
 
 test('docs/configuration.md contains the correct values and default values', () => {
-  for (const [key, rule] of Object.entries(schema.keys.git.keys)) {
+  for (const [key, rule] of Object.entries(SCHEMA.keys.git.keys)) {
     const row = configuration.split('\n').find(line => line.startsWith(`| \`git.${key}\` |`));
 
     for (const value of rule.values ?? []) {
@@ -86,12 +86,12 @@ test('the CI examples are correct YAML, and start scripts that exist', () => {
 test('docs/getting-started.md describes each question, and has the correct install command', () => {
   const page = read('docs/getting-started.md');
 
-  for (const { title } of items) {
+  for (const { title } of WIZARD_ITEMS) {
     assert.ok(page.includes(`| ${title} |`), title);
   }
 
   for (const file of ['docs/getting-started.md', 'README.md']) {
-    assert.ok(read(file).includes(`--skills ${minimumSkills.join(',')}`), file);
+    assert.ok(read(file).includes(`--skills ${MINIMUM_SKILLS.join(',')}`), file);
   }
 });
 

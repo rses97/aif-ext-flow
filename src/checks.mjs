@@ -3,13 +3,13 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { runAiFactory } from './ai-factory.mjs';
 
-const behaviour = ['test', 'test:unit', 'typecheck', 'type-check', 'types', 'build'];
-const style = ['lint', 'format:check'];
-const known = [...behaviour, ...style];
+const BEHAVIOUR_COMMANDS = ['test', 'test:unit', 'typecheck', 'type-check', 'types', 'build'];
+const STYLE_COMMANDS = ['lint', 'format:check'];
+const KNOWN_COMMANDS = [...BEHAVIOUR_COMMANDS, ...STYLE_COMMANDS];
 
-const taskFiles = ['Makefile', 'Taskfile.yml', 'Taskfile.yaml', 'justfile', 'Justfile'];
+const TASK_FILES = ['Makefile', 'Taskfile.yml', 'Taskfile.yaml', 'justfile', 'Justfile'];
 
-const lockFiles = {
+const LOCK_FILES = {
   'package-lock.json': 'npm', 'npm-shrinkwrap.json': 'npm', 'pnpm-lock.yaml': 'pnpm', 'yarn.lock': 'yarn',
   'bun.lock': 'bun', 'bun.lockb': 'bun',
 };
@@ -32,7 +32,7 @@ function findManager(project, folder) {
       return name;
     }
 
-    const found = new Set(Object.keys(lockFiles).filter(file => existsSync(path.join(project, place, file))).map(file => lockFiles[file]));
+    const found = new Set(Object.keys(LOCK_FILES).filter(file => existsSync(path.join(project, place, file))).map(file => LOCK_FILES[file]));
 
     if (found.size === 1) {
       return [...found][0];
@@ -54,26 +54,26 @@ function isPlaceholder(project, { kind, cwd, name }) {
 export function findChecks(project, folder = '.') {
   const { commands } = JSON.parse(runAiFactory(project, ['commands', '--json', folder], { capture: true }));
   const checks = commands
-    .filter(command => known.includes(command.name) && !isPlaceholder(project, command))
+    .filter(command => KNOWN_COMMANDS.includes(command.name) && !isPlaceholder(project, command))
     .map(command => {
       const manager = command.argv ? null : findManager(project, folder);
       const argv = command.argv ?? (manager && command.reason === 'package-manager-unknown-or-conflicting' ? [manager, 'run', command.name] : null);
 
-      return argv && { name: command.name, run: runIn(folder, argv.join(' ')), proves: provesOf(command.name) };
+      return argv && { name: command.name, run: toFolderCommand(folder, argv.join(' ')), proves: getPurpose(command.name) };
     })
     .filter(Boolean)
-    .sort((a, b) => known.indexOf(a.name) - known.indexOf(b.name));
+    .sort((a, b) => KNOWN_COMMANDS.indexOf(a.name) - KNOWN_COMMANDS.indexOf(b.name));
 
   // Two package managers can have a script with the same name in one folder.
   return checks.filter((check, index) => checks.findIndex(other => other.name === check.name) === index);
 }
 
-export const provesOf = name => (style.includes(name) ? 'style' : 'behaviour');
+export const getPurpose = name => (STYLE_COMMANDS.includes(name) ? 'style' : 'behaviour');
 
-export function runIn(folder, command) {
+export function toFolderCommand(folder, command) {
   return folder === '.' ? command : `cd ${/\s/.test(folder) ? `"${folder}"` : folder} && ${command}`;
 }
 
 export function findTaskFiles(project, folder = '.') {
-  return taskFiles.filter(file => existsSync(path.join(project, folder, file)));
+  return TASK_FILES.filter(file => existsSync(path.join(project, folder, file)));
 }

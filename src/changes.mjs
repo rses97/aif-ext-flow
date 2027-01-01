@@ -49,7 +49,7 @@ const keepLineEnds = (before, after) => (
 );
 
 // "after: null" deletes the file. A change with a "note" shows this text and not its lines.
-export function makeChange(project, file, after, note) {
+export function createChange(project, file, after, note) {
   const before = readText(project, file);
 
   after = keepLineEnds(before, after);
@@ -57,7 +57,7 @@ export function makeChange(project, file, after, note) {
   return isSameText(before, after) ? null : { file, before, after, note };
 }
 
-export function describeChange({ file, before, after, note }) {
+export function formatChange({ file, before, after, note }) {
   const action = before === null ? 'Create' : after === null ? 'Delete' : 'Change';
 
   if (note) {

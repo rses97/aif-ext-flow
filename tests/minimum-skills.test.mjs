@@ -4,11 +4,11 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { minimumSkills } from './support/flow.mjs';
+import { MINIMUM_SKILLS } from './support/flow.mjs';
 import { repoRoot } from './support/sandbox.mjs';
 
 const folder = path.join(repoRoot, 'node_modules/ai-factory/skills');
-const optional = new Set(readdirSync(folder).filter(name => !minimumSkills.includes(name)));
+const optional = new Set(readdirSync(folder).filter(name => !MINIMUM_SKILLS.includes(name)));
 
 // Each of these is advice to the user, the name of the owner of a file, or a step that a setting starts.
 // "aif-docs" is such a step: "aif-implement" calls it only when the plan contains "Docs: yes".
@@ -36,7 +36,7 @@ function readSkill(skill) {
 
 const find = (text, pattern) => [...new Set([...text.matchAll(pattern)].map(match => match[1]))].filter(name => optional.has(name)).sort();
 
-for (const skill of minimumSkills) {
+for (const skill of MINIMUM_SKILLS) {
   test(`${skill} works without the optional skills`, () => {
     const text = readSkill(skill);
 

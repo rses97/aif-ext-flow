@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { isExtensionFile } from './extension-files.mjs';
 
-const branch = 'dist';
+const DIST_BRANCH = 'dist';
 const temp = mkdtempSync(path.join(tmpdir(), 'aif-workflow-publish-'));
 // A separate index lets Git build the new tree without a change in the working folder.
 const env = { ...process.env, GIT_INDEX_FILE: path.join(temp, 'index') };
@@ -16,11 +16,11 @@ function git(args, input) {
 }
 
 function findPublishedCommit() {
-  if (!git(['ls-remote', 'origin', `refs/heads/${branch}`])) {
+  if (!git(['ls-remote', 'origin', `refs/heads/${DIST_BRANCH}`])) {
     return null;
   }
 
-  git(['fetch', '--quiet', '--depth', '1', 'origin', `refs/heads/${branch}`]);
+  git(['fetch', '--quiet', '--depth', '1', 'origin', `refs/heads/${DIST_BRANCH}`]);
 
   return git(['rev-parse', 'FETCH_HEAD']);
 }
@@ -39,14 +39,14 @@ try {
   const parent = findPublishedCommit();
 
   if (parent && git(['rev-parse', `${parent}^{tree}`]) === tree) {
-    console.log(`The branch "${branch}" already has these files.`);
+    console.log(`The branch "${DIST_BRANCH}" already has these files.`);
   } else {
     const { version } = JSON.parse(git(['show', 'HEAD:extension.json']));
     const message = `build: publish ${version} from ${git(['rev-parse', '--short', 'HEAD'])}`;
     const commit = git(['commit-tree', tree, ...(parent ? ['-p', parent] : []), '-m', message]);
 
-    git(['push', '--quiet', 'origin', `${commit}:refs/heads/${branch}`]);
-    console.log(`Published ${version} to the branch "${branch}" (${entries.length} files).`);
+    git(['push', '--quiet', 'origin', `${commit}:refs/heads/${DIST_BRANCH}`]);
+    console.log(`Published ${version} to the branch "${DIST_BRANCH}" (${entries.length} files).`);
   }
 } finally {
   rmSync(temp, { recursive: true, force: true });

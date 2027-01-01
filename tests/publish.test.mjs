@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { rmSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { makeRepository, writeFiles } from './support/sandbox.mjs';
+import { createRepository, writeFiles } from './support/sandbox.mjs';
 
 test('publish writes only the extension files, and only when they change', t => {
-  const repository = makeRepository(t);
+  const repository = createRepository(t);
 
   assert.match(repository.publish(), /^Published /);
   const files = repository.publishedFiles();

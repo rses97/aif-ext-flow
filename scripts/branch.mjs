@@ -5,7 +5,7 @@ import { findProject, readArguments, runScript } from '../src/script.mjs';
 import { findToolProblems } from '../src/tools.mjs';
 import { UserError } from '../src/user-error.mjs';
 
-const usage = `Usage: node branch.mjs <command> [options]
+const USAGE = `Usage: node branch.mjs <command> [options]
 
   start <type>/<text>      create a branch from the newest base, and select it
     --epic <branch>        start a feature from this epic branch
@@ -21,7 +21,7 @@ const usage = `Usage: node branch.mjs <command> [options]
 
 The command "start" in flow "staged" uses the integration branch as base, and in flow "simple" the main branch.`;
 
-const commands = {
+const COMMANDS = {
   start: {
     options: ['epic', 'base', 'offline'],
     run(project, settings, name, options) {
@@ -39,19 +39,19 @@ const commands = {
 function run() {
   const { values, positionals: [commandName, name, ...rest] } = readArguments({
     epic: { type: 'string' }, base: { type: 'string' }, into: { type: 'string' }, message: { type: 'string' }, offline: { type: 'boolean' },
-  }, usage);
+  }, USAGE);
 
   if (values.help) {
-    return console.log(usage);
+    return console.log(USAGE);
   }
 
-  const command = Object.hasOwn(commands, commandName ?? '') ? commands[commandName] : null;
+  const command = Object.hasOwn(COMMANDS, commandName ?? '') ? COMMANDS[commandName] : null;
   const isCorrect = command && rest.length === 0 && (name || command.nameIsOptional)
     && Object.keys(values).every(option => command.options.includes(option))
     && (command.necessary ?? []).every(option => values[option]);
 
   if (!isCorrect) {
-    throw new UserError(`The arguments are incorrect.\n\n${usage}`);
+    throw new UserError(`The arguments are incorrect.\n\n${USAGE}`);
   }
 
   const project = findProject();

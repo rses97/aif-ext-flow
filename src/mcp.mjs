@@ -1,14 +1,14 @@
 // The MCP servers of each agent. A server is one part of a settings file, and the rest of the file belongs to the project.
 import { UserError } from './user-error.mjs';
 
-const npx = (...args) => ({ command: 'npx', args: ['-y', ...args], env: [] });
+const createNpxServer = (...args) => ({ command: 'npx', args: ['-y', ...args], env: [] });
 
 // The versions are exact, so all developers get the same server. An update of the extension changes them.
-export const serverSets = {
+export const SERVER_SETS = {
   docs: { context7: { url: 'https://mcp.context7.com/mcp', token: null } },
-  browser: { playwright: npx('@playwright/mcp@0.0.88') },
+  browser: { playwright: createNpxServer('@playwright/mcp@0.0.88') },
   'browser-diagnostics': {
-    'chrome-devtools': npx('chrome-devtools-mcp@1.17.0', '--no-usage-statistics', '--no-performance-crux'),
+    'chrome-devtools': createNpxServer('chrome-devtools-mcp@1.17.0', '--no-usage-statistics', '--no-performance-crux'),
   },
 };
 
@@ -43,10 +43,10 @@ function toToml(name, { command, args, env, url, token }) {
   ].join('\n');
 }
 
-const printJson = value => `${JSON.stringify(value, null, 2)}\n`;
+const formatJson = value => `${JSON.stringify(value, null, 2)}\n`;
 const isGroup = value => typeof value === 'object' && value !== null && !Array.isArray(value);
 
-function jsonFile(file, key, format) {
+function createJsonFile(file, key, format) {
   function parse(text) {
     let settings;
 
@@ -65,11 +65,11 @@ function jsonFile(file, key, format) {
 
   return {
     file,
-    print: (_name, server) => printJson(format(server)),
+    print: (_name, server) => formatJson(format(server)),
     read(text, name) {
       const servers = parse(text)[key] ?? {};
 
-      return Object.hasOwn(servers, name) ? printJson(servers[name]) : null;
+      return Object.hasOwn(servers, name) ? formatJson(servers[name]) : null;
     },
     replace(text, name, content) {
       const settings = parse(text);
@@ -95,7 +95,7 @@ function jsonFile(file, key, format) {
   };
 }
 
-function tomlFile(file) {
+function createTomlFile(file) {
   // Returns the tables of the server as [first line, line after the last one].
   function findTables(text, name) {
     const lines = (text ?? '').split(/\r?\n/);
@@ -167,21 +167,21 @@ function tomlFile(file) {
   };
 }
 
-const settingsFiles = {
-  claude: jsonFile('.mcp.json', 'mcpServers', server => toJson(server, name => `\${${name}}`, { type: 'http' })),
-  opencode: jsonFile('opencode.json', 'mcp', toOpencode),
-  codex: tomlFile('.codex/config.toml'),
-  cursor: jsonFile('.cursor/mcp.json', 'mcpServers', server => toJson(server, name => `\${env:${name}}`, {})),
+const SETTINGS_FILES = {
+  claude: createJsonFile('.mcp.json', 'mcpServers', server => toJson(server, name => `\${${name}}`, { type: 'http' })),
+  opencode: createJsonFile('opencode.json', 'mcp', toOpencode),
+  codex: createTomlFile('.codex/config.toml'),
+  cursor: createJsonFile('.cursor/mcp.json', 'mcpServers', server => toJson(server, name => `\${env:${name}}`, {})),
 };
 
-export const findSettingsFile = file => Object.values(settingsFiles).find(settings => settings.file === file);
+export const findSettingsFile = file => Object.values(SETTINGS_FILES).find(settings => settings.file === file);
 
 // Returns { settings, name, content } for each server of each agent. A server of the project replaces one with the same name.
 export function listServers({ sets, servers }, agents) {
-  const all = { ...Object.assign({}, ...sets.map(set => serverSets[set])), ...servers };
+  const all = { ...Object.assign({}, ...sets.map(set => SERVER_SETS[set])), ...servers };
 
-  return agents.filter(agent => Object.hasOwn(settingsFiles, agent)).flatMap(agent => {
-    const settings = settingsFiles[agent];
+  return agents.filter(agent => Object.hasOwn(SETTINGS_FILES, agent)).flatMap(agent => {
+    const settings = SETTINGS_FILES[agent];
 
     return Object.entries(all).map(([name, server]) => ({ settings, name, content: settings.print(name, server) }));
   });

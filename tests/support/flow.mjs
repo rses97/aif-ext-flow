@@ -1,14 +1,14 @@
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { parseConfig } from '../../src/config.mjs';
-import { aiFactory, initProject, makeRepository, readJson, writeFiles } from './sandbox.mjs';
+import { aiFactory, initProject, createRepository, readJson, writeFiles } from './sandbox.mjs';
 
-export const minimumSkills = ['aif-plan', 'aif-implement', 'aif-verify', 'aif-review', 'aif-commit', 'aif-fix'];
+export const MINIMUM_SKILLS = ['aif-plan', 'aif-implement', 'aif-verify', 'aif-review', 'aif-commit', 'aif-fix'];
 
-export const contextFile = '.ai-factory/skill-context/global-skill-context.md';
+export const CONTEXT_FILE = '.ai-factory/skill-context/global-skill-context.md';
 
 export function installExtension(t, name) {
-  const repository = makeRepository(t);
+  const repository = createRepository(t);
 
   repository.publish();
   const project = initProject(t, name);
@@ -24,7 +24,7 @@ export const readFlow = project => parseConfig(readProject(project, '.ai-factory
 export const readParts = project => readJson(path.join(project, '.ai-factory/flow-files.json')).parts;
 
 // Each answer is one line.
-export const answer = (...answers) => ({ input: `${answers.join('\n')}\n` });
+export const toAnswers = (...answers) => ({ input: `${answers.join('\n')}\n` });
 
 // The next version changes each kind of part, adds one file, and drops another one.
 export function publishNextVersion({ dir, publish }) {

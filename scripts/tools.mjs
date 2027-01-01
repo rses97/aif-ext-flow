@@ -4,23 +4,23 @@ import { findProject, readArguments, runScript } from '../src/script.mjs';
 import { findToolProblems, installTools } from '../src/tools.mjs';
 import { UserError } from '../src/user-error.mjs';
 
-const usage = `Usage: node tools.mjs <command>
+const USAGE = `Usage: node tools.mjs <command>
 
   install   install the packages and the Git hook that flow.yaml selects, and delete the old ones
   status    show the parts that are not installed
   --help    show this text`;
 
 function run() {
-  const { values, positionals } = readArguments({}, usage);
+  const { values, positionals } = readArguments({}, USAGE);
 
   if (values.help) {
-    return console.log(usage);
+    return console.log(USAGE);
   }
 
   const [command] = positionals;
 
   if (positionals.length !== 1 || !['install', 'status'].includes(command)) {
-    throw new UserError(`The arguments are incorrect.\n\n${usage}`);
+    throw new UserError(`The arguments are incorrect.\n\n${USAGE}`);
   }
 
   const project = findProject();

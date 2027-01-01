@@ -3,20 +3,20 @@ import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { readGit } from './git.mjs';
-import { callsMessageCheck, findLefthookFile, findLocalManager, isHookOfExtension, messageCommand, readHook } from './hooks.mjs';
-import { scriptsFolder } from './script.mjs';
+import { hasMessageCheck, findLefthookFile, findLocalManager, isHookOfExtension, MESSAGE_COMMAND, readHook } from './hooks.mjs';
+import { SCRIPTS_FOLDER } from './script.mjs';
 import { UserError } from './user-error.mjs';
 
-export const toolsFolder = '.ai-factory/tools';
-export const installCommand = `node ${scriptsFolder}/tools.mjs install`;
+export const TOOLS_FOLDER = '.ai-factory/tools';
+export const INSTALL_COMMAND = `node ${SCRIPTS_FOLDER}/tools.mjs install`;
 
-const script = `${scriptsFolder}/commits.mjs`;
+const COMMITS_SCRIPT = `${SCRIPTS_FOLDER}/commits.mjs`;
 
 // An old commit possibly does not have the script. Then the hook does nothing.
-const hookText = `#!/bin/sh
-# aif-workflow hook. "${installCommand}" writes this file.
-[ -f ${script} ] || exit 0
-exec ${messageCommand}
+const HOOK_TEXT = `#!/bin/sh
+# aif-workflow hook. "${INSTALL_COMMAND}" writes this file.
+[ -f ${COMMITS_SCRIPT} ] || exit 0
+exec ${MESSAGE_COMMAND}
 `;
 
 const readVersion = (file, read) => {
@@ -28,18 +28,18 @@ const readVersion = (file, read) => {
 };
 
 function findPackageProblems(project) {
-  const folder = path.join(project, toolsFolder);
+  const folder = path.join(project, TOOLS_FOLDER);
   const wanted = readVersion(path.join(folder, 'package.json'), content => content.devDependencies);
 
   if (!wanted) {
-    return [`${toolsFolder}/package.json does not exist or is incorrect. Run "ai-factory flow init".`];
+    return [`${TOOLS_FOLDER}/package.json does not exist or is incorrect. Run "ai-factory flow init".`];
   }
 
   const incorrect = Object.entries(wanted)
     .filter(([name, version]) => readVersion(path.join(folder, 'node_modules', name, 'package.json'), content => content.version) !== version)
     .map(([name, version]) => `${name} ${version}`);
 
-  return incorrect.length > 0 ? [`These packages are not installed: ${incorrect.join(', ')}. Run "${installCommand}".`] : [];
+  return incorrect.length > 0 ? [`These packages are not installed: ${incorrect.join(', ')}. Run "${INSTALL_COMMAND}".`] : [];
 }
 
 function findHookProblems(project, settings) {
@@ -47,14 +47,14 @@ function findHookProblems(project, settings) {
     const wanted = settings.tools === 'packages' ? 'lefthook' : 'extension';
     const correct = readHook(project).owner === wanted && !findLocalManager(project);
 
-    return correct ? [] : [`No Git hook examines the commit messages on this computer. Run "${installCommand}".`];
+    return correct ? [] : [`No Git hook examines the commit messages on this computer. Run "${INSTALL_COMMAND}".`];
   }
 
-  if (callsMessageCheck(project)) {
+  if (hasMessageCheck(project)) {
     return [];
   }
 
-  return [`The hook manager of the project does not examine the commit messages. Add this command to its hook "commit-msg": ${messageCommand}`];
+  return [`The hook manager of the project does not examine the commit messages. Add this command to its hook "commit-msg": ${MESSAGE_COMMAND}`];
 }
 
 // Returns one text for each part that is not ready on this computer.
@@ -81,14 +81,14 @@ function runOrFail(command, args, options) {
 function installPackages(project) {
   // Without "--ignore-scripts", lefthook changes the hooks also when the project has its own hook manager.
   runOrFail('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], {
-    cwd: path.join(project, toolsFolder),
+    cwd: path.join(project, TOOLS_FOLDER),
     // On Windows, "npm" is a script file, and only a shell can start it.
     shell: process.platform === 'win32',
   });
 }
 
 function assertHookIsPossible(project) {
-  const advice = `Set "git.hook_manager: project" in flow.yaml, and add this command to your hook "commit-msg": ${messageCommand}`;
+  const advice = `Set "git.hook_manager: project" in flow.yaml, and add this command to your hook "commit-msg": ${MESSAGE_COMMAND}`;
   const prefix = readGit(project, ['rev-parse', '--show-prefix'])?.trim();
 
   if (prefix === undefined) {
@@ -117,7 +117,7 @@ function installHook(project, settings) {
 
   if (wanted === 'extension') {
     mkdirSync(path.dirname(file), { recursive: true });
-    writeFileSync(file, hookText);
+    writeFileSync(file, HOOK_TEXT);
     chmodSync(file, 0o755);
 
     return;
@@ -128,7 +128,7 @@ function installHook(project, settings) {
     throw new UserError('The file "lefthook.yml" does not exist. Run "ai-factory flow init".');
   }
 
-  runOrFail(process.execPath, [path.join(project, toolsFolder, 'node_modules/lefthook/bin/index.js'), 'install'], { cwd: project });
+  runOrFail(process.execPath, [path.join(project, TOOLS_FOLDER, 'node_modules/lefthook/bin/index.js'), 'install'], { cwd: project });
 }
 
 // Makes this computer agree with flow.yaml. Returns the changes as texts.
@@ -141,20 +141,20 @@ export function installTools(project, settings) {
     assertHookIsPossible(project);
   }
 
-  const packages = path.join(project, toolsFolder, 'node_modules');
+  const packages = path.join(project, TOOLS_FOLDER, 'node_modules');
 
   if (settings.tools === 'packages') {
-    if (!existsSync(path.join(project, toolsFolder, 'package-lock.json'))) {
-      throw new UserError(`${toolsFolder}/package-lock.json does not exist. Run "ai-factory flow init".`);
+    if (!existsSync(path.join(project, TOOLS_FOLDER, 'package-lock.json'))) {
+      throw new UserError(`${TOOLS_FOLDER}/package-lock.json does not exist. Run "ai-factory flow init".`);
     }
 
     if (findPackageProblems(project).length > 0) {
       installPackages(project);
-      done.push(`Installed the packages in ${toolsFolder}.`);
+      done.push(`Installed the packages in ${TOOLS_FOLDER}.`);
     }
-  } else if (existsSync(packages) && !existsSync(path.join(project, toolsFolder, 'package.json'))) {
+  } else if (existsSync(packages) && !existsSync(path.join(project, TOOLS_FOLDER, 'package.json'))) {
     rmSync(packages, { recursive: true });
-    done.push(`Deleted the packages in ${toolsFolder}, because flow.yaml does not use them.`);
+    done.push(`Deleted the packages in ${TOOLS_FOLDER}, because flow.yaml does not use them.`);
   }
 
   if (ownHook) {

@@ -1,7 +1,7 @@
-import { minimumSkills, planInstallation, readInstallation, runAiFactory } from './ai-factory.mjs';
-import { describeChange, makeChange, writeChanges } from './changes.mjs';
+import { MINIMUM_SKILLS, planInstallation, readInstallation, runAiFactory } from './ai-factory.mjs';
+import { formatChange, createChange, writeChanges } from './changes.mjs';
 import { findChecks } from './checks.mjs';
-import { changeConfigText, configFile, createConfigText, defaultConfig, parseConfig, readConfig } from './config.mjs';
+import { changeConfigText, CONFIG_FILE, createConfigText, createDefaultConfig, parseConfig, readConfig } from './config.mjs';
 import { findLocalManager } from './hooks.mjs';
 import { planClaudeFile, planOwnedParts } from './owned-parts.mjs';
 import { findHost, findProductionBranch } from './project-facts.mjs';
@@ -10,7 +10,7 @@ import { findToolProblems } from './tools.mjs';
 import { runWizard } from './wizard.mjs';
 
 function proposeConfig(project) {
-  const config = defaultConfig();
+  const config = createDefaultConfig();
 
   config.git.host = findHost(project);
   const { branches } = config.git;
@@ -31,7 +31,7 @@ function proposeConfig(project) {
 }
 
 // Asks about a part that the user changed. Without a terminal, the version of the user stays.
-export function makeDecision(terminal) {
+export function createDecision(terminal) {
   return async ({ name, content, difference }) => {
     if (!terminal) {
       return false;
@@ -63,7 +63,7 @@ export async function agreeAndWrite({ project, terminal, changes, kept, installa
   }
 
   for (const change of changes) {
-    print(describeChange(change));
+    print(formatChange(change));
   }
 
   printKept(print, kept);
@@ -102,7 +102,7 @@ export async function initProject(project, { defaults = false } = {}) {
       config: structuredClone(existing?.config ?? proposeConfig(project)),
       agents: installed.map(agent => agent.id),
       // The skills that the project already has stay, unless the user selects a different set.
-      skills: [...new Set([...minimumSkills, ...installed.flatMap(agent => agent.skills)])],
+      skills: [...new Set([...MINIMUM_SKILLS, ...installed.flatMap(agent => agent.skills)])],
     };
 
     if (terminal && !await runWizard(terminal, state)) {
@@ -114,13 +114,13 @@ export async function initProject(project, { defaults = false } = {}) {
     const text = existing ? changeConfigText(existing, state.config) : createConfigText(state.config);
     // A second read proves that the new text is correct.
     const { config } = parseConfig(text);
-    const { changes, kept } = await planOwnedParts(project, config, { agents: state.agents, decide: makeDecision(terminal), askAgain: true });
+    const { changes, kept } = await planOwnedParts(project, config, { agents: state.agents, decide: createDecision(terminal), askAgain: true });
     const claude = state.agents.includes('claude') ? planClaudeFile(project) : null;
     const written = await agreeAndWrite({
       project,
       terminal,
       kept,
-      changes: [makeChange(project, configFile, text), claude, ...changes].filter(Boolean),
+      changes: [createChange(project, CONFIG_FILE, text), claude, ...changes].filter(Boolean),
       installation: planInstallation(installed, state.agents, state.skills),
     });
 
@@ -145,7 +145,7 @@ function printEnd(print, project, config) {
   const all = [...config.checks, ...Object.values(config.areas).flatMap(area => area.checks)];
 
   if (!all.some(check => check.proves === 'behaviour')) {
-    print(`No check shows that the code works. Add one to "checks" in ${configFile}, or run "ai-factory flow init" again.`);
+    print(`No check shows that the code works. Add one to "checks" in ${CONFIG_FILE}, or run "ai-factory flow init" again.`);
   }
 
   printToolProblems(print, project, config);

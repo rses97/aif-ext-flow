@@ -4,15 +4,15 @@ import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readBlock, replaceBlock } from './block.mjs';
-import { diffTexts, hashText, isSameText, makeChange, readText } from './changes.mjs';
+import { diffTexts, hashText, isSameText, createChange, readText } from './changes.mjs';
 import { isHookOfExtension } from './hooks.mjs';
 import { findSettingsFile, listServers } from './mcp.mjs';
-import { pathProblem } from './schema.mjs';
-import { toolsFolder } from './tools.mjs';
+import { findPathProblem } from './schema.mjs';
+import { TOOLS_FOLDER } from './tools.mjs';
 import { readUpstreamPaths } from './upstream-paths.mjs';
 import { UserError } from './user-error.mjs';
 
-export const recordFile = '.ai-factory/flow-files.json';
+export const RECORD_FILE = '.ai-factory/flow-files.json';
 export const extensionRoot = fileURLToPath(new URL('../', import.meta.url));
 
 const readTemplate = file => readFileSync(path.join(extensionRoot, file), 'utf8').replaceAll('\r\n', '\n');
@@ -48,7 +48,7 @@ function listWantedParts(project, config, agents) {
 
   if (config.git.tools === 'packages') {
     for (const file of listFiles('templates/tools').filter(isPublished)) {
-      parts.set(file.replace('templates/tools', toolsFolder), readTemplate(file));
+      parts.set(file.replace('templates/tools', TOOLS_FOLDER), readTemplate(file));
     }
 
     if (isHookOfExtension(project, config.git)) {
@@ -63,11 +63,11 @@ function listWantedParts(project, config, agents) {
   return parts;
 }
 
-const blockFiles = ['AGENTS.md', '.gitignore', 'lefthook.yml'];
+const BLOCK_FILES = ['AGENTS.md', '.gitignore', 'lefthook.yml'];
 const blockStyle = file => (file === 'AGENTS.md' ? 'html' : 'hash');
 
 // Nobody reads the lines of this file, so the user sees only its purpose.
-const notes = { [`${toolsFolder}/package-lock.json`]: 'The exact version and the hash of each package.' };
+const CHANGE_NOTES = { [`${TOOLS_FOLDER}/package-lock.json`]: 'The exact version and the hash of each package.' };
 
 function parseId(id) {
   const [file, part = null] = id.split('#');
@@ -93,7 +93,7 @@ function replacePart(text, { file, part, server }, content) {
 
 // An update deletes parts from the record, so an incorrect path in it must not lead to other files.
 function isOwnedPlace(id) {
-  if (blockFiles.some(file => id === `${file}#block`)) {
+  if (BLOCK_FILES.some(file => id === `${file}#block`)) {
     return true;
   }
 
@@ -103,11 +103,11 @@ function isOwnedPlace(id) {
     return Boolean(findSettingsFile(server[1]));
   }
 
-  return id.startsWith('.ai-factory/') && !id.includes('#') && !pathProblem(id);
+  return id.startsWith('.ai-factory/') && !id.includes('#') && !findPathProblem(id);
 }
 
 function readRecord(project) {
-  const text = readText(project, recordFile);
+  const text = readText(project, RECORD_FILE);
 
   if (text === null) {
     return {};
@@ -121,10 +121,10 @@ function readRecord(project) {
     }
   } catch { /* The error below names the file. */ }
 
-  throw new UserError(`${recordFile} is incorrect. Get the file from Git again. If this is not possible, delete it, and run "ai-factory flow init".`);
+  throw new UserError(`${RECORD_FILE} is incorrect. Get the file from Git again. If this is not possible, delete it, and run "ai-factory flow init".`);
 }
 
-const nameOf = id => id
+const formatPartName = id => id
   .replace(/^(.*)#block$/, 'the aif-workflow block in $1')
   .replace(/^(.*)#server:(.*)$/, 'the MCP server "$2" in $1');
 
@@ -152,11 +152,11 @@ export async function planOwnedParts(project, config, { agents, decide, askAgain
 
       if (!unchanged && !nothingToDo) {
         const replace = !mustKeep && await decide({
-          name: nameOf(id), current, content, difference: diffTexts(current ?? '', content ?? ''),
+          name: formatPartName(id), current, content, difference: diffTexts(current ?? '', content ?? ''),
         });
 
         if (!replace) {
-          kept.push(nameOf(id));
+          kept.push(formatPartName(id));
 
           if (content !== null) {
             next[id] = null;
@@ -178,14 +178,14 @@ export async function planOwnedParts(project, config, { agents, decide, askAgain
 
   const changes = [...edits].map(([file, list]) => {
     const edit = text => list.reduce((result, change) => change(result), text);
-    const change = makeChange(project, file, edit(readText(project, file)), notes[file]);
+    const change = createChange(project, file, edit(readText(project, file)), CHANGE_NOTES[file]);
 
     return change && { ...change, edit };
   });
   const sorted = Object.fromEntries(Object.entries(next).sort(([a], [b]) => (a < b ? -1 : 1)));
   const text = `${JSON.stringify({ version, parts: sorted }, null, 2)}\n`;
 
-  changes.push(makeChange(project, recordFile, text, 'The list of the parts that the extension owns, with a hash of each part.'));
+  changes.push(createChange(project, RECORD_FILE, text, 'The list of the parts that the extension owns, with a hash of each part.'));
 
   return { changes: changes.filter(Boolean), kept };
 }
@@ -201,14 +201,14 @@ export function planClaudeFile(project) {
   const text = readText(project, 'CLAUDE.md');
 
   if (text === null) {
-    return makeChange(project, 'CLAUDE.md', '@AGENTS.md\n');
+    return createChange(project, 'CLAUDE.md', '@AGENTS.md\n');
   }
 
   if (/(^|\s)@(\.\/)?AGENTS\.md(\s|$)/m.test(text)) {
     return null;
   }
 
-  return makeChange(project, 'CLAUDE.md', `@AGENTS.md\n\n${text}`);
+  return createChange(project, 'CLAUDE.md', `@AGENTS.md\n\n${text}`);
 }
 
 export function planUnusedFiles(project) {

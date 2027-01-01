@@ -34,6 +34,10 @@ function toExpression(pattern) {
   return new RegExp(`^${source}${isName ? '(?:/.*)?' : ''}$`, 's');
 }
 
+/**
+ * @param {string[]} patterns - Patterns with "*", "**", "?" and "{a,b}", or the names of folders.
+ * @returns {(file: string) => boolean} True for a file that one of the patterns selects.
+ */
 export function createMatcher(patterns) {
   const expressions = patterns.flatMap(expandBraces).map(toExpression);
 

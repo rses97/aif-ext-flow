@@ -5,7 +5,11 @@ import { UserError } from './user-error.mjs';
 
 const parseFileList = output => (output ?? '').split('\0').filter(Boolean);
 
-// All files that Git does not ignore. Without a repository the list is empty.
+/**
+ * @param {string} project - The root folder of the project.
+ * @param {string} [folder] - A folder of the project.
+ * @returns {string[]} All files that Git does not ignore. Without a repository the list is empty.
+ */
 export function listProjectFiles(project, folder = '.') {
   return parseFileList(readGit(project, ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', folder]));
 }
@@ -31,7 +35,13 @@ function findBase(project, settings, wanted) {
   return null;
 }
 
-// Returns the files, and the name of the base, or null when no base branch exists.
+/**
+ * @param {string} project - The root folder of the project.
+ * @param {object} settings - The group "git" of flow.yaml.
+ * @param {string} [wanted] - The base. The default is the base branch of the flow.
+ * @returns {{ files: string[], base: string | null }} The files, and the name of the base, or null when no base branch exists.
+ * @throws {UserError} When the project is not a repository, or the base does not exist.
+ */
 export function findChangedFiles(project, settings, wanted) {
   if (readGit(project, ['rev-parse', '--git-dir']) === null) {
     throw new UserError('The project is not a Git repository, so the changed files are unknown. Give the paths, for example "src/file".');
@@ -53,5 +63,5 @@ export function findChangedFiles(project, settings, wanted) {
 
   const added = parseFileList(readGit(project, ['ls-files', '-z', '--others', '--exclude-standard']));
 
-  return { files: [...new Set([...parseFileList(changed), ...added])].sort(), base: base?.name ?? null };
+  return { files: [...new Set([...parseFileList(changed), ...added])].toSorted(), base: base?.name ?? null };
 }

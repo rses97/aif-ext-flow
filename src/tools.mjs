@@ -7,7 +7,9 @@ import { findLefthookFile, findLocalManager, hasMessageCheck, isHookOfExtension,
 import { SCRIPTS_FOLDER } from './script.mjs';
 import { UserError } from './user-error.mjs';
 
+/** The folder with the packages of the Git tools. */
 export const TOOLS_FOLDER = '.ai-factory/tools';
+/** The command that prepares one computer. */
 export const INSTALL_COMMAND = `node ${SCRIPTS_FOLDER}/tools.mjs install`;
 
 const COMMITS_SCRIPT = `${SCRIPTS_FOLDER}/commits.mjs`;

@@ -7,9 +7,10 @@ import { UserError } from './user-error.mjs';
 const cli = realpathSync(process.argv[1]);
 const skillsFolder = path.resolve(cli, '../../skills');
 
-// The skills that the flow calls. The other upstream skills are optional.
+/** The skills that the flow calls. The other upstream skills are optional. */
 export const MINIMUM_SKILLS = ['aif-plan', 'aif-implement', 'aif-verify', 'aif-review', 'aif-commit', 'aif-fix'];
 
+/** The agents that the extension supports, as options of the wizard. */
 export const SUPPORTED_AGENTS = [
   { value: 'claude', label: 'Claude Code' },
   { value: 'opencode', label: 'opencode' },
@@ -17,6 +18,14 @@ export const SUPPORTED_AGENTS = [
   { value: 'cursor', label: 'Cursor' },
 ];
 
+/**
+ * @param {string} project - The root folder of the project.
+ * @param {string[]} args - The arguments of the command.
+ * @param {object} [options]
+ * @param {boolean} [options.capture] - Return the output, and do not show it.
+ * @returns {string} The output, or an empty text without "capture".
+ * @throws {UserError} When the command fails.
+ */
 export function runAiFactory(project, args, { capture = false } = {}) {
   const result = spawnSync(process.execPath, [cli, ...args], {
     cwd: project,
@@ -38,14 +47,22 @@ export function runAiFactory(project, args, { capture = false } = {}) {
   return result.stdout ?? '';
 }
 
+/**
+ * @returns {string[]} The skills that the installed ai-factory contains.
+ * @throws {UserError} When the folder with the skills does not exist.
+ */
 export function listAvailableSkills() {
   if (!existsSync(skillsFolder)) {
     throw new UserError(`The skills of ai-factory are not in ${skillsFolder}.`);
   }
 
-  return readdirSync(skillsFolder, { withFileTypes: true }).filter(entry => entry.isDirectory()).map(entry => entry.name).sort();
+  return readdirSync(skillsFolder, { withFileTypes: true }).filter(entry => entry.isDirectory()).map(entry => entry.name).toSorted();
 }
 
+/**
+ * @param {string} project - The root folder of the project.
+ * @returns {{ id: string, skills: string[], servers: string[] }[]} The agents that ai-factory installed, with their upstream skills.
+ */
 export function readInstallation(project) {
   const { agents } = JSON.parse(readFileSync(path.join(project, '.ai-factory.json'), 'utf8'));
   const available = new Set(listAvailableSkills());
@@ -60,7 +77,12 @@ export function readInstallation(project) {
 
 const SERVER_NAMES = { chromeDevtools: 'chrome-devtools' };
 
-// Returns the arguments for "ai-factory init", or null when the installation is already correct.
+/**
+ * @param {object[]} installation - A result of "readInstallation".
+ * @param {string[]} agents - The agents that the project must have.
+ * @param {string[]} skills - The upstream skills that each agent must have.
+ * @returns {string[] | null} The arguments for "ai-factory init", or null when the installation is already correct.
+ */
 export function planInstallation(installation, agents, skills) {
   const sameAgents = installation.length === agents.length && installation.every(agent => agents.includes(agent.id));
   // ai-factory adds this skill itself, because "aif" calls its scripts.

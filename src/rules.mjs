@@ -10,6 +10,7 @@ import { readUpstreamPaths } from './upstream-paths.mjs';
 import { UserError } from './user-error.mjs';
 import { parseYaml } from './yaml-reader.mjs';
 
+/** The folder with one folder for each area. */
 export const AREAS_FOLDER = '.ai-factory/areas';
 
 const HEADER_RULE = group({ when: text({ fallback: null }), paths: PATTERNS_RULE });
@@ -24,7 +25,7 @@ function listMarkdown(project, folder) {
   return readdirSync(path.join(project, folder), { recursive: true })
     .filter(file => file.endsWith('.md') && isFile(path.join(project, folder, file)))
     .map(file => path.posix.join(folder, file.split(path.sep).join('/')))
-    .sort();
+    .toSorted();
 }
 
 function readTopic(project, file, area) {
@@ -49,7 +50,12 @@ function readTopic(project, file, area) {
   }
 }
 
-// The shared rules come first, because a later rule is stronger.
+/**
+ * Lists all rule files. The shared rules come first, because a later rule is stronger.
+ * @param {string} project - The root folder of the project.
+ * @param {object} config - The values of flow.yaml.
+ * @returns {object[]} The file, its content, its area or null, "when", "paths", and the problems of its header.
+ */
 export function listTopics(project, config) {
   const { rules, rules_file: rulesFile } = readUpstreamPaths(project);
   const shared = [...(isFile(path.join(project, rulesFile)) ? [rulesFile] : []), ...listMarkdown(project, rules)];
@@ -62,6 +68,13 @@ export function listTopics(project, config) {
   ];
 }
 
+/**
+ * Finds what applies to a change of the given files.
+ * @param {string} project - The root folder of the project.
+ * @param {object} config - The values of flow.yaml.
+ * @param {string[]} files - Paths, relative to the root folder.
+ * @returns {{ areas: string[], topics: object[], skills: string[], checks: object[] }}
+ */
 export function selectForFiles(project, config, files) {
   const areas = Object.entries(config.areas)
     .map(([name, area]) => ({ name, ...area, files: files.filter(createMatcher(area.paths)) }))

@@ -6,19 +6,33 @@ import { Document, isMap, isScalar } from '../third-party/yaml.mjs';
 import { findConflicts, SCHEMA } from './schema.mjs';
 import { parseYaml } from './yaml-reader.mjs';
 
+/** The settings of the project. */
 export const CONFIG_FILE = '.ai-factory/flow.yaml';
 
+/**
+ * @returns {object} The values of an empty flow.yaml.
+ */
 export function createDefaultConfig() {
   return parseConfig('').config;
 }
 
+/**
+ * @param {string} text - The YAML text.
+ * @param {string} [file] - The name of the file for the error messages.
+ * @returns {{ text: string, config: object, document: object }} The text, its values, and the parsed document with its comments.
+ * @throws {UserError} When a value is incorrect.
+ */
 export function parseConfig(text, file = CONFIG_FILE) {
   const { value, document } = parseYaml(text, { file, rules: SCHEMA, findConflicts });
 
   return { text, config: value, document };
 }
 
-// Returns null when the project has no configuration.
+/**
+ * @param {string} project - The root folder of the project.
+ * @returns {{ text: string, config: object, document: object } | null} Null when the project has no flow.yaml.
+ * @throws {UserError} When a value is incorrect.
+ */
 export function readConfig(project) {
   const file = path.join(project, CONFIG_FILE);
 
@@ -46,6 +60,10 @@ const KEY_COMMENTS = {
   'auto.budget': 'the maximum cost of one run in US dollars, null for no limit',
 };
 
+/**
+ * @param {object} config - The values of flow.yaml.
+ * @returns {string} The text of a new flow.yaml, with comments.
+ */
 export function createConfigText(config) {
   const visible = structuredClone(config);
   const { git } = visible;
@@ -77,7 +95,12 @@ export function createConfigText(config) {
   return formatDocument(document);
 }
 
-// Changes only the keys that are different, so the other lines and the comments stay.
+/**
+ * Changes only the keys that are different, so the other lines and the comments stay.
+ * @param {{ text: string, document: object, config: object }} existing - A result of "readConfig". The function changes its document.
+ * @param {object} after - The new values.
+ * @returns {string} The new text.
+ */
 export function changeConfigText({ text, document, config: before }, after) {
   if (isDeepStrictEqual(before, after)) {
     return text;

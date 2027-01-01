@@ -4,6 +4,7 @@ import path from 'node:path';
 import { readGit } from './git.mjs';
 import { SCRIPTS_FOLDER } from './script.mjs';
 
+/** The command that the hook "commit-msg" runs. */
 export const MESSAGE_COMMAND = `node ${SCRIPTS_FOLDER}/commits.mjs --file "$1"`;
 
 const LEFTHOOK_FILES = ['', '.', '.config/'].flatMap(prefix => (
@@ -32,11 +33,20 @@ function findHookFile(project) {
   return file ? path.resolve(project, file) : null;
 }
 
+/**
+ * @param {string} project - The root folder of the project.
+ * @returns {string | null} The settings file of lefthook.
+ */
 export function findLefthookFile(project) {
   return LEFTHOOK_FILES.find(file => existsSync(path.join(project, file))) ?? null;
 }
 
-// "extension": written by this extension. "orphan": lefthook wrote it, but its settings do not exist now.
+/**
+ * Reads the hook "commit-msg", and finds who wrote it.
+ * @param {string} project - The root folder of the project.
+ * @returns {{ file: string | null, owner: "extension" | "lefthook" | "orphan" | "project" | null, text: string }} The owner
+ * "orphan" means that lefthook wrote the hook, but its settings do not exist now. "file" is null without a repository.
+ */
 export function readHook(project) {
   const file = findHookFile(project);
   const text = file && existsSync(file) ? readFileSync(file, 'utf8') : null;
@@ -73,7 +83,10 @@ function findSharedManager(project) {
   return /"simple-git-hooks"\s*:\s*\{/.test(readIfExists(project, 'package.json')) ? 'simple-git-hooks' : null;
 }
 
-// These facts are only on this computer.
+/**
+ * @param {string} project - The root folder of the project.
+ * @returns {string | null} The hook manager that is only on this computer, as a text for the user.
+ */
 export function findLocalManager(project) {
   const folder = readHooksPath(project);
 
@@ -84,13 +97,26 @@ export function findLocalManager(project) {
   return readHook(project).owner === 'project' ? 'the file "commit-msg" in the hooks folder of Git' : null;
 }
 
+/**
+ * @param {string} project - The root folder of the project.
+ * @returns {string | null} The hook manager that the extension does not replace, as a text for the user.
+ */
 export const findHookManager = project => findSharedManager(project) ?? findLocalManager(project);
 
+/**
+ * @param {string} project - The root folder of the project.
+ * @param {object} settings - The group "git" of flow.yaml.
+ * @returns {boolean} True when the extension writes the hook.
+ */
 export function isHookOfExtension(project, { hook_manager: manager }) {
   return manager === 'auto' ? findSharedManager(project) === null : manager === 'extension';
 }
 
-// Looks for the command in the places where the known managers keep it.
+/**
+ * Looks for the command in the places where the known managers keep it.
+ * @param {string} project - The root folder of the project.
+ * @returns {boolean} True when a hook of the project examines the commit messages.
+ */
 export function hasMessageCheck(project) {
   const folder = readHooksPath(project);
   const places = [

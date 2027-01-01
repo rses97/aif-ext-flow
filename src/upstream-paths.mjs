@@ -11,6 +11,10 @@ const DEFAULT_PATHS = {
   rules_file: '.ai-factory/RULES.md',
 };
 
+/**
+ * @param {string} project - The root folder of the project.
+ * @returns {object} The path of each folder and file in "DEFAULT_PATHS", relative to the root folder.
+ */
 export function readUpstreamPaths(project) {
   const document = parseDocument(readText(project, '.ai-factory/config.yaml') ?? '');
   const own = document.errors.length === 0 && isMap(document.contents) ? document.toJS().paths : null;

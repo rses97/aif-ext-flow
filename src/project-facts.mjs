@@ -3,6 +3,10 @@ import { readGit } from './git.mjs';
 
 const readGitValue = (project, args) => readGit(project, args)?.trim() ?? '';
 
+/**
+ * @param {string} project - The root folder of the project.
+ * @returns {"github" | "gitlab" | "none"} The host in the address of "origin".
+ */
 export function findHost(project) {
   const url = readGitValue(project, ['remote', 'get-url', 'origin']);
   const host = /^(?:[a-z+]+:\/\/)?(?:[^@/]*@)?([^:/]+)/i.exec(url)?.[1] ?? '';
@@ -14,6 +18,10 @@ export function findHost(project) {
   return /gitlab/i.test(host) ? 'gitlab' : 'none';
 }
 
+/**
+ * @param {string} project - The root folder of the project.
+ * @returns {string | null} The branch that probably contains the released work.
+ */
 export function findProductionBranch(project) {
   const refs = readGitValue(project, ['for-each-ref', '--format=%(refname)', 'refs/heads', 'refs/remotes/origin']).split('\n');
   const names = new Set(refs.map(ref => ref.replace(/^refs\/(heads|remotes\/origin)\//, '')));

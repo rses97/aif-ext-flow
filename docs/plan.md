@@ -201,7 +201,7 @@ Result of the trial runs, with agents of one Claude Code session:
   with Claude Code went from an open question to an accepted list of proposals, and wrote no code. A new session then started
   `/aif-flow` with the research that was not in a commit: the step `plan` made the commit first, and the plan contains the
   decisions. Not tested: an interview with `grilling` in this run, and the steps after the plan.
-- [x] 9.9 Add the general parts of the `.ai-factory` folder of `a3ui`. The user decided this on 2027-01-01:
+- [x] 9.9 Add the general parts of the `.ai-factory` folder of a private project. The user decided this on 2027-01-01:
   - `/aif` is a necessary step of the setup.
   - Topics for the architecture, and size limits with a guide how to divide a file.
   - Conditions for skills in `flow.yaml`, and one folder `.agents/skills/` for all agents.

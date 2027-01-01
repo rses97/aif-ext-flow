@@ -14,7 +14,7 @@ const names = {
     'Objective-C', 'Perl', 'PHP', 'Python', 'Ruby', 'Rust', 'Scala', 'Swift', 'TypeScript',
   ],
   tracker: ['Asana', 'Bugzilla', 'ClickUp', 'Jira', 'Linear', 'Redmine', 'Trello', 'YouTrack'],
-  company: ['a3ui', 'Amazon', 'Atlassian', 'Facebook', 'Google', 'JetBrains', 'Microsoft', 'Vercel'],
+  company: ['Amazon', 'Atlassian', 'Facebook', 'Google', 'JetBrains', 'Microsoft', 'Vercel'],
 };
 
 // These names are also common English words. Only the spelling with a capital letter is a name.

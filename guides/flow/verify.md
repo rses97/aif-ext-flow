@@ -13,9 +13,9 @@ Use the skill "aif-verify" for the plan <path of the plan>.
 Settings from aif-flow:
 - The change is all commits after <start commit>, up to HEAD. Use this range, and not the base branch of config.yaml.
 - The checkboxes in the plan show the progress. An empty task list of the agent is not a problem.
-- Run the checks that this command lists. If it lists none, run the checks that the plan names:
-  node .ai-factory/extensions/aif-workflow/scripts/rules.mjs --base <start commit>
-- Do not change a file of the project. Files that Git ignores are not important. Do not ask questions, and do not start other skills.
+- This command lists the checks: node .ai-factory/extensions/aif-workflow/scripts/rules.mjs --base <start commit>
+  Run them, and no other ones. If it lists none, run the checks that the plan names.
+- Do not change a file of the project. A file that a check creates and Git ignores is no problem. Do not ask questions, and do not start other skills.
 - End with the complete report and its block "aif-gate-result".
 ```
 

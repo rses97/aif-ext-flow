@@ -49,21 +49,27 @@ export class Repository {
     return this.#call(['rev-parse', 'HEAD']).trim();
   }
 
-  /** @returns {string[]} One line of "git status" for each file that is not in a commit. A new file also counts. */
-  listOpenFiles() {
-    return splitLines(this.#call(['status', '--porcelain']).trimEnd());
+  /**
+   * @param {string[]} [except] - Files that do not count, relative to the root folder of the project.
+   * @returns {string[]} One line of "git status" for each file that is not in a commit. A new file also counts.
+   */
+  listOpenFiles(except = []) {
+    const paths = except.length > 0 ? ['--', ':/', ...except.map(file => `:(exclude,literal)${file}`)] : [];
+
+    return splitLines(this.#call(['status', '--porcelain', ...paths]).trimEnd());
   }
 
   /**
    * A new file also counts, because it can enter a commit of the new branch by accident.
+   * @param {string[]} [except] - Files that the new branch can take, for example the plan of an epic.
    * @throws {UserError} When the repository has no commit, or a file is not in a commit.
    */
-  assertReady() {
+  assertReady(except = []) {
     if (!findCommit(this.#project, 'HEAD')) {
       throw new UserError('The project must be a Git repository with one commit or more.');
     }
 
-    const files = this.listOpenFiles();
+    const files = this.listOpenFiles(except);
 
     if (files.length === 0) {
       return;
@@ -80,10 +86,18 @@ export class Repository {
 
   /**
    * @param {string} name
-   * @returns {boolean} True when the branch exists on this computer.
+   * @returns {string | null} The commit of the branch on this computer, or null when it does not exist here.
    */
-  hasLocalBranch(name) {
-    return findCommit(this.#project, LOCAL_PREFIX + name) !== null;
+  findLocalCommit(name) {
+    return findCommit(this.#project, LOCAL_PREFIX + name);
+  }
+
+  /**
+   * @param {string} name
+   * @returns {string[]} The commits of the branch in the last known state of "origin" and on this computer.
+   */
+  listKnownCommits(name) {
+    return [REMOTE_PREFIX, LOCAL_PREFIX].map(prefix => findCommit(this.#project, prefix + name)).filter(Boolean);
   }
 
   /**
@@ -106,9 +120,32 @@ export class Repository {
     return runGit(this.#project, ['merge-base', '--is-ancestor', older, commit]).status === 0;
   }
 
+  /** @returns {string | null} The newest commit that is in both histories. */
+  findCommonCommit(first, second) {
+    return this.#read(['merge-base', first, second])?.trim() ?? null;
+  }
+
   /** @returns {boolean} True when both commits have the same files. */
   hasSameFiles(first, second) {
     return runGit(this.#project, ['diff', '--quiet', first, second]).status === 0;
+  }
+
+  /**
+   * Finds a merge of each type: with a merge commit, as one commit, or as new commits.
+   * @param {string} target - A commit of the branch that accepts the work.
+   * @param {string} commit - The last commit of the work.
+   * @returns {boolean} True when the target has all changes of the commit. False is not a proof, because a later change
+   * of the same lines hides the merge.
+   */
+  hasChangesOf(target, commit) {
+    if (this.hasCommit(target, commit)) {
+      return true;
+    }
+
+    // Git before version 2.38 does not have this command, and then the result is false.
+    const result = runGit(this.#project, ['merge-tree', '--write-tree', target, commit]);
+
+    return result.status === 0 && result.stdout.trim() === this.#read(['rev-parse', `${target}^{tree}`])?.trim();
   }
 
   /**

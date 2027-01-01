@@ -15,7 +15,8 @@ Use the skill "aif-review" with the argument: <start commit>
 Settings from aif-flow:
 - Review all commits after this commit, up to HEAD, also when there are more than 20. An error that a later commit corrects
   is not a finding.
-- The requirements are in the plan <path of the plan>. A difference between the change and a requirement is a finding.
+- The requirements are in the plan <path of the plan>. If a requirement is missing or different, this is a blocker.
+- All work is already in commits, so "suggested_next" has no effect.
 - Do not change a file of the project. Do not ask questions.
 - End with the complete report and its block "aif-gate-result".
 ```
@@ -33,7 +34,7 @@ END_OF_RESULT
 - Do not write or correct the block yourself. If the script refuses it, do what its message says.
 - The script sends a blocked result to the step `fix`.
 
-If the script accepts the result (`pass` or `warn`) but the report has suggestions, show them to the user in a short list,
+The status `warn` is usual, because a missing optional file also causes it. If the script accepts the result but the report has suggestions, show them to the user in a short list,
 and ask one time which ones to correct. If the request already answers this, do not ask.
 Recommend only the ones that are worth a change now. For the selected ones, do the steps in `fix.md` in this folder. The
 new commit needs a new review. After that review, do not ask about suggestions again.

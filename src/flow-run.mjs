@@ -1,10 +1,11 @@
 // The work of one branch in "aif-flow": records the facts, and refuses a step when the previous one is not complete.
 import { spawnSync } from 'node:child_process';
-import { findNameProblem, listSharedBranches } from './branch-names.mjs';
+import { findNameProblem, listBaseBranches, listSharedBranches } from './branch-names.mjs';
+import { readText } from './changes.mjs';
 import { findNextStep } from './flow-steps.mjs';
-import { readRuns, saveRun, STATE_FILE } from './flow-state.mjs';
+import { assertStateIgnored, readEpics, readRuns, saveEpic, saveRun } from './flow-state.mjs';
 import { GATES, parseGateResult } from './gate-result.mjs';
-import { runGit } from './git.mjs';
+import { findChangedPlanFiles } from './plan-age.mjs';
 import { assertPlan, readTasks } from './plan-file.mjs';
 import { Repository } from './repository.mjs';
 import { UserError } from './user-error.mjs';
@@ -38,15 +39,16 @@ export class FlowRun {
 
   /** @returns {string[]} The other branches on this computer with open work. */
   listOtherBranches() {
-    return [...readRuns(this.#project).keys()].filter(name => name !== this.#branch && this.#repository.hasLocalBranch(name));
+    return [...readRuns(this.#project).keys()].filter(name => name !== this.#branch && this.#repository.findLocalCommit(name));
   }
 
   /**
    * Records the start of the work on the selected branch.
    * @param {string} request - The text of the user.
+   * @param {{ file: string, feature: number, branch: string | null }} [epic] - The epic that the work is a part of.
    * @throws {UserError} When the branch or the working tree is not correct.
    */
-  start(request) {
+  start(request, epic) {
     if (this.#run) {
       throw new UserError(`The branch "${this.#branch}" already has open work. Run "flow.mjs next" to continue, or "flow.mjs close --unfinished" to stop it.`);
     }
@@ -56,9 +58,9 @@ export class FlowRun {
     }
 
     this.#assertWorkBranch();
-    this.#assertIgnored();
-    this.#repository.assertReady();
-    this.#save({ request: request.trim(), start: this.#repository.getCurrentCommit(), plan: null, gates: {}, finished: 0 });
+    assertStateIgnored(this.#project);
+    this.#repository.assertReady(epic ? [epic.file] : []);
+    this.#save({ request: request.trim(), start: this.#repository.getCurrentCommit(), plan: null, gates: {}, finished: 0, ...(epic && { epic }) });
   }
 
   /**
@@ -69,7 +71,7 @@ export class FlowRun {
   setPlan(file) {
     this.#assertOpen();
     assertPlan(this.#project, file);
-    this.#save({ ...this.#run, plan: file, gates: {}, finished: 0 });
+    this.#save({ ...this.#run, plan: file, planBase: this.#findBase(), gates: {}, finished: 0 });
   }
 
   /**
@@ -143,6 +145,10 @@ export class FlowRun {
       throw new UserError('The work is not complete. Run "flow.mjs next" to see the next step. To stop the work, and only when the user wants this, add "--unfinished".');
     }
 
+    if (!unfinished && this.#run.epic) {
+      this.#deliverFeature(this.#run.epic);
+    }
+
     saveRun(this.#project, this.#branch, null);
     this.#run = null;
   }
@@ -162,11 +168,39 @@ export class FlowRun {
 
   /** @returns {object} The facts for a report about the work. */
   describe() {
-    const { request, start, plan, gates, finished } = this.#run;
-
     return {
-      branch: this.#branch, request, start, plan, gates, finished, tasks: this.#readTasks(), openFiles: this.#repository.listOpenFiles(), step: this.findStep(),
+      ...this.#run, branch: this.#branch, tasks: this.#readTasks(), openFiles: this.#repository.listOpenFiles(), changedFiles: this.#findChangedFiles(), step: this.findStep(),
     };
+  }
+
+  // Only the last known state, because this must also work without a network.
+  #findBase() {
+    const { git: settings } = this.#config;
+
+    if (this.#run.epic?.branch) {
+      return this.#repository.findLocalCommit(this.#run.epic.branch);
+    }
+
+    return settings.flow === 'own' ? null : this.#repository.listKnownCommits(listBaseBranches(settings)[0])[0] ?? null;
+  }
+
+  // A change is important only before the code of the plan is complete.
+  #findChangedFiles() {
+    const { plan, planBase } = this.#run;
+    const base = planBase && this.#readTasks().some(task => !task.isComplete) ? this.#findBase() : null;
+
+    return base ? findChangedPlanFiles(this.#project, readText(this.#project, plan), { from: planBase, to: base }) : [];
+  }
+
+  #deliverFeature({ file, feature }) {
+    const epic = readEpics(this.#project).get(file);
+
+    // The user possibly stopped the epic, and this feature continued alone.
+    if (epic) {
+      const record = { commit: this.#repository.getCurrentCommit(), isMerged: false };
+
+      saveEpic(this.#project, file, { ...epic, features: { ...epic.features, [feature]: record } });
+    }
   }
 
   #readTasks() {
@@ -223,13 +257,6 @@ export class FlowRun {
 
     if (problem) {
       throw new UserError(problem);
-    }
-  }
-
-  // If Git sees the file, each step makes the working tree dirty, and the file can enter a commit.
-  #assertIgnored() {
-    if (runGit(this.#project, ['check-ignore', '--quiet', STATE_FILE]).status !== 0) {
-      throw new UserError(`Git does not ignore ${STATE_FILE}. Run "ai-factory flow update --no-download", and commit the change of .gitignore.`);
     }
   }
 

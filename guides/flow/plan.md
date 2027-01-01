@@ -15,12 +15,13 @@ HANDOFF_BRANCH_NAME: <branch>
 These two values also apply without HANDOFF_MODE. The branch exists. Make sure that it is selected, and do not create or
 select a branch.
 Answers to your questions about preferences: write tests: yes. Logging: standard. Docs: no. Commit strategy: incremental.
-Development methodology: implementation-first, but in each task write the test before the code. Roadmap: no link.
+Development methodology: implementation-first. A task describes its test and its code together. Roadmap: no link.
 Do not write the section "Commit Plan" and do not write commit tasks. Each task is one commit, so a test and the code
 that it tests are one task.
 After you save the plan, do not propose next steps.
 ```
 
+- For a feature of an epic, `<request>` is the text below `Request:` in the output of the script.
 - If the request of the user has a different answer, for example "without tests", use the answer of the user.
 - If `rules.mjs` lists no checks, find the commands in the project. Use them in the plan, and propose them to the user for
   `checks` in `flow.yaml` when you show the plan. Do not change `flow.yaml` without an agreement.
@@ -33,8 +34,8 @@ After you save the plan, do not propose next steps.
 - Each task leaves the project in a working state, names its files, and names the check that proves it.
 - A test is in the same task as the code that it tests. A commit with a failing test is not a working state.
 - The requirements of the request are all in the plan, and the plan has nothing else.
-- If the plan shows two or more results that can be merged alone, the request is too large. Propose to the user to keep only
-  the first result.
+- If the plan shows two or more results that can be merged alone, the request is too large. Propose an epic to the user. If
+  the user accepts, follow `epic-from-task.md` in the folder of this guide.
 
 Correct the plan file directly.
 

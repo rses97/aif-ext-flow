@@ -34,7 +34,7 @@ function readSkill(skill) {
     .join('\n');
 }
 
-const find = (text, pattern) => [...new Set([...text.matchAll(pattern)].map(match => match[1]))].filter(name => optional.has(name)).sort();
+const find = (text, pattern) => [...new Set([...text.matchAll(pattern)].map(match => match[1]))].filter(name => optional.has(name)).toSorted();
 
 for (const skill of MINIMUM_SKILLS) {
   test(`${skill} works without the optional skills`, () => {

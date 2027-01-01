@@ -28,7 +28,7 @@ function commitAll(project) {
   git(project, ['commit', '--quiet', '--message', 'test']);
 }
 
-function makeProject(t) {
+function createProject(t) {
   const project = copyProject(t, 'monorepo');
 
   writeFiles(project, {
@@ -62,7 +62,7 @@ const web = [...shared, 'areas/web/rules/rows.md', 'areas/web/rules/style.md'];
 const api = [...shared, 'areas/api/rules/orders.md'];
 
 test('a change in one area lists the shared rules and the rules of this area', t => {
-  const project = makeProject(t);
+  const project = createProject(t);
 
   writeFiles(project, { 'apps/web/src/order-row.js': 'export {};\n' });
   const output = show(project);
@@ -77,7 +77,7 @@ test('a change in one area lists the shared rules and the rules of this area', t
 });
 
 test('the paths select the rules before a change', t => {
-  const project = makeProject(t);
+  const project = createProject(t);
   const cases = [
     [[], shared],
     [['README.md'], shared],
@@ -99,7 +99,7 @@ test('the paths select the rules before a change', t => {
 });
 
 test('the script finds commits, staged files, new files, deleted files and moved files', t => {
-  const project = makeProject(t);
+  const project = createProject(t);
   const changes = {
     commit() {
       writeFiles(project, { 'apps/api/orders/ü b.py': '\n' }); commitAll(project);
@@ -128,7 +128,7 @@ test('the script finds commits, staged files, new files, deleted files and moved
 });
 
 test('the base branch comes from the configuration', t => {
-  const project = makeProject(t);
+  const project = createProject(t);
 
   git(project, ['switch', '--quiet', '--create', 'integration']);
   writeFiles(project, { 'apps/api/new.py': '\n' });
@@ -149,7 +149,7 @@ test('the base branch comes from the configuration', t => {
 });
 
 test('the copy of the remote branch is more important than the local branch', t => {
-  const project = makeProject(t);
+  const project = createProject(t);
 
   git(project, ['update-ref', 'refs/remotes/origin/main', 'main']);
   writeFiles(project, { 'apps/api/new.py': '\n' });
@@ -158,7 +158,7 @@ test('the copy of the remote branch is more important than the local branch', t 
 });
 
 test('a rule with an incorrect header stays visible', t => {
-  const project = makeProject(t);
+  const project = createProject(t);
 
   writeFiles(project, { '.ai-factory/areas/web/rules/rows.md': rule('Rows', 'when: rows\npath: [a]') });
   const output = show(project, ['apps/web/src/other.js']);
@@ -169,7 +169,7 @@ test('a rule with an incorrect header stays visible', t => {
 });
 
 test('--check finds each problem', t => {
-  const project = makeProject(t);
+  const project = createProject(t);
 
   assert.match(show(project, ['--check']), /The rules are correct\. Number of files: 6\./);
   writeFiles(project, {
@@ -204,7 +204,7 @@ test('--check finds each problem', t => {
 });
 
 test('--map shows all rules, and --lessons shows the open and the general lessons', t => {
-  const project = makeProject(t);
+  const project = createProject(t);
 
   assert.match(show(project, ['--map']), /Shared rules:\n- .*RULES\.md\n[\s\S]*make\.md \(Makefile\)\n\nArea web \(apps\/web\/\*\*\):\n[\s\S]*Area api/);
   writeFiles(project, {
@@ -222,7 +222,7 @@ test('--map shows all rules, and --lessons shows the open and the general lesson
 });
 
 test('incorrect calls give an error without a stack trace', t => {
-  const project = makeProject(t);
+  const project = createProject(t);
   const empty = copyProject(t, 'empty');
   const cases = [
     [project, ['--unknown'], /Unknown option/],

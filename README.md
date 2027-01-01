@@ -79,6 +79,7 @@ npm test
 | `third-party/` | the YAML parser in one file, with its licence |
 | `skills/` | the skills of the extension |
 | `build/` | the scripts that write the branch `dist` and the YAML parser |
+| `CLAUDE.md` | the rules for agents that work in this repository |
 | `tests/*.test.mjs` | the tests |
 | `tests/projects/` | four test projects: TypeScript, Python, empty, and a monorepo |
 | `tests/support/` | functions and lists that the tests use |

@@ -219,8 +219,8 @@ Result of the trial runs, with agents of one Claude Code session:
 - [x] 9.10 Prepare the publication on npm, with the licence MIT. The user decided this on 2027-01-01. The copies of `lplan` and
   `grilling` have the same text as two commits of their authors with the licence MIT.
 - [x] 9.11 Publish the first version on npm. Version 1.1.0 is public since 2027-01-01, and a test project installed it.
-- [ ] 9.12 Let CI send each release to npm for approval. The user decided on 2027-01-02 that a person approves each version.
-  Not tested: the real npm with the trusted publisher. The next release shows if it works.
+- [x] 9.12 Let CI send each release to npm for approval. The user decided on 2027-01-02 that a person approves each version.
+  CI sent version 1.1.1, and a person approved it. Then a test project updated from 1.1.0 to 1.1.1 with the real npm.
 - [ ] 9.8 Do these tests after 1.0.0. The user decided on 2027-01-01 that the release does not wait for them:
   - In opencode: do one complete request.
   - In Codex and Cursor: do one complete request, and examine if they read their MCP settings.

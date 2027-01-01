@@ -149,7 +149,10 @@ CI needs these settings:
 
 - On npm, in the settings of the package, a trusted publisher: GitHub Actions, the repository `rses97/aif-ext-flow`, the workflow
   `ci.yml`, and the environment `npm`. Do not permit `npm publish` there, because CI could then publish without an approval.
-- On GitHub, the environment `npm`, and the variable `NPM_PUBLISH` with the value `true`. A different value switches the job off.
+- On GitHub, the environment `npm`, which permits only tags `v*`, and the variable `NPM_PUBLISH` with the value `true`. A different
+  value switches the job off.
+- On GitHub, a rule for `main`: a change needs a pull request, and each job `test` must pass. The rule contains the names of these
+  jobs, so change it also when `ci.yml` gets a different number of parts or a different Node version.
 
 To publish without CI, select the tag with `git switch --detach v<version>`, log in with `npm login`, and run
 `node build/npm.mjs`. npm asks for your second factor. `node build/npm.mjs --dry-run` shows the content, and publishes nothing.

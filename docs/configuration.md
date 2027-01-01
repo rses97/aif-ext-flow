@@ -10,7 +10,7 @@ extension does not change it. Commit it, so all developers and agents use the sa
 - `.ai-factory/config.yaml` is a different file. It contains the settings of ai-factory, for example the language and the
   folders for plans.
 
-**Version 0.4.0 only records some settings.** The scripts that use them come in later versions. The column "Used" shows
+**Version 0.5.0 only records some settings.** The scripts that use them come in later versions. The column "Used" shows
 this:
 
 - "yes": a command or a script uses the setting.
@@ -62,7 +62,7 @@ auto:
 | `git.ticket_case` | `lower` changes a ticket key in a branch name to lowercase letters. `keep` does not change it. | `lower` | yes |
 | `git.tools` | The tools for commit messages. `packages`: commitlint and lefthook. `builtin`: a script with fewer rules. `own`: the project has its own tools. `none`: no tools. | `packages` | yes |
 | `git.hook_manager` | Who manages the Git hooks. `auto`: the project, if its files show a different hook manager, and if not, the extension. `extension`: the extension. `project`: the project, and you add one command to your hook. | `auto` | yes |
-| `git.host` | The server for merge requests and release pages: `github`, `gitlab` or `none`. | `none` | later |
+| `git.host` | The server for merge requests and release pages: `github`, `gitlab` or `none`. | `none` | agents |
 | `git.push` | `true` permits an agent to push a work branch. | `false` | agents |
 | `git.draft_request` | `true` permits an agent to create a draft merge request. It needs `git.push: true`. | `false` | agents |
 
@@ -136,9 +136,9 @@ After a change by hand, run `ai-factory flow init`, or `ai-factory flow update -
 
 | Key | Description | Default | Used |
 | --- | --- | --- | --- |
-| `finish` | Your own steps after the review and before the commit. If a command fails, there is no commit. | empty | later |
-| `finish[].run` | A command. | | later |
-| `finish[].instruction` | An instruction for the agent. | | later |
+| `finish` | Your own steps after the review and before the last commit. If a command fails, there is no last commit. [How it works](how-it-works.md#your-own-steps) describes them. | empty | yes |
+| `finish[].run` | A command. It starts in the root folder of the project. | | yes |
+| `finish[].instruction` | An instruction for the agent. | | agents |
 
 Each step contains `run` or `instruction`, but not both.
 

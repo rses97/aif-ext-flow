@@ -79,6 +79,14 @@ export class Repository {
   }
 
   /**
+   * @param {string} name
+   * @returns {boolean} True when the branch exists on this computer.
+   */
+  hasLocalBranch(name) {
+    return findCommit(this.#project, LOCAL_PREFIX + name) !== null;
+  }
+
+  /**
    * @param {string} name - The name of a new branch.
    * @throws {UserError} When the branch exists on this computer or in "origin".
    */

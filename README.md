@@ -4,13 +4,16 @@ One workflow for AI agents: request → plan → code → check → review → c
 extension of [ai-factory](https://github.com/lee-to/ai-factory) and does not depend on a language, a framework or a
 product.
 
-**Status: 0.4.0, phase 4 of 9.** The extension installs, updates and uninstalls, and a wizard sets up a project. The
-agents get the rules, the skills and the checks for the files that they change. Scripts create correct branches and examine commit messages. The skill `aif-flow` has no steps yet.
+**Status: 0.5.0, phase 5 of 9.** The extension installs, updates and uninstalls, and a wizard sets up a project. The
+agents get the rules, the skills and the checks for the files that they change. Scripts create
+correct branches and examine commit messages. The skill `aif-flow` guides one request from the plan to the commits. Epics,
+releases and the mode without questions come in later versions.
 The design is in [docs/design.md](docs/design.md) and the work order is in [docs/plan.md](docs/plan.md).
 
 | Page | Content |
 | --- | --- |
 | [Getting started](docs/getting-started.md) | install, set up, update and remove |
+| [How it works](docs/how-it-works.md) | the skill `aif-flow`: its steps, the gates, and how to continue after a stop |
 | [Customization](docs/customization.md) | rules, areas, skills, lessons, MCP servers and hooks |
 | [Git flow](docs/git-flow.md) | branches, epics, commit messages, Git tools and CI |
 | [Configuration](docs/configuration.md) | each key of `.ai-factory/flow.yaml` |
@@ -91,6 +94,9 @@ npm test
 - `branch-*.test.mjs` test the branch script in each flow, with a local remote.
 - `git-tools-*.test.mjs` run the same tests for both values of `git.tools`. The packages come from the npm registry.
 - `hooks.test.mjs` and `init-tools.test.mjs` test the Git hook, and a project with its own hook manager.
+- `flow-script.test.mjs` tests the state and the sequence of the steps, and `gate-result.test.mjs` the result of a gate.
+- `flow-skill.test.mjs` fails when an upstream skill loses a function that the guides use.
+- `agent-hook.test.mjs` tests the hook in the settings of Claude Code.
 - `config.test.mjs` tests the reader and the writer of `flow.yaml`.
 - `documentation.test.mjs` fails when a key or a question has no description.
 - `minimum-skills.test.mjs` fails when an upstream skill gets a new dependency.

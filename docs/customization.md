@@ -158,7 +158,8 @@ to the variable. Each developer sets the value on the computer.
 A hook is a command that an agent runs itself at an event, for example after a change of a file. Use it when a rule must
 always work, because an agent can forget an instruction.
 
-- The extension writes no hooks for an agent in this version. The Git hook for commit messages is a different thing, and
+- The extension writes one hook for Claude Code. After a context summary, it shows the
+  [open work](how-it-works.md#after-a-context-summary). The Git hook for commit messages is a different thing, and
   [Git flow](git-flow.md#git-tools) describes it.
 - Your hooks belong in the settings of the agent, for example `.claude/settings.json`. An update does not change them.
 - Each agent has different hooks. For a rule that all agents must obey, use a check and CI.

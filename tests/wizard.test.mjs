@@ -61,7 +61,7 @@ test('the wizard asks each item, and repeats a question after an incorrect answe
   assert.deepEqual(Object.keys(readJson(path.join(project, '.mcp.json')).mcpServers), ['context7', 'chrome-devtools']);
   assert.deepEqual(Object.keys(readJson(path.join(project, 'opencode.json')).mcp), ['context7', 'chrome-devtools']);
   assert.equal(config.plans.tracked, true);
-  assert.equal(hasFile(project, '.gitignore'), false);
+  assert.doesNotMatch(readProject(project, '.gitignore'), /plans/);
 
   const { agents } = readJson(path.join(project, '.ai-factory.json'));
 
@@ -81,5 +81,7 @@ test('a second run changes one item, and keeps the comments and the other parts'
 
   assert.doesNotMatch(output, /Run "ai-factory init/);
   assert.equal(readProject(project, '.ai-factory/flow.yaml'), own.replace('tracked: false', 'tracked: true'));
-  assert.equal(readProject(project, '.gitignore').trim(), 'own/');
+  assert.match(readProject(project, '.gitignore'), /^own\/\n/);
+  assert.match(readProject(project, '.gitignore'), /flow-state\.json/);
+  assert.doesNotMatch(readProject(project, '.gitignore'), /plans/);
 });

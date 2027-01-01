@@ -54,8 +54,8 @@ export function tryAiFactory(project, args, options = {}) {
   return run(process.execPath, [cli, ...args], { cwd: project, ...options });
 }
 
-export function tryNode(cwd, args) {
-  return run(process.execPath, args, { cwd });
+export function tryNode(cwd, args, options = {}) {
+  return run(process.execPath, args, { cwd, ...options });
 }
 
 export function tryGit(project, args) {

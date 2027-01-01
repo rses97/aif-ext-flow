@@ -24,6 +24,8 @@ mobile app and infrastructure code. All other content belongs to the project.
 | Marked blocks in `AGENTS.md`, `.gitignore` and `lefthook.yml` | this extension | only the block is replaced |
 | `.ai-factory/tools/` | this extension | replaced, after a diff |
 | The MCP servers from `flow.yaml`, in the settings files of the agents | this extension | only these servers are replaced |
+| The hook for open work in `.claude/settings.json` | this extension | only the hook is replaced |
+| `flow-state.json` | one computer, not in Git | never changed |
 | `flow.yaml`, `rules/`, `areas/`, `skill-context/<skill>/` | the project | never changed |
 
 - A file of the project is stronger than a file of the extension. Upstream already reads the layers in this
@@ -108,12 +110,14 @@ auto:
 `auto: off` forbids the autonomous mode in the project. `budget` is in US dollars. `git.flow: own` also needs
 `git.rules`, the path of the rule file.
 
-`finish` is a list of the project's own steps after the review and before the commit. A step is an instruction
-for the agent, or a command. If a command fails, there is no commit.
+`finish` is a list of the project's own steps after the review and before the last commit. A step is an instruction
+for the agent, or a command. If a command fails, there is no last commit, and the work stays open. The tasks already have
+their commits.
 
 ## 5. The flow
 
-There is one entry, `/aif-flow`. The upstream skills also work alone.
+There is one entry, `/aif-flow`. The upstream skills also work alone. [how-it-works.md](how-it-works.md) describes the
+steps for a user.
 
 | Command | Result |
 | --- | --- |
@@ -140,6 +144,27 @@ usage limit stops the run, at most one task is not complete.
 
 **Review.** The reviewer starts with a clean context. The flow reads only the last `aif-gate-result` block of a
 gate, not its prose.
+
+**State.** `scripts/flow.mjs` records only facts that the plan and Git do not have: the request, the start commit, the plan
+path, the gate results with their commit, and the number of complete `finish` steps. It calculates the next step from
+these facts each time. Thus a stop cannot make the state incorrect, and the script refuses a step in an incorrect sequence.
+
+- The record belongs to a branch, so two requests on two branches do not mix.
+- A result is for one commit. A new commit after the review needs a new review. After a correction for the review, only
+  the review runs again, because the checks run in each fix round and `verify` is expensive.
+- After three failed results of one gate, the agent asks the user. `auto.fix_rounds` is only for the mode without questions.
+
+**Guides.** `SKILL.md` is short. Each step has one file in `guides/flow/`, and the script prints its path. They are not in
+the folder of the skill, because that path is different for each agent, and a context summary can lose it.
+
+**Upstream skills.** The flow changes their behaviour only with text in the arguments, and a test makes sure that the
+upstream files still contain the functions that the guides use:
+
+- `HANDOFF_BRANCH_PREPARED: 1` and `HANDOFF_BRANCH_NAME` tell `aif-plan` to use the selected branch. It then names the plan
+  after the branch, so the other skills find it. Without `HANDOFF_MODE`, its questions about the request stay possible.
+- The plan has no commit groups, because `aif-implement` and `aif-commit` ask the user at each group. The agent makes the
+  commit of a task itself. Only the last commit uses `aif-commit`.
+- A bug also uses `aif-plan` and `aif-implement`, so all requests have the same steps. `aif-fix` only corrects blockers.
 
 ## 6. Autonomous mode
 
@@ -227,7 +252,7 @@ creates them again. If an `rc/` branch is open, the command gives a warning.
 - Each developer runs `scripts/tools.mjs install`. It runs `npm ci` without install scripts, because lefthook changes the
   hooks in its install script, also in a project with its own hook manager.
 - If the packages are not installed, lefthook only prints a warning and the commit passes. Thus `branch.mjs start` reports
-  this, and CI examples check the commits again. `/aif-flow` will check it at the start with `tools.mjs status`.
+  this, also at the start of `/aif-flow`, and CI examples check the commits again.
 - If the project has another hook manager, the wizard asks and does not replace it. lefthook renames an existing hook
   without a question, so `tools.mjs` looks for one before it starts lefthook.
 
@@ -254,7 +279,8 @@ describe an HTTP server.
 ## 12. Agents
 
 Claude Code has full support. opencode, Codex and Cursor get the same flow through `AGENTS.md` and skills, but
-hooks and subagents are not guaranteed. `CLAUDE.md` contains `@AGENTS.md`. No model name is fixed.
+hooks and subagents are not guaranteed. In Claude Code, a hook for the event `SessionStart` shows the open work after a
+context summary. `PreCompact` is not necessary, because the state is always in the file. `CLAUDE.md` contains `@AGENTS.md`. No model name is fixed.
 
 ## 13. Rules and lessons
 

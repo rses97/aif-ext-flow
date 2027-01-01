@@ -99,7 +99,7 @@ export class EpicWork {
    */
   startFeature(file, { number, base } = {}) {
     const { plan, features, step } = this.describe(file);
-    const feature = number === undefined ? step.feature : features.find(other => other.number === number);
+    const feature = number === undefined ? step.features[0] : features.find(other => other.number === number);
 
     if (!feature) {
       throw new UserError(number === undefined ? 'All features of the epic are merged.' : `The epic plan has no feature ${number}.`);
@@ -164,10 +164,10 @@ export class EpicWork {
     this.#findMerges(file, plan, base);
 
     const runs = readRuns(this.#project);
-    const features = plan.features.map(feature => ({ ...feature, status: this.#getStatus(file, feature, runs) }));
+    const features = this.#addOverlaps(file, base, plan.features.map(feature => ({ ...feature, status: this.#getStatus(file, feature, runs) })));
     const step = findEpicStep(features, { hasBranch: plan.branch !== null });
     const { planBase } = this.#epics.get(file);
-    const changedFiles = step.name === 'feature' && planBase && base ? findChangedPlanFiles(this.#project, step.feature.text, { from: planBase, to: base }) : [];
+    const changedFiles = step.name === 'start' && planBase && base ? findChangedPlanFiles(this.#project, step.features[0].text, { from: planBase, to: base }) : [];
 
     return { file, plan, features, step, changedFiles };
   }
@@ -245,9 +245,24 @@ export class EpicWork {
     return record ? 'delivered' : 'new';
   }
 
+  // The plan names the files of a feature that did not start, and Git knows the files of a complete one.
+  #addOverlaps(file, base, features) {
+    const delivered = base ? features.filter(feature => feature.status === 'delivered') : [];
+    const hasSameFiles = (feature, { number }) => {
+      const { commit } = this.#epics.get(file).features[number];
+      const start = commit && this.#repository.findCommonCommit(base, commit);
+
+      return Boolean(start) && findChangedPlanFiles(this.#project, feature.text, { from: start, to: commit }).length > 0;
+    };
+
+    return features.map(feature => ({
+      ...feature, overlaps: feature.status === 'new' ? delivered.filter(other => hasSameFiles(feature, other)).map(({ number }) => number) : [],
+    }));
+  }
+
   #assertCanStart(feature, features, step) {
     if (['continue', 'merge'].includes(step.name)) {
-      throw new UserError(`First complete feature ${step.feature.number}. Run "flow.mjs next" to see its next step.`);
+      throw new UserError(`First complete feature ${step.features[0].number}. Run "flow.mjs next" to see its next step.`);
     }
 
     if (feature.status !== 'new') {

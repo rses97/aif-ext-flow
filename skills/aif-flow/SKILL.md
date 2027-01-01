@@ -29,8 +29,10 @@ folder `guides/flow/` is in `.ai-factory/extensions/aif-workflow/`.
 1. Run `FLOW next`. If the branch has open work, ask the user: continue it, or start the new request on a new branch.
 2. Read only as much code as you need to decide the size.
    - **One plan:** the request has one result that a person can check and merge. A bug or a small task always has one plan.
-   - **Epic:** the request has two or more results that can be checked and merged alone.
-3. Ask the user one question that contains your proposal for the size, the branch name and its base. Do not ask about a
+   - **Epic:** the request has two or more results that can be checked and merged alone, and each one needs its own plan with
+     more than one task. Each feature costs its own plan, verify and review, so some small results together are one plan.
+3. Ask the user one question that contains your proposal for the size, the branch name and its base. An
+   epic in the flow `simple` has no branch. Do not ask about a
    part that the request already decides, for example the size after `single`. If the size is an epic, follow
    `guides/flow/epic-plan.md` now, and not the next steps.
 4. Create the branch: `node .ai-factory/extensions/aif-workflow/scripts/branch.mjs start <type>/<text>`. Use `bugfix/` for

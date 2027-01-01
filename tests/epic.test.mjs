@@ -47,7 +47,7 @@ function createEpic(t, kind, groups) {
   }
 
   writeFiles(project, { [EPIC_FILE]: formatEpicPlan(isStaged ? EPIC_BRANCH : 'none') });
-  assertEpicStep(flow(project, 'epic', EPIC_FILE), 'feature feature 1');
+  assertEpicStep(flow(project, 'epic', EPIC_FILE), 'start feature 1');
 
   return project;
 }
@@ -127,9 +127,9 @@ test('simple: a dependent feature waits for the merge, and each type of merge is
 
   assertRefused(project, ['feature', '3'], /depends on work that is not merged: feature 1/);
   flow(project, 'feature');
-  assertEpicStep(completeFeature(project, { 'src/part-1.txt': 'one\n' }), 'feature feature 2');
+  assertEpicStep(completeFeature(project, { 'src/part-1.txt': 'one\n' }), 'start feature 2');
   flow(project, 'feature');
-  assertEpicStep(completeFeature(project, { 'src/part-2.txt': 'two\n' }), 'wait feature 1');
+  assertEpicStep(completeFeature(project, { 'src/part-2.txt': 'two\n' }), 'wait feature 1, 2');
   assertRefused(project, ['feature'], /already complete, but it is not merged/);
 
   acceptRequest(t, project, 'feature/part-2', MERGES['new commits']);
@@ -145,6 +145,26 @@ test('simple: a dependent feature waits for the merge, and each type of merge is
   completeFeature(project, { 'src/part-1.txt': 'one and three\n' });
   acceptRequest(t, project, 'feature/part-3', MERGES['a merge commit']);
   assertEpicStep(flow(project, 'next'), 'close');
+});
+
+test('simple: a feature waits when a complete one changed the same files', t => {
+  const project = createEpic(t, 'simple');
+
+  writeFiles(project, { [EPIC_FILE]: formatEpicPlan('none', [formatFeature(1), formatFeature(2, { files: 'src/' }), formatFeature(3)]) });
+  flow(project, 'epic', EPIC_FILE);
+  flow(project, 'feature');
+  const output = completeFeature(project, { 'src/part-1.txt': 'one\n' });
+
+  assert.match(output, /Part 2 \(feature\/part-2\): not started, changes the same files as feature 1\n/);
+  assertEpicStep(output, 'start feature 3');
+  flow(project, 'feature');
+  const waiting = completeFeature(project, { 'src/part-3.txt': 'three\n' });
+
+  assertEpicStep(waiting, 'wait feature 1, 3');
+  assert.match(waiting, /run "flow\.mjs merged <number>"/);
+  acceptRequest(t, project, 'feature/part-1', MERGES['one commit']);
+  acceptRequest(t, project, 'feature/part-3', MERGES['one commit']);
+  assertEpicStep(flow(project, 'next'), 'start feature 2');
 });
 
 test('a merge with a correction of the reviewer is found, and a hidden one can be recorded', t => {
@@ -176,10 +196,10 @@ test('a network problem stops "next" for an epic, but not "close" and the hook',
 
   flow(project, 'feature');
   git(project, ['remote', 'set-url', 'origin', path.join(project, 'missing')]);
-  assertEpicStep(completeFeature(project, { 'src/part-1.txt': 'one\n' }), 'feature feature 2');
+  assertEpicStep(completeFeature(project, { 'src/part-1.txt': 'one\n' }), 'start feature 2');
   assertRefused(project, ['next'], /cannot read "origin"[\s\S]*--offline/);
-  assertEpicStep(flow(project, 'next', '--offline'), 'feature feature 2');
-  assert.match(flow(project, 'next', '--hook'), /^This project has open work[\s\S]*Next step: epic, feature feature 2/);
+  assertEpicStep(flow(project, 'next', '--offline'), 'start feature 2');
+  assert.match(flow(project, 'next', '--hook'), /^This project has open work[\s\S]*Next step: epic, start feature 2/);
 });
 
 test('work that grows becomes the first feature of an epic', t => {
@@ -200,7 +220,7 @@ test('work that grows becomes the first feature of an epic', t => {
   assert.match(flow(project, 'next'), /feature 1\nRequest:\nFeature 1: Part 1/);
   assertEpicStep(completeFeature(project, { 'src/part-1.txt': 'complete\n' }), 'merge feature 1');
   squash(project, 'feature/part-1');
-  assertEpicStep(flow(project, 'next'), 'feature feature 2');
+  assertEpicStep(flow(project, 'next'), 'start feature 2');
 });
 
 test('the plan of a feature is old when the base changes a file that it names', t => {
@@ -280,8 +300,8 @@ test('with two open epics, the selected branch decides', t => {
 });
 
 test('an epic without a branch continues with independent work, and one with a branch merges first', () => {
-  const features = [{ number: 1, dependsOn: [], status: 'delivered' }, { number: 2, dependsOn: [], status: 'new' }];
+  const features = [{ number: 1, dependsOn: [], overlaps: [], status: 'delivered' }, { number: 2, dependsOn: [], overlaps: [], status: 'new' }];
 
-  assert.equal(findEpicStep(features, { hasBranch: false }).name, 'feature');
+  assert.equal(findEpicStep(features, { hasBranch: false }).name, 'start');
   assert.equal(findEpicStep(features, { hasBranch: true }).name, 'merge');
 });

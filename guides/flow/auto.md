@@ -50,6 +50,7 @@ END_OF_REASON
   They refuse a shared branch:
   - `select <branch>`, and not `git switch`;
   - `commit`, and not `git commit`. Add the files first. The standard input is the message;
+  - `unstage <file>`, and not `git restore --staged`;
   - `request --into <base>`, and not `gh` or `glab`. The standard input is the title, an empty line and the description.
 - To delete a file of the project, use `FLOW remove <file>`. To move a file, write the new one and remove the old one.
 - Then continue with the next task that the script shows. If it needs the blocked task, block it also.

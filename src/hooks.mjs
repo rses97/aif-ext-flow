@@ -20,6 +20,12 @@ const HOOK_MANAGERS = {
   captainhook: ['captainhook.json'],
 };
 
+/** The settings of all hook managers, as patterns. A local file of lefthook also adds commands to a hook. */
+export const HOOK_FILES = [
+  ...Object.values(HOOK_MANAGERS).flat().map(file => (file === '.husky' ? '.husky/**' : file)),
+  ...LEFTHOOK_FILES.map(file => file.replace('lefthook.', 'lefthook-local.')),
+];
+
 const readIfExists = (project, file) => (existsSync(path.join(project, file)) ? readFileSync(path.join(project, file), 'utf8') : '');
 
 const isOwnLefthookFile = (project, file) => file === 'lefthook.yml' && readIfExists(project, file).includes('# aif-workflow:start');

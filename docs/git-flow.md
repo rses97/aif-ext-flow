@@ -99,6 +99,7 @@ These commands are for agents in the mode `auto`. They also refuse each branch t
 | Command | Result |
 | --- | --- |
 | `select <branch>` | selects a branch on this computer |
+| `unstage <file>` | removes a file from the next commit. The file itself does not change |
 | `commit` | makes a commit of the staged files. The standard input is the message. Hooks always run |
 | `request --into <base>` | pushes the branch, and creates a draft request in the repository of `origin` with `gh` or `glab`. It needs `git.draft_request: true` and `git.host`. The standard input is the title, an empty line and the description |
 

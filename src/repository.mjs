@@ -199,6 +199,14 @@ export class Repository {
     this.#call(['commit', '--quiet', '--file', '-'], { input: message });
   }
 
+  /**
+   * Removes a file from the next commit. The file itself stays as it is.
+   * @param {string} file - A path, relative to the root folder of the project.
+   */
+  unstage(file) {
+    this.#call(['restore', '--staged', '--', `:(literal)${file}`]);
+  }
+
   /** @param {string} name - A branch on this computer. */
   select(name) {
     this.#call(['switch', '--quiet', '--no-guess', name]);

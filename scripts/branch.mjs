@@ -19,6 +19,7 @@ const USAGE = `Usage: node branch.mjs <command> [options]
     --into <branch>        the epic branch
     --message <text>       the message of the commit
   select <branch>          select a work branch. It refuses a shared branch
+  unstage <file>           remove a file from the next commit. The file itself does not change
   commit                   make a commit of the staged files in a work branch. The standard input is the message
   request                  push the selected work branch, and create a draft request, if flow.yaml permits it
                            The standard input is the title in the first line, and then the description
@@ -45,6 +46,14 @@ const COMMANDS = {
   refresh: { options: ['offline'], run: refreshEpic },
   squash: { options: ['into', 'message', 'offline'], necessary: ['into', 'message'], run: squashFeature },
   select: { options: [], run: selectBranch },
+  unstage: {
+    options: [],
+    run({ repository }, file) {
+      repository.unstage(file);
+
+      return `The next commit does not contain "${file}".`;
+    },
+  },
   commit: { options: [], hasNoName: true, run: context => commitWork(context, readInput(USAGE)) },
   request: {
     options: ['into'],

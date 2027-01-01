@@ -74,9 +74,12 @@ node $auto start "Add an export of the orders as CSV"
   switches off all permission checks.
 - The list permits changes inside the project, the scripts of this extension, some local Git commands, and the commands from
   `checks`. `node $auto permissions` shows it.
-- It forbids `git switch`, `git commit`, `git push`, `gh`, `glab`, a release, and a change of `flow.yaml`. The agent uses
-  `branch.mjs` for a selection, a commit, a push and a draft request. These commands accept only a work branch, and the last
-  two also need `git.push` and `git.draft_request`.
+- It forbids `git switch`, `git commit`, `git restore`, `git push`, `gh`, `glab`, a release, and a change of `flow.yaml`. The
+  agent uses `branch.mjs` for this work. Its commands for a selection, a commit, a push and a draft request accept only a work
+  branch, and the last two also need `git.push` and `git.draft_request`.
+- It also forbids a change of the folders `.claude/`, `.agents/`, `.opencode/`, `.codex/` and `.cursor/`, of Git hooks and of MCP
+  settings, because these files give permissions or start programs, also after the run. Thus a request that changes a skill is
+  blocked. Do it in the normal mode.
 - It permits a check only with its exact text, without more arguments. It cannot contain a check with `*`, and `start` names such
   a check. Put its command into a script or a build file.
 - `auto.budget` in `flow.yaml` stops the run at this cost in US dollars. Claude Code estimates the cost itself, and the real

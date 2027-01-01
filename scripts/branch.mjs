@@ -27,6 +27,7 @@ const commands = {
     run(project, settings, name, options) {
       const result = startBranch(project, settings, name, options);
       const notes = findToolProblems(project, settings).map(problem => `Tell the user: ${problem}`);
+
       return [result, ...notes].join('\n');
     },
   },
@@ -39,13 +40,22 @@ function run() {
   const { values, positionals: [commandName, name, ...rest] } = readArguments({
     epic: { type: 'string' }, base: { type: 'string' }, into: { type: 'string' }, message: { type: 'string' }, offline: { type: 'boolean' },
   }, usage);
-  if (values.help) return console.log(usage);
+
+  if (values.help) {
+    return console.log(usage);
+  }
+
   const command = Object.hasOwn(commands, commandName ?? '') ? commands[commandName] : null;
   const isCorrect = command && rest.length === 0 && (name || command.nameIsOptional)
     && Object.keys(values).every(option => command.options.includes(option))
     && (command.necessary ?? []).every(option => values[option]);
-  if (!isCorrect) throw new UserError(`The arguments are incorrect.\n\n${usage}`);
+
+  if (!isCorrect) {
+    throw new UserError(`The arguments are incorrect.\n\n${usage}`);
+  }
+
   const project = findProject();
+
   return console.log(command.run(project, readConfig(project).config.git, name, values));
 }
 

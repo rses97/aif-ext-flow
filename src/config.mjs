@@ -18,7 +18,10 @@ const expected = {
 };
 
 const keyName = keys => keys.reduce((name, key) => {
-  if (typeof key === 'number') return `${name}[${key + 1}]`;
+  if (typeof key === 'number') {
+    return `${name}[${key + 1}]`;
+  }
+
   return name ? `${name}.${key}` : key;
 }, '');
 
@@ -28,14 +31,23 @@ const isPlainText = node => isScalar(node) && typeof node.value === 'string' && 
 function findNearestNode(document, keys) {
   let nearest = null;
   let parent = document.contents;
+
   for (const key of keys) {
-    if (isAlias(parent)) parent = parent.resolve(document);
+    if (isAlias(parent)) {
+      parent = parent.resolve(document);
+    }
+
     const pair = isMap(parent) ? parent.items.find(item => String(item.key.value) === key) : null;
     const next = isSeq(parent) ? parent.items[key] : pair?.value;
-    if (!next) break;
+
+    if (!next) {
+      break;
+    }
+
     nearest = pair?.key ?? next;
     parent = next;
   }
+
   return nearest;
 }
 
@@ -45,6 +57,7 @@ export function defaultConfig() {
 
 export function parseConfig(text, file = configFile) {
   const { value, document } = parseYaml(text, file, schema, findConflicts);
+
   return { text, config: value, document };
 }
 
@@ -56,7 +69,10 @@ export function parseYaml(text, file, rules, findProblems = () => []) {
   const report = (offset, message) => problems.push({ line: lines.linePos(offset ?? 0).line, message });
 
   if (document.errors.length > 0) {
-    for (const error of document.errors) report(error.pos[0], `The YAML text is incorrect. ${error.message}`);
+    for (const error of document.errors) {
+      report(error.pos[0], `The YAML text is incorrect. ${error.message}`);
+    }
+
     fail();
   }
 
@@ -67,54 +83,100 @@ export function parseYaml(text, file, rules, findProblems = () => []) {
 
   function incorrect(node, keys, message) {
     report(node?.range?.[0], keys.length > 0 ? `"${keyName(keys)}" ${message}.` : `The file ${message}.`);
+
     return undefined;
   }
 
   function read(input, rule, keys, position) {
     const node = isAlias(input) ? input.resolve(document) : input;
     const empty = !node || (isScalar(node) && node.value === null);
+
     if (empty) {
       // A key without a value is the same as no key, but only if "null" has no other meaning.
-      if (rule.nullable && node) return null;
-      if (rule.type === 'group') return readGroup(null, rule, keys, node ?? position);
-      if (rule.fallback === undefined || rule.required) return incorrect(node ?? position, keys, 'is necessary');
+      if (rule.nullable && node) {
+        return null;
+      }
+
+      if (rule.type === 'group') {
+        return readGroup(null, rule, keys, node ?? position);
+      }
+
+      if (rule.fallback === undefined || rule.required) {
+        return incorrect(node ?? position, keys, 'is necessary');
+      }
+
       return structuredClone(rule.fallback);
     }
+
     switch (rule.type) {
       case 'text': {
-        if (!isPlainText(node)) return incorrect(node, keys, `must be ${expected.text}`);
+        if (!isPlainText(node)) {
+          return incorrect(node, keys, `must be ${expected.text}`);
+        }
+
         const problem = rule.problem?.(node.value);
+
         return problem ? incorrect(node, keys, problem) : node.value;
       }
+
       case 'choice':
-        if (isScalar(node) && rule.values.includes(node.value)) return node.value;
+        if (isScalar(node) && rule.values.includes(node.value)) {
+          return node.value;
+        }
+
         return incorrect(node, keys, `must be one of these values: ${rule.values.join(', ')}`);
       case 'flag':
-        if (isScalar(node) && typeof node.value === 'boolean') return node.value;
+        if (isScalar(node) && typeof node.value === 'boolean') {
+          return node.value;
+        }
+
         return incorrect(node, keys, `must be ${expected.flag}`);
+
       case 'number': {
         const correct = isScalar(node) && typeof node.value === 'number' && Number.isFinite(node.value) && node.value > 0
           && (!rule.whole || Number.isInteger(node.value));
-        if (correct) return node.value;
+
+        if (correct) {
+          return node.value;
+        }
+
         return incorrect(node, keys, `must be a ${rule.whole ? 'whole ' : ''}number that is more than 0`);
       }
+
       case 'list':
-        if (!isSeq(node)) return incorrect(node, keys, `must be ${expected.list}`);
-        if (rule.required && node.items.length === 0) return incorrect(node, keys, 'must have one item or more');
+        if (!isSeq(node)) {
+          return incorrect(node, keys, `must be ${expected.list}`);
+        }
+
+        if (rule.required && node.items.length === 0) {
+          return incorrect(node, keys, 'must have one item or more');
+        }
+
         return node.items.map((item, index) => read(item, rule.of, [...keys, index], node));
       case 'map':
-        if (!isMap(node)) return incorrect(node, keys, `must be ${expected.map}`);
+        if (!isMap(node)) {
+          return incorrect(node, keys, `must be ${expected.map}`);
+        }
+
         return Object.fromEntries(node.items.map(({ key, value }) => {
           const name = String(key.value ?? key);
           const problem = rule.keyProblem?.(name);
-          if (problem) incorrect(key, [...keys, name], problem);
+
+          if (problem) {
+            incorrect(key, [...keys, name], problem);
+          }
+
           return [name, read(value, rule.of, [...keys, name], key)];
         }));
       case 'group':
-        if (rule.canBeOff && isScalar(node) && (node.value === 'off' || node.value === false)) return 'off';
+        if (rule.canBeOff && isScalar(node) && (node.value === 'off' || node.value === false)) {
+          return 'off';
+        }
+
         if (!isMap(node)) {
           return incorrect(node, keys, `must be ${expected.group}${rule.canBeOff ? ' or "off"' : ''}`);
         }
+
         return readGroup(node, rule, keys, node);
       default:
         throw new Error(`Unknown type "${rule.type}" in the schema.`);
@@ -124,30 +186,52 @@ export function parseYaml(text, file, rules, findProblems = () => []) {
   function readGroup(node, rule, keys, position) {
     const known = Object.keys(rule.keys);
     const values = new Map();
+
     for (const { key, value } of node?.items ?? []) {
       const name = String(key.value ?? key);
-      if (known.includes(name)) values.set(name, value ?? key);
-      else incorrect(key, [...keys, name], `is not a known key. The known keys here are: ${known.join(', ')}`);
+
+      if (known.includes(name)) {
+        values.set(name, value ?? key);
+      } else {
+        incorrect(key, [...keys, name], `is not a known key. The known keys here are: ${known.join(', ')}`);
+      }
+
       // The parser gives no node for "key:" without a value in some positions.
-      if (value === null) values.delete(name);
+      if (value === null) {
+        values.delete(name);
+      }
     }
+
     return Object.fromEntries(known.map(name => [name, read(values.get(name), rule.keys[name], [...keys, name], position)]));
   }
 
   const value = read(document.contents, rules, [], null);
-  if (problems.length > 0) fail();
+
+  if (problems.length > 0) {
+    fail();
+  }
+
   for (const [keys, message] of findProblems(value)) {
     incorrect(findNearestNode(document, keys), keys, message);
   }
-  if (problems.length > 0) fail();
+
+  if (problems.length > 0) {
+    fail();
+  }
+
   return { value, document };
 }
 
 // Returns null when the project has no configuration.
 export function readConfig(project) {
   const file = path.join(project, configFile);
-  if (!existsSync(file)) return null;
+
+  if (!existsSync(file)) {
+    return null;
+  }
+
   const text = readFileSync(file, 'utf8');
+
   return parseConfig(text);
 }
 
@@ -169,48 +253,86 @@ const comments = {
 export function createConfigText(config) {
   const visible = structuredClone(config);
   const { git } = visible;
-  if (git.flow !== 'own') delete git.rules;
-  if (git.flow === 'simple') git.branches = { production: git.branches.production };
+
+  if (git.flow !== 'own') {
+    delete git.rules;
+  }
+
+  if (git.flow === 'simple') {
+    git.branches = { production: git.branches.production };
+  }
+
   const document = new Document(visible);
+
   document.commentBefore = header;
+
   for (const [name, comment] of Object.entries(comments)) {
     const node = document.getIn(name.split('.'), true);
-    if (node) node.comment = ` ${comment}`;
+
+    if (node) {
+      node.comment = ` ${comment}`;
+    }
   }
-  for (const pair of document.contents.items.slice(1)) pair.key.spaceBefore = true;
+
+  for (const pair of document.contents.items.slice(1)) {
+    pair.key.spaceBefore = true;
+  }
+
   return print(document);
 }
 
 // Changes only the keys that are different, so the other lines and the comments stay.
 export function changeConfigText({ text, document, config: before }, after) {
-  if (isDeepStrictEqual(before, after)) return text;
-  if (!isMap(document.contents)) return createConfigText(after);
+  if (isDeepStrictEqual(before, after)) {
+    return text;
+  }
+
+  if (!isMap(document.contents)) {
+    return createConfigText(after);
+  }
+
   const visit = (from, to, keys) => {
     for (const key of Object.keys(to)) {
-      if (isDeepStrictEqual(from[key], to[key])) continue;
+      if (isDeepStrictEqual(from[key], to[key])) {
+        continue;
+      }
+
       const next = [...keys, key];
       const canMerge = keys.length < 2 && [from[key], to[key]].every(value => value && typeof value === 'object' && !Array.isArray(value))
         && key !== 'areas' && isMap(document.getIn(next, true));
-      if (canMerge) visit(from[key], to[key], next);
-      else setValue(document, next, to[key]);
+
+      if (canMerge) {
+        visit(from[key], to[key], next);
+      } else {
+        setValue(document, next, to[key]);
+      }
     }
   };
+
   visit(before, after, []);
+
   return print(document);
 }
 
 function setValue(document, keys, value) {
   const node = document.getIn(keys, true);
+
   // A simple value keeps its comment only when its node stays.
   if (isScalar(node) && (value === null || typeof value !== 'object')) {
     node.value = value;
+
     return;
   }
+
   // "git:" without a value has no map, so it cannot get a child.
   for (let end = 1; end < keys.length; end += 1) {
     const parent = keys.slice(0, end);
-    if (!isMap(document.getIn(parent, true))) document.setIn(parent, document.createNode({}));
+
+    if (!isMap(document.getIn(parent, true))) {
+      document.setIn(parent, document.createNode({}));
+    }
   }
+
   document.setIn(keys, document.createNode(value));
 }
 

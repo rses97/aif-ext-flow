@@ -17,9 +17,17 @@ test('the name rules agree with Conventional Branch 1.1.0', () => {
     'Feature/add-login', 'feature/new--login', 'feature/-new-login', 'feature/new-login-', 'release/v1.-2.0', 'release/v1.2.0.',
     'fix/header bug', 'fix/header_bug', 'unknown/some-task', 'feature', 'feature/', 'feature/a/b', 'feature/ABC-12-x', 'main',
   ];
-  for (const name of correct) assert.equal(findNameProblem(name, conventional), null, name);
-  for (const name of incorrect) assert.equal(typeof findNameProblem(name, conventional), 'string', name);
+
+  for (const name of correct) {
+    assert.equal(findNameProblem(name, conventional), null, name);
+  }
+
+  for (const name of incorrect) {
+    assert.equal(typeof findNameProblem(name, conventional), 'string', name);
+  }
+
   const keep = { ...conventional, ticket_case: 'keep' };
+
   assert.equal(findNameProblem('feature/ABC-12-export', keep), null);
   assert.equal(typeof findNameProblem('feature/ABC-12-Export', keep), 'string');
 });
@@ -28,8 +36,10 @@ for (const [flow, base] of [['staged', 'integration'], ['simple', 'main']]) {
   test(`${flow}: start creates the branch from the newest base`, t => {
     const project = makeProject(t, { flow });
     const other = cloneProject(t, project);
+
     git(other, ['switch', '--quiet', base]);
     const newest = commit(other, 'feat: work of another person', { 'other.txt': 'x\n' });
+
     git(other, ['push', '--quiet', 'origin', base]);
 
     assert.match(runScript(project, 'branch', 'start', 'feature/ABC-12-export'), new RegExp(`Created the branch "feature/abc-12-export" from origin/${base}`));
@@ -60,6 +70,7 @@ for (const [flow, base] of [['staged', 'integration'], ['simple', 'main']]) {
     refuse('feature/there', /"feature\/there" already exists in "origin"/);
 
     const start = hashOf(project, base);
+
     git(project, ['switch', '--quiet', base]);
     commit(project, 'feat: a mistake');
     refuse('feature/a', new RegExp(`The local branch "${base}" has 1 commit that "origin" does not have`));
@@ -71,6 +82,7 @@ for (const [flow, base] of [['staged', 'integration'], ['simple', 'main']]) {
 
   test(`${flow}: start refuses a base that is possibly old`, t => {
     const project = makeProject(t, { flow });
+
     git(project, ['remote', 'set-url', 'origin', '/does/not/exist']);
     assertRefused(project, ['start', 'feature/a'], /Git cannot read "origin", so the base is possibly old/);
     assert.match(runScript(project, 'branch', 'start', 'feature/a', '--offline'), /Created the branch/);
@@ -78,6 +90,7 @@ for (const [flow, base] of [['staged', 'integration'], ['simple', 'main']]) {
 
   test(`${flow}: start works without a remote, and needs the base`, t => {
     const project = makeProject(t, { flow }, { origin: false });
+
     runScript(project, 'branch', 'start', 'chore/a');
     git(project, ['branch', '--quiet', '-D', base]);
     assertRefused(project, ['start', 'chore/b'], new RegExp(`The branch "${base}" does not exist`));
@@ -86,6 +99,7 @@ for (const [flow, base] of [['staged', 'integration'], ['simple', 'main']]) {
 
 test('own: start uses the base and the pattern of the project', t => {
   const project = makeProject(t, { flow: 'own', rules: 'file.txt', branch_names: '^task/[A-Z]+-\\d+$' });
+
   assertRefused(project, ['start', 'task/ABC-1'], /give the base with "--base <branch>"/);
   assertRefused(project, ['start', 'feature/a', '--base', 'main'], /does not match "git\.branch_names"/);
   assertRefused(project, ['start', 'task/ABC-1', '--base', 'missing'], /"missing" does not exist/);
@@ -95,6 +109,7 @@ test('own: start uses the base and the pattern of the project', t => {
 
 test('check examines the current branch or a given name', t => {
   const project = makeProject(t, { flow: 'staged' });
+
   assert.match(runScript(project, 'branch', 'check'), /"main" is a shared branch/);
   assert.match(runScript(project, 'branch', 'check', 'staging'), /shared branch/);
   assertRefused(project, ['check', 'my-work'], /must start with a type/);
@@ -110,7 +125,11 @@ test('the script refuses arguments that it does not know', t => {
     [], ['begin'], ['constructor'], ['start'], ['start', 'feature/a', 'b'], ['start', 'feature/a', '--into', 'epic/x'],
     ['start', 'feature/a', '--force'], ['squash', 'feature/a', '--into', 'epic/a'],
   ];
-  for (const args of incorrect) assertRefused(project, args, /Usage: node branch\.mjs/);
+
+  for (const args of incorrect) {
+    assertRefused(project, args, /Usage: node branch\.mjs/);
+  }
+
   assert.match(runScript(project, 'branch', '--help'), /Usage:/);
   assert.equal(tryScript(project, 'branch', 'start', 'feature/a', '--base', 'main').code, 1);
   assert.match(tryNode('/', [`${repoRoot}scripts/branch.mjs`, 'check']).output, /flow\.yaml does not exist in this folder or above it/);

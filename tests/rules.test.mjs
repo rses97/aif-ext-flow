@@ -30,6 +30,7 @@ function commitAll(project) {
 
 function makeProject(t) {
   const project = copyProject(t, 'monorepo');
+
   writeFiles(project, {
     '.ai-factory/flow.yaml': settings,
     '.ai-factory/RULES.md': rule('Main'),
@@ -42,12 +43,15 @@ function makeProject(t) {
     '.ai-factory.json': { agents: [{ id: 'claude', skillsDir: '.claude/skills' }] },
   });
   commitAll(project);
+
   return project;
 }
 
 function show(project, args = [], folder = '.') {
   const { code, output } = tryNode(path.join(project, folder), [script, ...args]);
+
   assert.equal(code, 0, output);
+
   return output;
 }
 
@@ -59,8 +63,10 @@ const api = [...shared, 'areas/api/rules/orders.md'];
 
 test('a change in one area lists the shared rules and the rules of this area', t => {
   const project = makeProject(t);
+
   writeFiles(project, { 'apps/web/src/order-row.js': 'export {};\n' });
   const output = show(project);
+
   assert.deepEqual(listed(output), web);
   assert.match(output, /^Changed files after main: 1$/m);
   assert.match(output, /^Areas: web$/m);
@@ -82,7 +88,11 @@ test('the paths select the rules before a change', t => {
     [['apps/api/'], api],
     [['apps'], [...web, 'areas/api/rules/orders.md']],
   ];
-  for (const [args, expected] of cases) assert.deepEqual(listed(show(project, args)), expected, args.join(' '));
+
+  for (const [args, expected] of cases) {
+    assert.deepEqual(listed(show(project, args)), expected, args.join(' '));
+  }
+
   assert.match(show(project), /Give the paths that you will change/);
   // The script can start in a folder of the project.
   assert.deepEqual(listed(show(project, ['orders/new.py'], 'apps/api')), api);
@@ -91,12 +101,23 @@ test('the paths select the rules before a change', t => {
 test('the script finds commits, staged files, new files, deleted files and moved files', t => {
   const project = makeProject(t);
   const changes = {
-    commit() { writeFiles(project, { 'apps/api/orders/ü b.py': '\n' }); commitAll(project); },
-    staged() { writeFiles(project, { 'apps/api/pyproject.toml': '\n' }); git(project, ['add', '--all']); },
-    untracked() { writeFiles(project, { 'apps/api/new.py': '\n' }); },
-    deleted() { rmSync(path.join(project, 'apps/api/pyproject.toml')); },
-    moved() { git(project, ['mv', 'apps/api/pyproject.toml', 'moved.toml']); },
+    commit() {
+      writeFiles(project, { 'apps/api/orders/ü b.py': '\n' }); commitAll(project);
+    },
+    staged() {
+      writeFiles(project, { 'apps/api/pyproject.toml': '\n' }); git(project, ['add', '--all']);
+    },
+    untracked() {
+      writeFiles(project, { 'apps/api/new.py': '\n' });
+    },
+    deleted() {
+      rmSync(path.join(project, 'apps/api/pyproject.toml'));
+    },
+    moved() {
+      git(project, ['mv', 'apps/api/pyproject.toml', 'moved.toml']);
+    },
   };
+
   for (const [name, change] of Object.entries(changes)) {
     git(project, ['switch', '--quiet', '--create', name, 'main']);
     change();
@@ -108,6 +129,7 @@ test('the script finds commits, staged files, new files, deleted files and moved
 
 test('the base branch comes from the configuration', t => {
   const project = makeProject(t);
+
   git(project, ['switch', '--quiet', '--create', 'integration']);
   writeFiles(project, { 'apps/api/new.py': '\n' });
   commitAll(project);
@@ -128,6 +150,7 @@ test('the base branch comes from the configuration', t => {
 
 test('the copy of the remote branch is more important than the local branch', t => {
   const project = makeProject(t);
+
   git(project, ['update-ref', 'refs/remotes/origin/main', 'main']);
   writeFiles(project, { 'apps/api/new.py': '\n' });
   commitAll(project);
@@ -136,8 +159,10 @@ test('the copy of the remote branch is more important than the local branch', t 
 
 test('a rule with an incorrect header stays visible', t => {
   const project = makeProject(t);
+
   writeFiles(project, { '.ai-factory/areas/web/rules/rows.md': rule('Rows', 'when: rows\npath: [a]') });
   const output = show(project, ['apps/web/src/other.js']);
+
   assert.deepEqual(listed(output), web);
   assert.match(output, /Tell the user about these problems:\n- \.ai-factory\/areas\/web\/rules\/rows\.md:3: "path" is not a known key/);
   assert.deepEqual(listed(show(project, ['apps/api/new.py'])), api);
@@ -145,6 +170,7 @@ test('a rule with an incorrect header stays visible', t => {
 
 test('--check finds each problem', t => {
   const project = makeProject(t);
+
   assert.match(show(project, ['--check']), /The rules are correct\. Number of files: 6\./);
   writeFiles(project, {
     '.ai-factory/flow.yaml': `${settings.replace('[web-forms]', '[web-forms, missing]').replace("'apps/api/**'", "'apps/api/**', 'apps/none/**'")}rules: { max_lines: 9 }\n`,
@@ -160,6 +186,7 @@ test('--check finds each problem', t => {
     '.ai-factory/patches/2026-01-01-10.00.md': '# Lesson\n\n**Rule:** .ai-factory/rules/gone.md\n',
   });
   const { code, output } = tryNode(project, [script, '--check']);
+
   assert.equal(code, 1);
   assert.deepEqual(output.trim().replaceAll('.ai-factory/', '').split('\n'), [
     'rules/empty.md: The file is empty.',
@@ -178,6 +205,7 @@ test('--check finds each problem', t => {
 
 test('--map shows all rules, and --lessons shows the open and the general lessons', t => {
   const project = makeProject(t);
+
   assert.match(show(project, ['--map']), /Shared rules:\n- .*RULES\.md\n[\s\S]*make\.md \(Makefile\)\n\nArea web \(apps\/web\/\*\*\):\n[\s\S]*Area api/);
   writeFiles(project, {
     '.ai-factory/patches/2026-01-01-10.00.md': '# Open\n\n## Problem\n',
@@ -185,6 +213,7 @@ test('--map shows all rules, and --lessons shows the open and the general lesson
     '.ai-factory/patches/2026-01-03-10.00.md': '# Closed\n\n**Rule:** none, single case\n',
   });
   const output = show(project, ['--lessons']);
+
   assert.equal(output, [
     'Lessons without a decision:', '- .ai-factory/patches/2026-01-01-10.00.md - Open', '',
     'General lessons:', '- .ai-factory/patches/2026-01-02-10.00.md - General', '',
@@ -203,17 +232,21 @@ test('incorrect calls give an error without a stack trace', t => {
     [project, ['../other'], /is outside the project/],
     [empty, [], /flow\.yaml does not exist in this folder or above it/],
   ];
+
   for (const [folder, args, message] of cases) {
     const { code, output } = tryNode(folder, [script, ...args]);
+
     assert.equal(code, 1, args.join(' '));
     assert.match(output, message);
     assert.doesNotMatch(output, /\n\s+at /);
   }
+
   assert.match(show(project, ['--help']), /^Usage:/);
 });
 
 test('a project without a commit or without a repository works', t => {
   const project = copyProject(t, 'monorepo');
+
   writeFiles(project, { '.ai-factory/flow.yaml': settings });
   assert.match(show(project), /^Areas: web, api$/m);
   rmSync(path.join(project, '.git'), { recursive: true });
@@ -234,9 +267,16 @@ test('the patterns select files', () => {
     ['pages/[id]/(x)+.js', ['pages/[id]/(x)+.js'], ['pages/i/x.js']],
     ['file?.txt', ['file1.txt'], ['file.txt', 'file/.txt']],
   ];
+
   for (const [pattern, yes, no] of cases) {
     const matches = makeMatcher([pattern]);
-    for (const file of yes) assert.equal(matches(file), true, `${pattern}: ${file}`);
-    for (const file of no) assert.equal(matches(file), false, `${pattern}: ${file}`);
+
+    for (const file of yes) {
+      assert.equal(matches(file), true, `${pattern}: ${file}`);
+    }
+
+    for (const file of no) {
+      assert.equal(matches(file), false, `${pattern}: ${file}`);
+    }
   }
 });

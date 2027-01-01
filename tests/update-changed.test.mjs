@@ -8,10 +8,12 @@ import { aiFactory, tryAiFactory, writeFiles } from './support/sandbox.mjs';
 
 test('an update shows the difference of a changed file, and asks', t => {
   const { repository, project } = installOldVersion(t, 'empty');
+
   writeFiles(project, { [contextFile]: 'My line.\n', '.ai-factory/old-rules.md': 'My old rules.\n' });
   publishNextVersion(repository);
 
   const refused = aiFactory(project, ['flow', 'update'], answer('n', 'n', 'y'));
+
   assert.match(refused, /-My line\.\n\s+\+New global rules\./);
   assert.match(refused, /Replace it\?/);
   assert.match(refused, /Delete it\?/);
@@ -29,10 +31,12 @@ test('an update shows the difference of a changed file, and asks', t => {
 
 test('an update without questions keeps a changed file and a deleted file', t => {
   const { repository, project } = installOldVersion(t, 'empty');
+
   writeFiles(project, { [contextFile]: 'My line.\n' });
   rmSync(path.join(project, 'AGENTS.md'));
   publishNextVersion(repository);
   const output = aiFactory(project, ['flow', 'update', '--defaults']);
+
   assert.ok(output.includes(`Not changed, because it contains your changes: ${contextFile}`));
   assert.ok(output.includes('Not changed, because it contains your changes: the aif-workflow block in AGENTS.md'));
   assert.equal(readProject(project, contextFile), 'My line.\n');
@@ -41,9 +45,11 @@ test('an update without questions keeps a changed file and a deleted file', t =>
 
 test('different line ends are not a change of the user', t => {
   const { repository, project } = installOldVersion(t, 'empty');
+
   for (const file of ['AGENTS.md', contextFile]) {
     writeFiles(project, { [file]: readProject(project, file).replaceAll('\n', '\r\n') });
   }
+
   publishNextVersion(repository);
   aiFactory(project, ['flow', 'update', '--defaults']);
   assert.equal(readProject(project, contextFile), 'New global rules.\r\n');
@@ -53,11 +59,13 @@ test('different line ends are not a change of the user', t => {
 test('an update needs a configuration and a source', t => {
   const { repository, project } = installExtension(t, 'empty');
   const early = tryAiFactory(project, ['flow', 'update']);
+
   assert.equal(early.code, 1);
   assert.match(early.output, /Run "ai-factory flow init" first/);
 
   aiFactory(project, ['flow', 'init', '--defaults']);
   const before = readProject(project, '.ai-factory/flow-files.json');
+
   repository.destroy();
   assert.equal(tryAiFactory(project, ['flow', 'update', '--defaults']).code, 1);
   assert.equal(readProject(project, '.ai-factory/flow-files.json'), before);
@@ -66,10 +74,13 @@ test('an update needs a configuration and a source', t => {
 test('an update refuses a record with a path that the extension cannot own', t => {
   const { project } = installOldVersion(t, 'empty');
   const text = 'A file of the user.\n';
+
   writeFiles(project, { 'notes.md': text });
+
   for (const id of ['notes.md', '../notes.md', '.ai-factory/../notes.md', '/notes.md', 'notes.md#block']) {
     writeFiles(project, { '.ai-factory/flow-files.json': { version: '0.1.0', parts: { [id]: hashText(text) } } });
     const result = tryAiFactory(project, ['flow', 'update', '--no-download', '--defaults']);
+
     assert.equal(result.code, 1, id);
     assert.match(result.output, /flow-files\.json is incorrect/);
     assert.equal(readProject(project, 'notes.md'), text);

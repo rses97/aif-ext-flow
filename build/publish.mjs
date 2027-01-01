@@ -16,8 +16,12 @@ function git(args, input) {
 }
 
 function findPublishedCommit() {
-  if (!git(['ls-remote', 'origin', `refs/heads/${branch}`])) return null;
+  if (!git(['ls-remote', 'origin', `refs/heads/${branch}`])) {
+    return null;
+  }
+
   git(['fetch', '--quiet', '--depth', '1', 'origin', `refs/heads/${branch}`]);
+
   return git(['rev-parse', 'FETCH_HEAD']);
 }
 
@@ -27,17 +31,20 @@ try {
   // "ai-factory flow update" deletes each file of an older version that is not in this list.
   const list = entries.map(entry => entry.slice(entry.indexOf('\t') + 1));
   const listHash = git(['hash-object', '-w', '--stdin'], `${JSON.stringify(list, null, 2)}\n`);
+
   entries.push(`100644 blob ${listHash}\tfiles.json`);
   git(['update-index', '-z', '--index-info'], entries.map(entry => `${entry}\0`).join(''));
   const tree = git(['write-tree']);
 
   const parent = findPublishedCommit();
+
   if (parent && git(['rev-parse', `${parent}^{tree}`]) === tree) {
     console.log(`The branch "${branch}" already has these files.`);
   } else {
     const { version } = JSON.parse(git(['show', 'HEAD:extension.json']));
     const message = `build: publish ${version} from ${git(['rev-parse', '--short', 'HEAD'])}`;
     const commit = git(['commit-tree', tree, ...(parent ? ['-p', parent] : []), '-m', message]);
+
     git(['push', '--quiet', 'origin', `${commit}:refs/heads/${branch}`]);
     console.log(`Published ${version} to the branch "${branch}" (${entries.length} files).`);
   }

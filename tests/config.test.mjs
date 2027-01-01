@@ -12,15 +12,18 @@ const errorOf = text => {
   } catch (error) {
     return error.message;
   }
+
   return assert.fail('The configuration has no error.');
 };
 
 test('an empty file and an empty key give the default values', () => {
   const config = defaultConfig();
+
   assert.equal(config.git.flow, 'staged');
   assert.deepEqual(config.git.branches, { production: 'main', integration: 'integration', qa: 'staging' });
   assert.deepEqual(config.auto, { fix_rounds: 3, budget: null });
   assert.deepEqual([config.checks, config.areas, config.finish, config.git.push], [[], {}, [], false]);
+
   for (const text of ['# only a comment\n', 'git:\nchecks:\nauto:\n', 'git:\n  branches:\n']) {
     assert.deepEqual(parseConfig(text).config, config, text);
   }
@@ -36,6 +39,7 @@ areas:
 finish: [{ run: make docs }, { instruction: Update the notes. }]
 auto: off
 `);
+
   assert.equal(config.git.branches.production, 'trunk');
   assert.equal(config.git.branches.qa, null);
   assert.deepEqual(config.areas.api, { paths: ['apps/api/**'], skills: [], checks: config.checks });
@@ -82,20 +86,24 @@ const incorrect = [
 for (const [text, line, message] of incorrect) {
   test(`an error names the key and the line: ${message}`, () => {
     const found = errorOf(text);
+
     assert.ok(found.includes(`.ai-factory/flow.yaml:${line}: ${message}`), found);
   });
 }
 
 test('one error lists all problems in the order of the lines', () => {
   const lines = errorOf('auto: 5\ngit:\n  flw: 1\n  push: 2').split('\n');
+
   assert.deepEqual(lines.map(line => line.split(':')[1]), ['1', '3', '4']);
 });
 
 test('a new file contains the same configuration', () => {
   const config = defaultConfig();
+
   config.checks = [{ name: 'test', run: 'make "test" # all', proves: 'behaviour' }];
   assert.deepEqual(parseConfig(createConfigText(config)).config, config);
   const simple = structuredClone(config);
+
   simple.git.flow = 'simple';
   assert.doesNotMatch(createConfigText(simple), /integration|staging/);
 });
@@ -112,14 +120,18 @@ checks:
   - { name: test, run: 'make test', proves: behaviour }
 `;
   const existing = parseConfig(text);
+
   assert.equal(changeConfigText(existing, structuredClone(existing.config)), text);
 
   const next = structuredClone(existing.config);
+
   next.git.flow = 'simple';
   next.git.branches.production = 'trunk';
   next.auto = 'off';
   const changed = changeConfigText(existing, next);
+
   assert.deepEqual(parseConfig(changed).config, next);
+
   for (const line of ['# Our settings', 'flow: simple # We release each month.', '# The server is old.', '# Slow, but necessary.', "run: 'make test'"]) {
     assert.ok(changed.includes(line), `${line}\n---\n${changed}`);
   }
@@ -129,6 +141,7 @@ test('a change works in a file with empty keys', () => {
   for (const text of ['', '# note\n', 'git:\n', 'auto: off\n']) {
     const existing = parseConfig(text);
     const next = structuredClone(existing.config);
+
     next.git.branches.production = 'trunk';
     next.auto = { fix_rounds: 5, budget: 2.5 };
     assert.deepEqual(parseConfig(changeConfigText(existing, next)).config, next, text);
@@ -137,6 +150,7 @@ test('a change works in a file with empty keys', () => {
 
 test('the included parser is the version in package.json, with its licence', async () => {
   const file = readFileSync(path.join(repoRoot, 'third-party/yaml.mjs'), 'utf8');
+
   assert.equal(file, await bundleYaml(), 'Run "npm run third-party".');
   assert.match(file, /Permission to use, copy, modify, and\/or distribute this software/);
 });

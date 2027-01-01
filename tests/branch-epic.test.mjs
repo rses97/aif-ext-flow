@@ -9,13 +9,16 @@ const epic = 'epic/orders';
 
 function makeEpic(t, settings = {}) {
   const project = makeProject(t, { flow: 'staged', tools: 'builtin', hook_manager: 'project', ...settings });
+
   runScript(project, 'branch', 'start', epic);
+
   return project;
 }
 
 // Accepted work of another person arrives in "origin/integration".
 function addAcceptedWork(t, project, files) {
   const other = cloneProject(t, project);
+
   git(other, ['switch', '--quiet', 'integration']);
   commit(other, 'feat: accepted work', files);
   git(other, ['push', '--quiet', 'origin', 'integration']);
@@ -26,6 +29,7 @@ const squash = (name, message = 'feat: add the list', into = epic) => ['squash',
 test('a feature goes from the epic and back as one commit', t => {
   const project = makeEpic(t);
   const start = hashOf(project, epic);
+
   runScript(project, 'branch', 'start', 'feature/list', '--epic', epic);
   commit(project, 'feat: one', { 'list.txt': '1\n' });
   commit(project, 'fix: two', { 'list.txt': '2\n' });
@@ -45,8 +49,10 @@ test('a feature goes from the epic and back as one commit', t => {
 
 test('a feature does not start from an old epic, and refresh corrects this', t => {
   const project = makeEpic(t);
+
   addAcceptedWork(t, project, { 'other.txt': 'x\n' });
   const args = ['start', 'feature/list', '--epic', epic];
+
   assertRefused(project, args, /The epic "epic\/orders" is old/);
 
   git(project, ['switch', '--quiet', 'main']);
@@ -60,6 +66,7 @@ test('a feature does not start from an old epic, and refresh corrects this', t =
 
 test('refresh stops at a conflict and changes nothing', t => {
   const project = makeEpic(t);
+
   commit(project, 'feat: epic text', { 'file.txt': 'epic\n' });
   addAcceptedWork(t, project, { 'file.txt': 'accepted\n' });
   git(project, ['switch', '--quiet', 'main']);
@@ -70,10 +77,13 @@ test('refresh stops at a conflict and changes nothing', t => {
 
 test('the epic can be newer in "origin" or on this computer, but not both', t => {
   const project = makeEpic(t);
+
   git(project, ['push', '--quiet', 'origin', epic]);
   const other = cloneProject(t, project);
+
   git(other, ['switch', '--quiet', epic]);
   const newest = commit(other, 'feat: from another person', { 'a.txt': 'x\n' });
+
   git(other, ['push', '--quiet', 'origin', epic]);
 
   runScript(project, 'branch', 'start', 'feature/list', '--epic', epic);
@@ -91,6 +101,7 @@ test('the epic can be newer in "origin" or on this computer, but not both', t =>
 
 test('squash refuses each incorrect state', t => {
   const project = makeEpic(t);
+
   runScript(project, 'branch', 'start', 'feature/list', '--epic', epic);
   assertRefused(project, squash('feature/list'), /has no changes/);
   commit(project, 'feat: list', { 'list.txt': '1\n' });
@@ -110,6 +121,7 @@ test('squash refuses each incorrect state', t => {
 
 test('a hook that stops the squash leaves the branches as they were', t => {
   const project = makeEpic(t);
+
   runScript(project, 'branch', 'start', 'feature/list', '--epic', epic);
   commit(project, 'feat: list', { 'list.txt': '1\n' });
   writeFiles(project, { '.git/hooks/pre-commit': '#!/bin/sh\necho "No commit today"\nexit 1\n' });
@@ -119,10 +131,12 @@ test('a hook that stops the squash leaves the branches as they were', t => {
 
 test('an epic is not possible in the other flows', t => {
   const simple = makeProject(t, { flow: 'simple' });
+
   assertRefused(simple, ['start', epic], /an epic is only a plan/);
   assertRefused(simple, ['start', 'feature/a', '--epic', epic], /an epic is only a plan/);
   assertRefused(simple, ['refresh', epic], /an epic is only a plan/);
   assertRefused(simple, squash('feature/a'), /an epic is only a plan/);
   const own = makeProject(t, { flow: 'own', rules: 'file.txt' });
+
   assertRefused(own, ['refresh', epic], /work only in the flow "staged"/);
 });

@@ -21,6 +21,7 @@ export async function bundleYaml() {
     absWorkingDir: root,
     banner: { js: `/*\nyaml ${version}, https://github.com/eemeli/yaml\n\n${licence}\n*/` },
   });
+
   return result.outputFiles[0].text;
 }
 

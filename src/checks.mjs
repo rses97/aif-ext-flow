@@ -27,11 +27,22 @@ function findManager(project, folder) {
   for (const place of new Set([folder, '.'])) {
     const declared = readPackage(project, place)?.packageManager;
     const name = typeof declared === 'string' ? declared.split('@')[0] : null;
-    if (['npm', 'pnpm', 'yarn', 'bun'].includes(name)) return name;
+
+    if (['npm', 'pnpm', 'yarn', 'bun'].includes(name)) {
+      return name;
+    }
+
     const found = new Set(Object.keys(lockFiles).filter(file => existsSync(path.join(project, place, file))).map(file => lockFiles[file]));
-    if (found.size === 1) return [...found][0];
-    if (found.size > 1) return null;
+
+    if (found.size === 1) {
+      return [...found][0];
+    }
+
+    if (found.size > 1) {
+      return null;
+    }
   }
+
   return 'npm';
 }
 
@@ -47,10 +58,12 @@ export function findChecks(project, folder = '.') {
     .map(command => {
       const manager = command.argv ? null : findManager(project, folder);
       const argv = command.argv ?? (manager && command.reason === 'package-manager-unknown-or-conflicting' ? [manager, 'run', command.name] : null);
+
       return argv && { name: command.name, run: runIn(folder, argv.join(' ')), proves: provesOf(command.name) };
     })
     .filter(Boolean)
     .sort((a, b) => known.indexOf(a.name) - known.indexOf(b.name));
+
   // Two package managers can have a script with the same name in one folder.
   return checks.filter((check, index) => checks.findIndex(other => other.name === check.name) === index);
 }

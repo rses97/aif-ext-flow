@@ -8,10 +8,15 @@ const readLine = (content, name) => new RegExp(`^\\*\\*${name}:\\*\\*[ \\t]*(.*?
 
 export function listLessons(project) {
   const folder = readUpstreamPaths(project).patches;
-  if (!existsSync(path.join(project, folder))) return [];
+
+  if (!existsSync(path.join(project, folder))) {
+    return [];
+  }
+
   return readdirSync(path.join(project, folder)).filter(name => name.endsWith('.md')).sort().map(name => {
     const file = path.posix.join(folder, name);
     const content = readFileSync(path.join(project, file), 'utf8').replaceAll('\r\n', '\n');
+
     return {
       file,
       title: /^#\s+(.+)$/m.exec(content)?.[1].trim() ?? name,

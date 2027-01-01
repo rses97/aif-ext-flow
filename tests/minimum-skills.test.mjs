@@ -39,6 +39,7 @@ const find = (text, pattern) => [...new Set([...text.matchAll(pattern)].map(matc
 for (const skill of minimumSkills) {
   test(`${skill} works without the optional skills`, () => {
     const text = readSkill(skill);
+
     assert.deepEqual(find(text, /(?:skills|\.\.)\/(aif(?:-[a-z]+)*)\//g), [], 'The skill reads a file of an optional skill.');
     assert.deepEqual(find(text, /(?<![\w.-])\/(aif(?:-[a-z]+)*)(?![\w/-])/g), knownMentions[skill]);
   });

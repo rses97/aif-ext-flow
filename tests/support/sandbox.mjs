@@ -28,15 +28,21 @@ export function readJson(file) {
 
 function run(command, args, { cwd, input = '' }) {
   const result = spawnSync(command, args, { cwd, input, env, encoding: 'utf8', timeout: 120_000 });
-  if (result.error) throw result.error;
+
+  if (result.error) {
+    throw result.error;
+  }
+
   return { code: result.status, output: result.stdout + result.stderr };
 }
 
 function runOrFail(command, args, options) {
   const result = run(command, args, options);
+
   if (result.code !== 0) {
     throw new Error(`"${command} ${args.join(' ')}" failed with exit code ${result.code}.\n${result.output}`);
   }
+
   return result.output;
 }
 
@@ -62,26 +68,33 @@ export function git(project, args) {
 
 export function makeTempDir(t) {
   const dir = mkdtempSync(path.join(tmpdir(), 'aif-workflow-'));
+
   t.after(() => rmSync(dir, { recursive: true, force: true }));
+
   return dir;
 }
 
 // A copy of a test project in an empty repository, without ai-factory.
 export function copyProject(t, name) {
   const project = makeTempDir(t);
+
   cpSync(path.join(repoRoot, 'tests/projects', name), project, { recursive: true });
   runOrFail('git', ['init', '--quiet', '--initial-branch', 'main'], { cwd: project });
+
   return project;
 }
 
 export function initProject(t, name) {
   const project = copyProject(t, name);
+
   aiFactory(project, ['init', '--agents', agentIds.join(','), '--skills', 'aif-plan,aif-review', '--no-symlinks', '--config']);
+
   return project;
 }
 
 export function repositoryFiles() {
   const files = runOrFail('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z'], { cwd: repoRoot });
+
   return files.split('\0').filter(file => file && existsSync(path.join(repoRoot, file)));
 }
 
@@ -91,16 +104,22 @@ export function repositoryFiles() {
 export function makeRepository(t) {
   const dir = makeTempDir(t);
   const remote = makeTempDir(t);
-  for (const file of repositoryFiles()) cpSync(path.join(repoRoot, file), path.join(dir, file));
+
+  for (const file of repositoryFiles()) {
+    cpSync(path.join(repoRoot, file), path.join(dir, file));
+  }
+
   runOrFail('git', ['init', '--quiet', '--bare'], { cwd: remote });
   runOrFail('git', ['init', '--quiet'], { cwd: dir });
   runOrFail('git', ['remote', 'add', 'origin', pathToFileURL(remote).href], { cwd: dir });
+
   return {
     dir,
     url: `git+${pathToFileURL(remote)}#dist`,
     publish() {
       runOrFail('git', ['add', '--all'], { cwd: dir });
       runOrFail('git', ['commit', '--quiet', '--allow-empty', '--message', 'test'], { cwd: dir });
+
       return runOrFail(process.execPath, ['build/publish.mjs'], { cwd: dir });
     },
     publishedFiles: () => runOrFail('git', ['ls-tree', '-r', '--name-only', 'dist'], { cwd: remote }).trim().split('\n'),
@@ -113,6 +132,7 @@ export function makeRepository(t) {
 export function writeFiles(dir, files) {
   for (const [file, content] of Object.entries(files)) {
     const target = path.join(dir, file);
+
     mkdirSync(path.dirname(target), { recursive: true });
     writeFileSync(target, typeof content === 'string' ? content : JSON.stringify(content, null, 2));
   }
@@ -121,10 +141,16 @@ export function writeFiles(dir, files) {
 // Returns { path: hash } for each file, without the Git data.
 export function snapshot(dir) {
   const files = {};
+
   for (const entry of readdirSync(dir, { recursive: true, withFileTypes: true })) {
     const file = path.relative(dir, path.join(entry.parentPath, entry.name));
-    if (!entry.isFile() || file.split(path.sep)[0] === '.git') continue;
+
+    if (!entry.isFile() || file.split(path.sep)[0] === '.git') {
+      continue;
+    }
+
     files[file] = createHash('sha256').update(readFileSync(path.join(dir, file))).digest('hex');
   }
+
   return files;
 }

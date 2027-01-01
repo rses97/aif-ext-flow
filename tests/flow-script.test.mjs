@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { formatGateBlock } from './support/gate-block.mjs';
 import { commit, createProject, hashOf, tryScriptWithInput } from './support/repository.mjs';
-import { git, readJson, repoRoot, writeFiles } from './support/sandbox.mjs';
+import { createTempDir, git, readJson, repoRoot, writeFiles } from './support/sandbox.mjs';
 
 const STATE_FILE = '.ai-factory/flow-state.json';
 const PLAN_FILE = '.ai-factory/plans/feature-export.md';
@@ -249,4 +249,21 @@ test('an incorrect state file is not replaced', t => {
     writeFiles(project, { [STATE_FILE]: text });
     assertRefused(project, ['next'], /flow-state\.json is incorrect/);
   }
+});
+
+test('a link in the project does not lead a write to a different place', t => {
+  const project = startWork(t);
+  const outside = createTempDir(t);
+  const target = path.join(outside, 'own.txt');
+
+  writeFiles(outside, { 'own.txt': 'own' });
+  symlinkSync(target, path.join(project, `${STATE_FILE}.new`));
+  writeFiles(project, { [PLAN_FILE]: formatPlan(' ', ' ') });
+  assertStep(flow(project, ['plan', PLAN_FILE]), 'implement');
+  assert.equal(readFileSync(target, 'utf8'), 'own');
+
+  // The same for the state file itself.
+  renameSync(path.join(project, STATE_FILE), path.join(outside, 'state.json'));
+  symlinkSync(path.join(outside, 'state.json'), path.join(project, STATE_FILE));
+  assertRefused(project, ['close', '--unfinished'], /link to a place outside the project/);
 });

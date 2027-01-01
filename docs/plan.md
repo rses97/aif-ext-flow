@@ -188,11 +188,13 @@ Result of the trial runs, with agents of one Claude Code session:
   integration branch before the commit of the setup.
 - [x] 9.3 Write the upgrade procedure for a new ai-factory version: `upgrading-ai-factory.md`. No newer version existed, so nobody
   used the procedure yet.
-- [ ] 9.5 Do these tests before 1.0.0. They start an agent with its own permissions:
-  - In Claude Code: start a request with `/aif-flow`, and work until the context summary, to see the hook.
-  - In Claude Code: run `auto.mjs start` with a small request, and examine if the permission list is sufficient.
-    Look at commands that get their text from a heredoc, for example `branch.mjs commit`, because no test shows that a
-    permission accepts them.
+- [x] 9.5 Test the parts that start Claude Code 2.1.358 as its own process. Both tests ran in test projects on 2027-01-01:
+  - The hook after a context summary: after `/compact`, a session with open work got the branch, the request and the next step,
+    and the agent named them correctly.
+  - `auto.mjs start` with a small request and a budget of 5 US dollars: complete in one commit, with verify and review, without a
+    question and without a push. The permission list accepted the commands that get their text from a heredoc. It refused one joined
+    command that had the path of the script in a shell variable, and the agent repeated it with the complete path.
+  - Not tested: an epic with `auto.mjs start`, and a check that needs packages.
 - [x] 9.6 Install all upstream skills in each project, without a question, and add the missing ones in `flow init` and
   `flow update`. The user decided this on 2027-01-01, because a smaller set removes functions of ai-factory.
 - [x] 9.7 Add rules to `aif-explore`, and the skills `lplan` and `grilling` that these rules use. A live run

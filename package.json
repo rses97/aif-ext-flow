@@ -1,6 +1,6 @@
 {
   "name": "aif-ext-flow",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "One workflow for AI agents, from a request to a release.",
   "keywords": [
     "ai-factory",

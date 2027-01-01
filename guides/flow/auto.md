@@ -46,8 +46,11 @@ END_OF_REASON
 
 - First put the changes into a commit. If they are not complete, remove only your own changes that break a check. Delete no
   work that you did not make.
-- To select a branch, use `node .ai-factory/extensions/aif-workflow/scripts/branch.mjs select <branch>`, also when a text says
-  `git switch`. To write a message of a commit, use `git commit -m`.
+- Use these commands of `node .ai-factory/extensions/aif-workflow/scripts/branch.mjs` also when a text names the Git command.
+  They refuse a shared branch:
+  - `select <branch>`, and not `git switch`;
+  - `commit`, and not `git commit`. Add the files first. The standard input is the message;
+  - `request --into <base>`, and not `gh` or `glab`. The standard input is the title, an empty line and the description.
 - To delete a file of the project, use `FLOW remove <file>`. To move a file, write the new one and remove the old one.
 - Then continue with the next task that the script shows. If it needs the blocked task, block it also.
 
@@ -65,7 +68,7 @@ END_OF_REASON
 - **fix:** the script counts the corrections and blocks the work. If a blocker is incorrect, do not change the code for it.
   Block the work, and give the reason. Do not run the gate again to get a different result.
 - **finish:** if an instruction needs a person, block the work.
-- **commit:** do not use `aif-commit`. Make the commit yourself. Do not add a file that does not belong to the work.
+- **commit:** do not use `aif-commit`. Make the commit yourself with `branch.mjs commit`. Do not add a file that does not belong to the work.
 - **merge:** merge a feature into the epic without a question. Never merge into a shared branch.
 - **epic, start:** do not propose a new session. Continue.
 - **epic, close:** if a requirement is missing, add a feature to the epic plan one time. After that, write it into the final message.

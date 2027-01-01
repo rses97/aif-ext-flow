@@ -160,9 +160,11 @@ test('"select" accepts only a work branch on this computer', t => {
 
   runScript(project, 'branch', 'start', 'feature/a');
   runScript(project, 'branch', 'start', 'feature/b');
-  assertRefused(project, ['select', 'main'], /is a shared branch/);
+  assertRefused(project, ['select', 'main'], /"main" is not a work branch/);
+  assertRefused(project, ['select', 'Main'], /"Main" is not a work branch/);
+  assertRefused(project, ['select', 'hotfix/a'], /"hotfix\/a" is not a work branch/);
   assertRefused(project, ['select', 'feature/c'], /does not exist/);
-  assertRefused(project, ['select', '--', '--detach'], /does not exist/);
+  assertRefused(project, ['select', '--', '--detach'], /must be a correct Git branch name/);
   writeFiles(project, { 'file.txt': 'two\n' });
   assertRefused(project, ['select', 'feature/a'], /not clean/);
   git(project, ['restore', 'file.txt']);

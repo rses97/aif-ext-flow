@@ -1,6 +1,6 @@
 // Starts an autonomous run in Claude Code, with a permission list and the budget from flow.yaml.
 import { spawnSync } from 'node:child_process';
-import { AUTO_VARIABLE, createPermissions } from '../src/auto-permissions.mjs';
+import { AUTO_VARIABLE, createPermissions, listOpenChecks } from '../src/auto-permissions.mjs';
 import { readConfig } from '../src/config.mjs';
 import { formatJson } from '../src/json-text.mjs';
 import { findProject, readArguments, runScript } from '../src/script.mjs';
@@ -71,6 +71,10 @@ function run() {
 
   if (config.auto === 'off') {
     throw new UserError('"auto: off" in flow.yaml forbids the mode without questions in this project.');
+  }
+
+  for (const command of listOpenChecks(config)) {
+    console.error(`Claude Code will refuse the check "${command}", because a permission cannot contain "*". Put the command into a script or a build file, and name this in "checks".`);
   }
 
   return startClaude(project, createArguments(PROMPTS[name](request), config));

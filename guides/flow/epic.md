@@ -58,8 +58,9 @@ All features are merged.
 2. Run all checks of the project, and not only the checks for some files.
 3. Read the original request and the decisions in the epic plan. Compare each requirement with the code. If something is
    missing, tell the user, and propose a new feature in the epic plan or a separate request.
-4. In the flow `staged`: if the output permits it, push the epic branch, and create a draft merge request. Its target is the
-   integration branch. Never push a shared branch.
+4. In the flow `staged`: if the output permits it, push the epic branch with `node .ai-factory/extensions/aif-workflow/scripts/branch.mjs
+   push`. If a draft merge request is also permitted, use `branch.mjs request --into <integration branch>` and not `push`, as in
+   the step `close` of `finish.md`. Never push a shared branch.
 5. Run `FLOW close --epic <file>`.
 6. Tell the user the result of each feature, the checks that ran, what is missing or different, and the next action of a
    person. In the flow `staged`, this is the merge request from the epic branch into the integration branch.

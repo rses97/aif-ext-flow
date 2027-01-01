@@ -15,6 +15,35 @@ function assertName(name, settings) {
   }
 }
 
+// A file system possibly ignores the letter case, and then "Main" and "main" are one branch.
+const isShared = (name, settings) => listSharedBranches(settings).some(shared => shared.toLowerCase() === name.toLowerCase());
+
+function assertWorkBranch(name, settings) {
+  if (isShared(name, settings) || isReleaseWork(name)) {
+    throw new UserError(`"${name}" is not a work branch. Only a person changes it.`);
+  }
+
+  assertName(name, settings);
+}
+
+/**
+ * @param {object} settings - The group "git" of flow.yaml.
+ * @param {import('./repository.mjs').Repository} repository
+ * @returns {string} The selected branch.
+ * @throws {UserError} When no branch is selected, or it is a shared branch or a release.
+ */
+export function getWorkBranch(settings, repository) {
+  const name = repository.findCurrentBranch();
+
+  if (!name) {
+    throw new UserError('No branch is selected. Select the work branch first.');
+  }
+
+  assertWorkBranch(name, settings);
+
+  return name;
+}
+
 function assertEpicFlow({ flow }) {
   if (flow === 'own') {
     throw new UserError('The epic commands do not work in the flow "own". Follow your rule file.');
@@ -190,7 +219,7 @@ function getSquashBranches(repository, name, epicName) {
 export function squashFeature({ project, settings, repository }, name, { into, message }) {
   assertEpicFlow(settings);
 
-  if (isEpic(name) || listSharedBranches(settings).includes(name)) {
+  if (isEpic(name) || isShared(name, settings)) {
     throw new UserError(`"${name}" is not the branch of a feature.`);
   }
 
@@ -220,14 +249,12 @@ export function squashFeature({ project, settings, repository }, name, { into, m
  * @param {{ settings: object, repository: object }} context
  * @param {string} name - A branch on this computer.
  * @returns {string} The result for the user.
- * @throws {UserError} When the branch is shared or does not exist, or a file is not in a commit.
+ * @throws {UserError} When the branch is not a work branch or does not exist, or a file is not in a commit.
  */
 export function selectBranch({ settings, repository }, name) {
-  if (listSharedBranches(settings).includes(name)) {
-    throw new UserError(`"${name}" is a shared branch. The work must stay in its own branch.`);
-  }
+  assertWorkBranch(name, settings);
 
-  if (!repository.findLocalCommit(name)) {
+  if (!repository.listLocalNames().includes(name)) {
     throw new UserError(`The branch "${name}" does not exist on this computer.`);
   }
 
@@ -238,23 +265,39 @@ export function selectBranch({ settings, repository }, name) {
 }
 
 /**
+ * Makes a commit of the staged files. An autonomous run uses this, and not "git commit", so it cannot skip a hook, or make a
+ * commit in a shared branch.
+ * @param {{ project: string, settings: object, repository: object }} context
+ * @param {string} message - The complete message.
+ * @returns {string} The result for the user.
+ * @throws {UserError} When the branch or the message is not correct, or Git or a hook refuses the commit.
+ */
+export function commitWork({ project, settings, repository }, message) {
+  const name = getWorkBranch(settings, repository);
+  const problems = findMessageProblems(project, settings, message);
+
+  if (problems) {
+    throw new UserError(`The message is incorrect:\n${problems}`);
+  }
+
+  repository.commit(message);
+
+  return `Made the commit ${formatCommit(repository.getCurrentCommit())} in "${name}".`;
+}
+
+/**
  * Pushes the selected work branch. The function accepts no name, so an agent cannot push a different branch by mistake.
  * @param {{ settings: object, repository: object }} context
  * @returns {string} The result for the user.
  * @throws {UserError} When flow.yaml does not permit a push, or the branch is not a work branch.
  */
 export function pushBranch({ settings, repository }) {
-  const name = repository.findCurrentBranch();
-
   if (!settings.push) {
     throw new UserError('"git.push" in flow.yaml does not permit a push. A person does this.');
   }
 
-  if (!name || listSharedBranches(settings).includes(name) || isReleaseWork(name)) {
-    throw new UserError(`"${name ?? 'HEAD'}" is not a work branch. A person pushes it.`);
-  }
+  const name = getWorkBranch(settings, repository);
 
-  assertName(name, settings);
   repository.push(name);
 
   return `Pushed the branch "${name}" to "origin".`;

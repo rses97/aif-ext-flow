@@ -72,11 +72,13 @@ node $auto start "Add an export of the orders as CSV"
 
 - It uses the permission mode `dontAsk`: Claude Code refuses each action that is not in the list, and asks nothing. It never
   switches off all permission checks.
-- The list permits changes inside the project, the scripts of this extension, local Git commands, and the commands from
+- The list permits changes inside the project, the scripts of this extension, some local Git commands, and the commands from
   `checks`. `node $auto permissions` shows it.
-- It forbids `git push`, a release, and a change of `flow.yaml`. If `git.push` is `true`, the agent pushes with `branch.mjs push`,
-  which accepts only the selected work branch.
-- It permits a check only with its exact text, without more arguments.
+- It forbids `git switch`, `git commit`, `git push`, `gh`, `glab`, a release, and a change of `flow.yaml`. The agent uses
+  `branch.mjs` for a selection, a commit, a push and a draft request. These commands accept only a work branch, and the last
+  two also need `git.push` and `git.draft_request`.
+- It permits a check only with its exact text, without more arguments. It cannot contain a check with `*`, and `start` names such
+  a check. Put its command into a script or a build file.
 - `auto.budget` in `flow.yaml` stops the run at this cost in US dollars. Claude Code estimates the cost itself, and the real
   cost can be higher. Without a budget, only the limits of your account stop the run.
 - The terminal shows only the final message.
@@ -84,9 +86,9 @@ node $auto start "Add an export of the orders as CSV"
 If the agent needs more commands, for example to install packages, add them to `permissions.allow` in `.claude/settings.json`.
 
 > **The list is not a sandbox.** A check runs the code of the project, and this code can do all that your user can do. Claude
-> Code compares only the text of a command. Thus an unusual form of a Git command can skip a local hook, or change a local
-> branch. The list permits no push with Git, and the report shows a changed shared branch. For code that you do not trust, use a
-> container or a virtual machine.
+> Code compares only the text of a command. `git merge` stays in the list, so a merge into a shared branch on this computer is
+> possible. The list permits no push with Git, and the report shows a changed shared branch. For code that you do not trust,
+> use a container or a virtual machine.
 
 You can also start `/aif-flow auto <request>` in an open session. Then your usual permission mode applies.
 

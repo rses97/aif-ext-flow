@@ -1,13 +1,36 @@
-// Finds check commands. ai-factory reads the scripts of package managers and runs no project code.
+// Finds check commands. ai-factory reads the scripts of package managers, and this file reads the task files. Nothing here
+// runs code of the project.
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { isMap, parseDocument } from '../third-party/yaml.mjs';
 import { runAiFactory } from './ai-factory.mjs';
 
 const BEHAVIOUR_COMMANDS = ['test', 'test:unit', 'typecheck', 'type-check', 'types', 'build'];
 const STYLE_COMMANDS = ['lint', 'format:check'];
 const KNOWN_COMMANDS = [...BEHAVIOUR_COMMANDS, ...STYLE_COMMANDS];
 
-const TASK_FILES = ['Makefile', 'Taskfile.yml', 'Taskfile.yaml', 'justfile', 'Justfile'];
+const findNames = (text, pattern) => [...text.matchAll(pattern)].flatMap(([, names]) => names.trim().split(/\s+/));
+
+// A line can have more than one target. ":=" and "::=" set a variable.
+const listMakeTargets = text => findNames(text, /^([\w./-][\w./ -]*?)[ \t]*::?(?![:=])/gm);
+
+// A recipe with parameters does not match, because the command needs their values.
+const listJustRecipes = text => findNames(text, /^@?([A-Za-z_][\w-]*)[ \t]*:(?!=)/gm);
+
+function listTasks(text) {
+  const document = parseDocument(text);
+  const tasks = document.errors.length === 0 && isMap(document.contents) ? document.toJS().tasks : null;
+
+  return Object.entries(tasks ?? {}).filter(([, task]) => !task?.internal).map(([name]) => name);
+}
+
+const TASK_FILES = {
+  Makefile: { program: 'make', listNames: listMakeTargets },
+  'Taskfile.yml': { program: 'task', listNames: listTasks },
+  'Taskfile.yaml': { program: 'task', listNames: listTasks },
+  justfile: { program: 'just', listNames: listJustRecipes },
+  Justfile: { program: 'just', listNames: listJustRecipes },
+};
 
 const LOCK_FILES = {
   'package-lock.json': 'npm', 'npm-shrinkwrap.json': 'npm', 'pnpm-lock.yaml': 'pnpm', 'yarn.lock': 'yarn',
@@ -51,27 +74,48 @@ function isPlaceholder(project, { kind, cwd, name }) {
   return kind === 'package' && /no test specified/.test(readPackage(project, cwd)?.scripts?.[name]);
 }
 
+const createCheck = (folder, name, command) => ({ name, run: toFolderCommand(folder, command), proves: getPurpose(name) });
+
+function findPackageChecks(project, folder) {
+  const { commands } = JSON.parse(runAiFactory(project, ['commands', '--json', folder], { capture: true }));
+
+  return commands
+    .filter(command => KNOWN_COMMANDS.includes(command.name) && !isPlaceholder(project, command))
+    .map(command => {
+      const manager = command.argv ? null : findManager(project, folder);
+      const argv = command.argv ?? (manager && command.reason === 'package-manager-unknown-or-conflicting' ? [manager, 'run', command.name] : null);
+
+      return argv && createCheck(folder, command.name, argv.join(' '));
+    })
+    .filter(Boolean);
+}
+
 /**
- * Finds the known check commands of a folder. ai-factory reads the scripts of the package managers.
+ * Finds the known check commands in the task files of a folder.
+ * @param {string} project - The root folder of the project.
+ * @param {string} folder - A folder of the project.
+ * @returns {{ name: string, run: string, proves: string }[]}
+ */
+export const findTaskChecks = (project, folder) => findTaskFiles(project, folder).flatMap(file => {
+  const { program, listNames } = TASK_FILES[file];
+
+  return listNames(readFileSync(path.join(project, folder, file), 'utf8'))
+    .filter(name => KNOWN_COMMANDS.includes(name))
+    .map(name => createCheck(folder, name, `${program} ${name}`));
+});
+
+/**
+ * Finds the known check commands of a folder in the package managers and in the task files.
  * @param {string} project - The root folder of the project.
  * @param {string} [folder] - A folder of the project.
  * @returns {{ name: string, run: string, proves: string }[]} The commands. They run from the root folder.
  * @throws {UserError} When ai-factory fails.
  */
 export function findChecks(project, folder = '.') {
-  const { commands } = JSON.parse(runAiFactory(project, ['commands', '--json', folder], { capture: true }));
-  const checks = commands
-    .filter(command => KNOWN_COMMANDS.includes(command.name) && !isPlaceholder(project, command))
-    .map(command => {
-      const manager = command.argv ? null : findManager(project, folder);
-      const argv = command.argv ?? (manager && command.reason === 'package-manager-unknown-or-conflicting' ? [manager, 'run', command.name] : null);
-
-      return argv && { name: command.name, run: toFolderCommand(folder, argv.join(' ')), proves: getPurpose(command.name) };
-    })
-    .filter(Boolean)
+  const checks = [...findPackageChecks(project, folder), ...findTaskChecks(project, folder)]
     .toSorted((first, second) => KNOWN_COMMANDS.indexOf(first.name) - KNOWN_COMMANDS.indexOf(second.name));
 
-  // Two package managers can have a script with the same name in one folder.
+  // Two files can have a command with the same name. The script of a package manager is first.
   return checks.filter((check, index) => checks.findIndex(other => other.name === check.name) === index);
 }
 
@@ -91,11 +135,11 @@ export function toFolderCommand(folder, command) {
 }
 
 /**
- * Finds the files that can contain more commands, but that ai-factory cannot read.
+ * Finds the task files, for example a Makefile. They can contain more commands than "findChecks" knows.
  * @param {string} project - The root folder of the project.
  * @param {string} [folder] - A folder of the project.
  * @returns {string[]}
  */
 export function findTaskFiles(project, folder = '.') {
-  return TASK_FILES.filter(file => existsSync(path.join(project, folder, file)));
+  return Object.keys(TASK_FILES).filter(file => existsSync(path.join(project, folder, file)));
 }

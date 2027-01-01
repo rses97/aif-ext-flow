@@ -71,7 +71,8 @@ there, because `ai-factory update` does not add a new skill without a selection 
 | Limits for `auto` | 3 fix rounds, no budget · own |
 | Push and draft merge request | not permitted · permitted |
 
-Automatic search finds commands only in `package.json` and `composer.json`. For other projects the user types
+Automatic search finds commands with the usual names in `package.json`, `composer.json`, `Makefile`, `justfile` and
+`Taskfile.yml`. It knows no command of a language, because the core does not depend on one. For other projects the user types
 them, or the agent proposes them in the first `/aif-flow` run.
 
 ## 4. Configuration

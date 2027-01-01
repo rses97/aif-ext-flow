@@ -98,7 +98,7 @@ async function askChecks(terminal, project, { current, folder = '.' }) {
   const files = findTaskFiles(project, folder);
 
   if (files.length > 0) {
-    terminal.print(`  ${files.join(', ')} can have more commands, but the wizard cannot read them.`);
+    terminal.print(`  ${files.join(', ')} can have more commands. The wizard finds only the usual names, for example "test" and "lint".`);
   }
 
   const options = [

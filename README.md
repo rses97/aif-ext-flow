@@ -4,13 +4,14 @@ One workflow for AI agents: request → plan → code → check → review → c
 extension of [ai-factory](https://github.com/lee-to/ai-factory) and does not depend on a language, a framework or a
 product.
 
-**Status: 0.2.0, phase 2 of 9.** The extension installs, updates and uninstalls, and a wizard sets up a project. The
-skill `aif-flow` has no steps yet. The design is in [docs/design.md](docs/design.md) and the work order is in
-[docs/plan.md](docs/plan.md).
+**Status: 0.3.0, phase 3 of 9.** The extension installs, updates and uninstalls, and a wizard sets up a project. The
+agents get the rules, the skills and the checks for the files that they change. The skill `aif-flow` has no steps yet.
+The design is in [docs/design.md](docs/design.md) and the work order is in [docs/plan.md](docs/plan.md).
 
 | Page | Content |
 | --- | --- |
 | [Getting started](docs/getting-started.md) | install, set up, update and remove |
+| [Customization](docs/customization.md) | rules, areas, skills, lessons, MCP servers and hooks |
 | [Configuration](docs/configuration.md) | each key of `.ai-factory/flow.yaml` |
 
 ## Requirements
@@ -69,7 +70,10 @@ npm test
 | --- | --- |
 | `extension.json` | the manifest that ai-factory reads |
 | `commands/` | the `ai-factory flow` command |
-| `src/` | the code of the command: configuration, wizard, update |
+| `scripts/` | the scripts that the agents run in a project. They need only Node and Git |
+| `src/` | the code of the command and the scripts |
+| `guides/` | instructions that an agent reads only when it needs them |
+| `injections/` | the text that the extension adds to an upstream skill |
 | `templates/` | the texts that the extension writes into a project |
 | `third-party/` | the YAML parser in one file, with its licence |
 | `skills/` | the skills of the extension |
@@ -80,6 +84,7 @@ npm test
 
 - `install.test.mjs` installs, updates and removes the extension in each test project for four agents.
 - `init-*.test.mjs`, `wizard.test.mjs` and `update-*.test.mjs` run the commands in temporary projects.
+- `rules.test.mjs` tests the search for rules in the monorepo, and `mcp.test.mjs` the settings files of the agents.
 - `config.test.mjs` tests the reader and the writer of `flow.yaml`.
 - `documentation.test.mjs` fails when a key or a question has no description.
 - `minimum-skills.test.mjs` fails when an upstream skill gets a new dependency.
@@ -96,5 +101,7 @@ Rules for a new file in `dist`:
 - A module must have the extension `.mjs`. ai-factory imports it directly, and the project of the user can use CommonJS.
 - Do not use the folder names `build`, `dist`, `lib` or `vendor`. Many projects ignore them in Git, but they must
   commit the extension.
+
+`src/mcp.mjs` contains the exact versions of the MCP servers. Examine them before each release.
 
 After a change of the `yaml` version in `package.json`, run `npm run third-party`.

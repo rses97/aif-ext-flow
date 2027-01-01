@@ -79,7 +79,7 @@ export async function initProject(project, { defaults = false } = {}) {
     const text = existing ? changeConfigText(existing, state.config) : createConfigText(state.config);
     // A second read proves that the new text is correct.
     const { config } = parseConfig(text);
-    const { changes, kept } = await planOwnedParts(project, config, { decide: makeDecision(terminal), askAgain: true });
+    const { changes, kept } = await planOwnedParts(project, config, { agents: state.agents, decide: makeDecision(terminal), askAgain: true });
     const claude = state.agents.includes('claude') ? planClaudeFile(project) : null;
     const written = await agreeAndWrite({
       project,

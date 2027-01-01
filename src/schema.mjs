@@ -3,8 +3,8 @@
 const choice = (values, fallback) => ({ type: 'choice', values, fallback });
 const flag = fallback => ({ type: 'flag', fallback });
 const list = of => ({ type: 'list', of, fallback: [] });
-const group = (keys, options = {}) => ({ type: 'group', keys, ...options });
-const text = (options = {}) => ({ type: 'text', ...options });
+export const group = (keys, options = {}) => ({ type: 'group', keys, ...options });
+export const text = (options = {}) => ({ type: 'text', ...options });
 
 function branchProblem(value) {
   const incorrect = /[\s~^:?*[\\]|\.\.|@\{|\/\/|^[-/.]|[/.]$|\.lock$/.test(value);
@@ -24,6 +24,33 @@ function patternProblem(value) {
 export function pathProblem(value) {
   const outside = /^([/\\]|[A-Za-z]:)/.test(value) || value.split(/[/\\]/).includes('..');
   return outside ? 'must be a path inside the project, relative to its root folder' : null;
+}
+
+function patternsProblem(value) {
+  return value.startsWith('!') ? 'must not start with "!", because a pattern can only add files' : pathProblem(value);
+}
+
+export const patterns = list(text({ problem: patternsProblem }));
+
+// The name is also the name of a folder in ".ai-factory/areas/".
+function areaNameProblem(name) {
+  return /^\.{0,2}$|[/\\]/.test(name) ? 'must be a name without "/" and "\\"' : null;
+}
+
+// Each agent has a different format, so a name must be correct in all of them.
+function serverNameProblem(name) {
+  if (['servers', 'timeout'].includes(name)) return 'has a different meaning in opencode, so use a different name';
+  return /^[A-Za-z][\w-]*$/.test(name) ? null : 'must start with a letter, and contain only letters, digits, "_" and "-"';
+}
+
+const variable = {
+  problem: value => (/^[A-Za-z_]\w*$/.test(value) ? null : 'must be the name of an environment variable, and not its value'),
+};
+
+function urlProblem(value) {
+  const url = URL.canParse(value) ? new URL(value) : null;
+  if (!['http:', 'https:'].includes(url?.protocol)) return 'must be an address that starts with "https://" or "http://"';
+  return url.username || url.password ? 'must not contain a password. Use "token"' : null;
 }
 
 const checks = list(group({
@@ -52,9 +79,26 @@ export const schema = group({
   checks,
   areas: {
     type: 'map',
-    of: group({ paths: { ...list(text({ problem: pathProblem })), required: true }, skills: list(text()), checks }),
+    keyProblem: areaNameProblem,
+    of: group({ paths: { ...patterns, required: true }, skills: list(text()), checks }),
     fallback: {},
   },
+  rules: group({ max_lines: { type: 'number', whole: true, fallback: 200 } }),
+  mcp: group({
+    sets: list(choice(['docs', 'browser', 'browser-diagnostics'])),
+    servers: {
+      type: 'map',
+      keyProblem: serverNameProblem,
+      of: group({
+        command: text({ fallback: null }),
+        args: list(text()),
+        env: list(text(variable)),
+        url: text({ fallback: null, problem: urlProblem }),
+        token: text({ fallback: null, ...variable }),
+      }),
+      fallback: {},
+    },
+  }),
   finish: list(group({
     run: text({ fallback: null }),
     instruction: text({ fallback: null }),
@@ -66,7 +110,7 @@ export const schema = group({
 });
 
 // Returns a problem for each pair of values that is not possible, as [key path, text].
-export function findConflicts({ git, checks: shared, areas, finish }) {
+export function findConflicts({ git, checks: shared, areas, mcp, finish }) {
   const problems = [];
   if (git.flow === 'own' && !git.rules) problems.push([['git', 'rules'], 'is necessary when "git.flow" is "own"']);
   if (git.draft_request && !git.push) problems.push([['git', 'draft_request'], 'needs "git.push: true"']);
@@ -81,6 +125,12 @@ export function findConflicts({ git, checks: shared, areas, finish }) {
     names.forEach((name, index) => {
       if (names.indexOf(name) !== index) problems.push([[...path, index, 'name'], `repeats the name "${name}"`]);
     });
+  }
+  for (const [name, { command, args, env, url, token }] of Object.entries(mcp.servers)) {
+    const place = ['mcp', 'servers', name];
+    if (Boolean(command) === Boolean(url)) problems.push([place, 'must contain "command" or "url", but not both']);
+    else if (url && (args.length > 0 || env.length > 0)) problems.push([place, 'can contain "args" and "env" only with "command"']);
+    else if (command && token) problems.push([place, 'can contain "token" only with "url"']);
   }
   finish.forEach((step, index) => {
     if (Boolean(step.run) === Boolean(step.instruction)) {

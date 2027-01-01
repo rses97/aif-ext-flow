@@ -1,12 +1,13 @@
-// The parts of a project that the extension owns: complete files from "templates/", and marked blocks.
+// The parts of a project that the extension owns: complete files from "templates/", marked blocks, and MCP servers.
 // ".ai-factory/flow-files.json" keeps a hash of each part, so an update finds the changes of a user.
 import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isMap, parseDocument } from '../third-party/yaml.mjs';
 import { readBlock, replaceBlock } from './block.mjs';
 import { diffTexts, hashText, isSameText, makeChange, readText } from './changes.mjs';
+import { findSettingsFile, listServers } from './mcp.mjs';
 import { pathProblem } from './schema.mjs';
+import { readUpstreamPaths } from './upstream-paths.mjs';
 import { UserError } from './user-error.mjs';
 
 export const recordFile = '.ai-factory/flow-files.json';
@@ -15,18 +16,6 @@ export const extensionRoot = fileURLToPath(new URL('../', import.meta.url));
 const readTemplate = file => readFileSync(path.join(extensionRoot, file), 'utf8').replaceAll('\r\n', '\n');
 
 export const { version } = JSON.parse(readFileSync(path.join(extensionRoot, 'extension.json'), 'utf8'));
-
-// The user can move the plans in the configuration of ai-factory.
-function listPlanPaths(project) {
-  const text = readText(project, '.ai-factory/config.yaml');
-  const document = parseDocument(text ?? '');
-  const paths = document.errors.length === 0 && isMap(document.contents) ? document.toJS().paths : null;
-  return [
-    paths?.plans ?? '.ai-factory/plans/',
-    paths?.plan ?? '.ai-factory/PLAN.md',
-    paths?.fix_plan ?? '.ai-factory/FIX_PLAN.md',
-  ].map(file => `/${String(file).replace(/^\.?\//, '')}`);
-}
 
 // ai-factory keeps a file that the new version does not have, so the folder can contain old files.
 // The publish script writes the list of the correct files. A local copy of the repository has no list.
@@ -40,34 +29,44 @@ const listFiles = folder => readdirSync(path.join(extensionRoot, folder), { recu
 
 const isPublished = file => !publishedFiles || publishedFiles.has(file);
 
-function listWantedParts(project, config) {
+function listWantedParts(project, config, agents) {
   const parts = new Map();
   for (const file of listFiles('templates/ai-factory').filter(isPublished)) {
     parts.set(file.replace('templates/ai-factory', '.ai-factory'), readTemplate(file));
   }
   parts.set('AGENTS.md#block', readTemplate('templates/agents-block.md'));
   if (!config.plans.tracked) {
-    parts.set('.gitignore#block', ['# The plans of the agents are local files.', ...listPlanPaths(project), ''].join('\n'));
+    const { plans, plan, fix_plan: fixPlan } = readUpstreamPaths(project);
+    parts.set('.gitignore#block', ['# The plans of the agents are local files.', ...[plans, plan, fixPlan].map(file => `/${file.replace(/^\//, '')}`), ''].join('\n'));
   }
+  for (const { settings, name, content } of listServers(config.mcp, agents)) parts.set(`${settings.file}#server:${name}`, content);
   return parts;
 }
 
 const blockStyle = file => (file === '.gitignore' ? 'hash' : 'html');
 
-function readPart(project, id) {
-  const [file, block] = id.split('#');
-  const text = readText(project, file);
-  return block ? readBlock(text, blockStyle(file), file) : text;
+function parseId(id) {
+  const [file, part = null] = id.split('#');
+  return { file, part, server: part?.startsWith('server:') ? part.slice('server:'.length) : null };
 }
 
-function changePart(project, id, content) {
-  const [file, block] = id.split('#');
-  return makeChange(project, file, block ? replaceBlock(readText(project, file), blockStyle(file), content, file) : content);
+function readPart(text, { file, part, server }) {
+  if (server) return findSettingsFile(file).read(text, server);
+  return part ? readBlock(text, blockStyle(file), file) : text;
+}
+
+function replacePart(text, { file, part, server }, content) {
+  if (server) return findSettingsFile(file).replace(text, server, content);
+  return part ? replaceBlock(text, blockStyle(file), content, file) : content;
 }
 
 // An update deletes parts from the record, so an incorrect path in it must not lead to other files.
-const isOwnedPlace = id => ['AGENTS.md#block', '.gitignore#block'].includes(id)
-  || (id.startsWith('.ai-factory/') && !id.includes('#') && !pathProblem(id));
+function isOwnedPlace(id) {
+  if (['AGENTS.md#block', '.gitignore#block'].includes(id)) return true;
+  const server = /^([^#]+)#server:[A-Za-z][\w-]*$/.exec(id);
+  if (server) return Boolean(findSettingsFile(server[1]));
+  return id.startsWith('.ai-factory/') && !id.includes('#') && !pathProblem(id);
+}
 
 function readRecord(project) {
   const text = readText(project, recordFile);
@@ -79,19 +78,23 @@ function readRecord(project) {
   throw new UserError(`${recordFile} is incorrect. Get the file from Git again. If this is not possible, delete it, and run "ai-factory flow init".`);
 }
 
-const nameOf = id => id.replace(/^(.*)#block$/, 'the aif-workflow block in $1');
+const nameOf = id => id
+  .replace(/^(.*)#block$/, 'the aif-workflow block in $1')
+  .replace(/^(.*)#server:(.*)$/, 'the MCP server "$2" in $1');
 
 // "decide" gets each part that the user changed, and returns true to replace it.
 // A part with the record "null" belongs to the project, because the user decided to keep it.
-export async function planOwnedParts(project, config, { decide, askAgain = false }) {
+export async function planOwnedParts(project, config, { agents, decide, askAgain = false }) {
   const record = readRecord(project);
-  const wanted = listWantedParts(project, config);
+  const wanted = listWantedParts(project, config, agents);
   const next = {};
-  const changes = [];
+  // One file can have more than one part, so the edits of a file go in sequence.
+  const edits = new Map();
   const kept = [];
   for (const id of new Set([...wanted.keys(), ...Object.keys(record)])) {
     const content = wanted.get(id) ?? null;
-    const current = readPart(project, id);
+    const place = parseId(id);
+    const current = readPart(readText(project, place.file), place);
     const known = Object.hasOwn(record, id);
     if (!isSameText(current, content)) {
       const unchanged = known ? current !== null && record[id] === hashText(current) : current === null;
@@ -108,10 +111,15 @@ export async function planOwnedParts(project, config, { decide, askAgain = false
           continue;
         }
       }
-      if (!nothingToDo) changes.push(changePart(project, id, content));
+      if (!nothingToDo) edits.set(place.file, [...(edits.get(place.file) ?? []), text => replacePart(text, place, content)]);
     }
     if (content !== null) next[id] = hashText(content);
   }
+  const changes = [...edits].map(([file, list]) => {
+    const edit = text => list.reduce((result, change) => change(result), text);
+    const change = makeChange(project, file, edit(readText(project, file)));
+    return change && { ...change, edit };
+  });
   const sorted = Object.fromEntries(Object.entries(next).sort(([a], [b]) => (a < b ? -1 : 1)));
   const text = `${JSON.stringify({ version, parts: sorted }, null, 2)}\n`;
   changes.push(makeChange(project, recordFile, text, 'The list of the parts that the extension owns, with a hash of each part.'));

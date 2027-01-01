@@ -38,10 +38,14 @@ export function hashText(text) {
   return createHash('sha256').update(toUnixLines(text)).digest('hex');
 }
 
+const keepLineEnds = (before, after) => (
+  before?.includes('\r\n') && after !== null ? toUnixLines(after).replaceAll('\n', '\r\n') : after
+);
+
 // "after: null" deletes the file. A change with a "note" shows this text and not its lines.
 export function makeChange(project, file, after, note) {
   const before = readText(project, file);
-  if (before?.includes('\r\n') && after !== null) after = toUnixLines(after).replaceAll('\n', '\r\n');
+  after = keepLineEnds(before, after);
   return isSameText(before, after) ? null : { file, before, after, note };
 }
 
@@ -69,12 +73,15 @@ export function diffTexts(before, after) {
 }
 
 export function writeChanges(project, changes) {
-  for (const { file, after } of changes) {
+  for (const { file, before, after: planned, edit } of changes) {
+    // "ai-factory init" runs before this, and it can change the same file. Then the edit starts from the new text.
+    const current = edit ? readText(project, file) : before;
+    const after = isSameText(current, before) ? planned : keepLineEnds(current, edit(current));
     // To delete a link does not change its target, so only the folder is important.
     assertInside(project, after === null ? path.dirname(file) : file);
     const target = path.join(project, file);
     if (after === null) {
-      rmSync(target);
+      rmSync(target, { force: true });
     } else {
       mkdirSync(path.dirname(target), { recursive: true });
       writeFileSync(target, after);

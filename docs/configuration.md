@@ -10,8 +10,13 @@ extension does not change it. Commit it, so all developers and agents use the sa
 - `.ai-factory/config.yaml` is a different file. It contains the settings of ai-factory, for example the language and the
   folders for plans.
 
-**Version 0.2.0 only records some settings.** The scripts that use them come in later versions. The column "Used" shows
-this. A setting with "agents" is an instruction that an agent reads, and no script makes sure that the agent obeys it.
+**Version 0.3.0 only records some settings.** The scripts that use them come in later versions. The column "Used" shows
+this:
+
+- "yes": a command or a script uses the setting.
+- "agents": an agent reads the setting as an instruction, and no script makes sure that the agent obeys it.
+- "rules only": the rule script uses the setting to find the changed files. The other functions come later.
+- "later": this version only records the setting.
 
 ## Example
 
@@ -26,8 +31,15 @@ checks:
 areas:
   frontend:
     paths: ['apps/web/**']
+    skills: [web-forms]
     checks:
       - { name: test, run: 'cd apps/web && npm test', proves: behaviour }
+rules:
+  max_lines: 150
+mcp:
+  sets: [docs]
+  servers:
+    tracker: { url: 'https://mcp.example.com/mcp', token: TRACKER_TOKEN }
 finish:
   - instruction: Add a line to the user guide when the behaviour changes.
   - run: make docs
@@ -41,10 +53,10 @@ auto:
 | Key | Description | Default | Used |
 | --- | --- | --- | --- |
 | `git` | The branches, the tools and the permissions. | | |
-| `git.flow` | `staged`: production, integration and test branches. `simple`: one main branch and short branches. `own`: your names and your rule file. | `staged` | later |
+| `git.flow` | `staged`: production, integration and test branches. `simple`: one main branch and short branches. `own`: your names and your rule file. | `staged` | rules only |
 | `git.branches` | The names of the branches for each role. In `staged`, each role needs a different name. In `simple`, only `production` has an effect. | | later |
-| `git.branches.production` | The branch with the released work. | `main` | later |
-| `git.branches.integration` | The branch with the accepted work. | `integration` | later |
+| `git.branches.production` | The branch with the released work. | `main` | rules only |
+| `git.branches.integration` | The branch with the accepted work. | `integration` | rules only |
 | `git.branches.qa` | The disposable branch for tests. `null` means that the project does not have one. | `staging` | later |
 | `git.rules` | The file with your branch rules. It is necessary when `git.flow` is `own`. | `null` | later |
 | `git.branch_names` | `conventional` for Conventional Branch, or a regular expression that each new name must match. | `conventional` | later |
@@ -80,14 +92,41 @@ A `style` check alone does not prove a task. The mode `auto` will not start in a
 
 ## `areas`
 
-An area is a part of one repository with its own checks, for example a frontend.
+An area is a part of one repository with its own rules, skills and checks, for example a frontend.
+[Customization](customization.md) describes the rules of an area.
 
 | Key | Description | Default | Used |
 | --- | --- | --- | --- |
-| `areas` | The areas, each with a name that you select. | empty | |
+| `areas` | The areas, each with a name that you select. The name is also the folder of its rules, so it cannot contain `/`. | empty | |
 | `areas.<name>.paths` | The files of the area, as patterns relative to the root folder. One pattern or more is necessary. | | agents |
-| `areas.<name>.skills` | The skills that the flow uses only for this area. | empty | later |
+| `areas.<name>.skills` | The skills that the flow uses only for this area. | empty | agents |
 | `areas.<name>.checks` | The checks of the area, with the same keys as `checks`. They run in addition to the shared checks. The command starts in the root folder, thus it must contain `cd` if it needs a different folder. | empty | agents |
+
+In a pattern, `*` is a part of one name, `**` is any number of folders, `?` is one character, and `{a,b}` is a choice. The
+name of a folder selects all files in it. A pattern cannot exclude files. One file can be in more than one area.
+
+## `rules`
+
+| Key | Description | Default | Used |
+| --- | --- | --- | --- |
+| `rules` | The settings for the rule files. | | |
+| `rules.max_lines` | The maximum number of lines in one rule file. `rules.mjs --check` reports a longer file. | `200` | yes |
+
+## `mcp`
+
+| Key | Description | Default | Used |
+| --- | --- | --- | --- |
+| `mcp` | The MCP servers that the extension writes into the settings files of the agents. | | |
+| `mcp.sets` | A list of `docs`, `browser` and `browser-diagnostics`. | empty | yes |
+| `mcp.servers` | Your own servers, each with a name. A server with the name of a server from a set replaces it. | empty | yes |
+| `mcp.servers.<name>.command` | The program of a local server. A server needs `command` or `url`. | `null` | yes |
+| `mcp.servers.<name>.args` | The arguments of the program. Do not write a secret here. | empty | yes |
+| `mcp.servers.<name>.env` | The names of the environment variables that the program gets. Do not write their values. | empty | yes |
+| `mcp.servers.<name>.url` | The address of a remote server. | `null` | yes |
+| `mcp.servers.<name>.token` | The name of the environment variable with the access token of a remote server. | `null` | yes |
+
+After a change by hand, run `ai-factory flow init`, or `ai-factory flow update --no-download`.
+[Customization](customization.md) describes the sets and the files.
 
 ## `finish`
 

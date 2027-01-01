@@ -29,9 +29,16 @@ const hostOptions = [
   { value: 'none', label: 'none', about: 'You create merge requests and release pages yourself.' },
 ];
 
+const serverOptions = [
+  { value: 'docs', label: 'docs', about: 'Current documentation of libraries, from the service context7. It gets the questions of the agent. No packages.' },
+  { value: 'browser', label: 'browser', about: 'Playwright. The agent opens pages, clicks and makes screenshots. Each computer downloads a package at the first start, and needs a browser.' },
+  { value: 'browser-diagnostics', label: 'browser-diagnostics', about: 'Chrome DevTools: performance, memory, network and styles. Each computer downloads a package at the first start, and needs Chrome and Node 22.12 or later.' },
+];
+
 const labelOf = (options, value) => options.find(option => option.value === value)?.label ?? value;
 
 function folderProblem(project, folder) {
+  if (folder === '.') return 'An area is a part of the project, so it cannot be the root folder.';
   if (pathProblem(folder)) return `"${folder}" ${pathProblem(folder)}.`;
   const isFolder = statSync(path.join(project, folder), { throwIfNoEntry: false })?.isDirectory();
   return isFolder ? null : `The folder "${folder}" does not exist.`;
@@ -202,7 +209,7 @@ export const items = [
   },
   {
     title: 'Areas',
-    about: 'Parts of one repository with their own rules and checks, for example a frontend and a backend. Without them, all rules and checks apply to all files.',
+    about: 'Parts of one repository with their own rules and checks, for example a frontend and a backend. The rules of an area are in .ai-factory/areas/<area>/rules/. Without areas, all rules and checks apply to all files.',
     show: ({ config }) => listNames(Object.entries(config.areas).map(([name, area]) => `${name} (${area.paths.join(', ')})`)),
     async ask(terminal, { project, config }) {
       const current = Object.entries(config.areas);
@@ -224,6 +231,14 @@ export const items = [
         areas[name] = { paths, skills: area?.skills ?? [], checks: await askChecks(terminal, project, area?.checks ?? [], folder) };
       }
       config.areas = areas;
+    },
+  },
+  {
+    title: 'MCP servers',
+    about: 'Additional tools for the agents. The wizard writes them into the settings file of each agent. Each server uses context, so select only the necessary ones. Without them, the agents use their own tools. Write your own servers in "mcp.servers" of flow.yaml.',
+    show: ({ config: { mcp } }) => listNames([...mcp.sets, ...Object.keys(mcp.servers).map(name => `${name} (own)`)]),
+    async ask(terminal, { config: { mcp } }) {
+      mcp.sets = await terminal.chooseSeveral(serverOptions, mcp.sets, { canBeNone: true });
     },
   },
   {

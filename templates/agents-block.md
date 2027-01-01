@@ -1,9 +1,10 @@
 ## Workflow
 
-This project uses the aif-workflow extension.
+This project uses the aif-workflow extension. Its settings are in `.ai-factory/flow.yaml`.
 
-- Read `.ai-factory/flow.yaml` before you plan, change code, or commit. It contains the checks, the areas of the
-  repository, the branches and the permissions.
-- Before you say that the work is complete, run the commands in `checks`. If a changed file is in the `paths` of an
-  area, also run the `checks` of that area. Report each command that fails or that you did not run.
+- Before you plan, change or review code, run `node .ai-factory/extensions/aif-workflow/scripts/rules.mjs <path> ...` with
+  the paths that you will change. Without a path, it uses the files that the branch changed. It lists the rules, the
+  skills and the checks for these files. Read each rule, unless its condition does not fit your change.
+- If the change grows to other files, run the script again with their paths.
+- Before you say that the work is complete, run the listed checks. Report each command that fails or that you did not run.
 - Do not push and do not create a merge request, unless `flow.yaml` permits it or the user asks for it.

@@ -32,7 +32,8 @@ test('the wizard asks each item, and repeats a question after an incorrect answe
     '2',
     '1',
     '1', 'make test', 'test', '', 'make lint', 'test', 'lint', 'n', '',
-    '2', 'apps/none', 'apps/web, ./apps/api/', '1', '1', 'python -m unittest', 'test', 'y', '',
+    '2', 'apps/none', '.', 'apps/web, ./apps/api/', '1', '1', 'python -m unittest', 'test', 'y', '',
+    '4', '1,3',
     'y',
     'y', '0', '5', '-1', '2.5',
     'y', 'y',
@@ -51,6 +52,9 @@ test('the wizard asks each item, and repeats a question after an incorrect answe
     api: { paths: ['apps/api/**'], skills: [], checks: [{ name: 'test', run: 'cd apps/api && python -m unittest', proves: 'behaviour' }] },
   });
   assert.deepEqual(config.auto, { fix_rounds: 5, budget: 2.5 });
+  assert.deepEqual(config.mcp, { sets: ['docs', 'browser-diagnostics'], servers: {} });
+  assert.deepEqual(Object.keys(readJson(path.join(project, '.mcp.json')).mcpServers), ['context7', 'chrome-devtools']);
+  assert.deepEqual(Object.keys(readJson(path.join(project, 'opencode.json')).mcp), ['context7', 'chrome-devtools']);
   assert.equal(config.plans.tracked, true);
   assert.equal(hasFile(project, '.gitignore'), false);
 
@@ -65,7 +69,7 @@ test('a second run changes one item, and keeps the comments and the other parts'
   aiFactory(project, ['flow', 'init', '--defaults']);
   const own = readProject(project, '.ai-factory/flow.yaml').replace('checks:', '# Our checks\nchecks:');
   writeFiles(project, { '.ai-factory/flow.yaml': own, '.gitignore': `own/\n\n${readProject(project, '.gitignore')}` });
-  const output = aiFactory(project, ['flow', 'init'], answer('9', 'y', '', 'y'));
+  const output = aiFactory(project, ['flow', 'init'], answer('10', 'y', '', 'y'));
   assert.doesNotMatch(output, /Run "ai-factory init/);
   assert.equal(readProject(project, '.ai-factory/flow.yaml'), own.replace('tracked: false', 'tracked: true'));
   assert.equal(readProject(project, '.gitignore').trim(), 'own/');

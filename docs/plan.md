@@ -8,6 +8,9 @@ Status: draft for review, 2026-12-31. The decisions and their reasons are in [de
 - Each phase includes its tests and its documentation page.
 - The code is plain JavaScript modules for Node. Tests use the test runner of Node.
 - A phase is done only when all tests pass in all test projects.
+- After a merge that changes the version in `extension.json`, wait until CI passes on `main` and publishes `dist`. Then
+  ask the user, and put the tag `v<version>` on the commit that `dist` names. The release commands of phase 7 replace
+  this step.
 
 ## Phase 1. Repository and test base
 

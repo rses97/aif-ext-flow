@@ -7,9 +7,10 @@ const ADVICE = 'The extension cannot change its MCP servers. Correct the file, o
  * @param {string} file - The path of the settings file, relative to the root folder of the project.
  * @param {string} key - The key that contains the servers.
  * @param {(server: object) => object} toSettings - Gives a server the form that the agent reads.
+ * @param {object} [initial] - Keys that a new file also gets.
  * @returns {object} The functions that format, read and replace one server in the text of the file.
  */
-export function createJsonFile(file, key, toSettings) {
+export function createJsonFile(file, key, toSettings, initial = {}) {
   const parseSettings = text => parseJsonSettings(text, { file, key, advice: ADVICE });
 
   return {
@@ -31,12 +32,12 @@ export function createJsonFile(file, key, toSettings) {
       }
 
       if (Object.keys(servers).length > 0) {
-        return formatJson({ ...settings, [key]: servers }, findIndent(text));
+        return formatJson({ ...(text === null ? initial : {}), ...settings, [key]: servers }, findIndent(text));
       }
 
       const { [key]: _servers, ...rest } = settings;
 
-      return Object.keys(rest).length === 0 ? null : formatJson(rest, findIndent(text));
+      return Object.keys(rest).every(name => rest[name] === initial[name]) ? null : formatJson(rest, findIndent(text));
     },
   };
 }

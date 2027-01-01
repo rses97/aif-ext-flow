@@ -101,6 +101,15 @@ test('an update changes the servers after a change of flow.yaml', t => {
   }
 });
 
+test('a new settings file of opencode has the key that opencode adds itself', t => {
+  const { project } = installExtension(t, 'empty');
+
+  setUp(project, 'mcp: { sets: [docs] }\n');
+  assert.deepEqual(Object.keys(readJson(path.join(project, 'opencode.json'))), ['$schema', 'mcp']);
+  setUp(project, 'mcp: { sets: [] }\n');
+  assert.equal(hasFile(project, 'opencode.json'), false);
+});
+
 test('a new agent keeps the servers that ai-factory writes in the same run', t => {
   const { project } = installExtension(t, 'empty');
 

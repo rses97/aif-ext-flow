@@ -1,9 +1,11 @@
-// The parts of a project that the extension owns: complete files from "templates/", marked blocks, and MCP servers.
+// The parts of a project that the extension owns: complete files from "templates/", marked blocks, MCP servers, and a hook.
 // ".ai-factory/flow-files.json" keeps a hash of each part, so an update finds the changes of a user.
 import { existsSync, realpathSync } from 'node:fs';
 import path from 'node:path';
+import { formatHook, HOOK_NAME, HOOKS_FILE, readAgentHook, replaceAgentHook } from './agent-hooks.mjs';
 import { BLOCK_FILES, readBlock, replaceBlock } from './block.mjs';
 import { createChange, diffTexts, hashText, isSameText, readText } from './changes.mjs';
+import { STATE_FILE } from './flow-state.mjs';
 import { isHookOfExtension } from './hooks.mjs';
 import { listTemplates, readTemplate, version } from './installed-extension.mjs';
 import { findSettingsFile, listServers } from './mcp.mjs';
@@ -19,19 +21,16 @@ const RECORD_NOTE = 'The list of the parts that the extension owns, with a hash 
 const CHANGE_NOTES = { [`${TOOLS_FOLDER}/package-lock.json`]: 'The exact version and the hash of each package.' };
 
 const BLOCK_ID = /^([^#]+)#block$/;
+const HOOK_ID = `${HOOKS_FILE}#hook:${HOOK_NAME}`;
 const SERVER_ID = /^([^#]+)#server:([A-Za-z][\w-]*)$/;
 
 const listTemplateParts = (folder, target) => listTemplates(folder).map(file => [file.replace(folder, target), readTemplate(file)]);
 
 function listIgnoreParts(project, { plans: { tracked } }) {
-  if (tracked) {
-    return [];
-  }
-
   const { plans, plan, fix_plan: fixPlan } = readUpstreamPaths(project);
-  const lines = [plans, plan, fixPlan].map(file => `/${file.replace(/^\//, '')}`);
+  const planFiles = tracked ? [] : ['# The plans of the agents are local files.', ...[plans, plan, fixPlan].map(file => `/${file.replace(/^\//, '')}`)];
 
-  return [['.gitignore#block', ['# The plans of the agents are local files.', ...lines, ''].join('\n')]];
+  return [['.gitignore#block', ['# The open work of this computer.', `/${STATE_FILE}*`, ...planFiles, ''].join('\n')]];
 }
 
 function listToolParts(project, { git }) {
@@ -51,6 +50,7 @@ function listWantedParts(project, config, agents) {
     ['AGENTS.md#block', readTemplate('templates/agents-block.md')],
     ...listIgnoreParts(project, config),
     ...listToolParts(project, config),
+    ...(agents.includes('claude') ? [[HOOK_ID, formatHook()]] : []),
     ...listServers(config.mcp, agents).map(({ settings, name, content }) => [`${settings.file}#server:${name}`, content]),
   ]);
 }
@@ -65,6 +65,10 @@ function parsePart(id) {
       read: text => readBlock(text, blockFile),
       replace: (text, content) => replaceBlock(text, blockFile, content),
     };
+  }
+
+  if (id === HOOK_ID) {
+    return { file: HOOKS_FILE, read: readAgentHook, replace: replaceAgentHook };
   }
 
   const [, serverFile, server] = SERVER_ID.exec(id) ?? [];
@@ -96,7 +100,7 @@ function isOwnedPlace(id) {
     return Boolean(findSettingsFile(serverFile));
   }
 
-  return id.startsWith('.ai-factory/') && !id.includes('#') && !findPathProblem(id);
+  return id === HOOK_ID || (id.startsWith('.ai-factory/') && !id.includes('#') && !findPathProblem(id));
 }
 
 // Returns null when the text is not a correct record.
@@ -123,6 +127,7 @@ function readRecord(project) {
 }
 
 const formatPartName = id => id
+  .replace(HOOK_ID, `the hook for open work in ${HOOKS_FILE}`)
   .replace(BLOCK_ID, 'the aif-workflow block in $1')
   .replace(SERVER_ID, 'the MCP server "$2" in $1');
 

@@ -39,7 +39,10 @@ export class Repository {
 
   /** @returns {string | null} The name of the selected branch, or null when no branch is selected. */
   findCurrentBranch() {
-    return this.#read(['symbolic-ref', '--quiet', '--short', 'HEAD'])?.trim() ?? null;
+    // The short form of Git is different when a tag has the same name, for example "heads/main".
+    const ref = this.#read(['symbolic-ref', '--quiet', 'HEAD'])?.trim();
+
+    return ref?.startsWith(LOCAL_PREFIX) ? ref.slice(LOCAL_PREFIX.length) : null;
   }
 
   /** @returns {string} The commit of the selected branch. */
@@ -87,9 +90,9 @@ export class Repository {
     return splitLines(this.#call(['for-each-ref', '--format=%(refname)', LOCAL_PREFIX])).map(ref => ref.slice(LOCAL_PREFIX.length));
   }
 
-  /** @returns {string} The address of "origin". */
+  /** @returns {string} The address of "origin", without a user name and a password. */
   getOriginUrl() {
-    return this.#call(['remote', 'get-url', 'origin']).trim();
+    return this.#call(['remote', 'get-url', 'origin']).trim().replace(/^(https?:\/\/)[^/]*@/i, '$1');
   }
 
   /**

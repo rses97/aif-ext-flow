@@ -124,56 +124,67 @@ export const SCHEMA = group({
   }, { canBeOff: true }),
 });
 
-// Returns a problem for each pair of values that is not possible, as [key path, text].
-export function findConflicts({ git, checks: shared, areas, mcp, finish }) {
-  const problems = [];
+const isBothOrNone = (first, second) => Boolean(first) === Boolean(second);
 
-  if (git.flow === 'own' && !git.rules) {
-    problems.push([['git', 'rules'], 'is necessary when "git.flow" is "own"']);
+// The functions below return the problems as [key path, text].
+
+function findGitConflicts({ git }) {
+  const names = [git.branches.production, git.branches.integration, git.branches.qa].filter(Boolean);
+  const hasSameNames = git.flow === 'staged' && new Set(names).size < names.length;
+
+  return [
+    ...(git.flow === 'own' && !git.rules ? [[['git', 'rules'], 'is necessary when "git.flow" is "own"']] : []),
+    ...(git.draft_request && !git.push ? [[['git', 'draft_request'], 'needs "git.push: true"']] : []),
+    ...(hasSameNames ? [[['git', 'branches'], 'must contain a different name for each role']] : []),
+  ];
+}
+
+function findRepeatedChecks(keys, checks) {
+  const names = checks.map(check => check.name);
+
+  return names.flatMap((name, index) => (
+    names.indexOf(name) === index ? [] : [[[...keys, index, 'name'], `repeats the name "${name}"`]]
+  ));
+}
+
+function findCheckConflicts({ checks, areas }) {
+  return [
+    ...findRepeatedChecks(['checks'], checks),
+    ...Object.entries(areas).flatMap(([name, area]) => findRepeatedChecks(['areas', name, 'checks'], area.checks)),
+  ];
+}
+
+function findServerProblem({ command, args, env, url, token }) {
+  if (isBothOrNone(command, url)) {
+    return 'must contain "command" or "url", but not both';
   }
 
-  if (git.draft_request && !git.push) {
-    problems.push([['git', 'draft_request'], 'needs "git.push: true"']);
+  if (url && (args.length > 0 || env.length > 0)) {
+    return 'can contain "args" and "env" only with "command"';
   }
 
-  if (git.flow === 'staged') {
-    const { production, integration, qa } = git.branches;
-    const names = [production, integration, qa].filter(Boolean);
+  return command && token ? 'can contain "token" only with "url"' : null;
+}
 
-    if (new Set(names).size < names.length) {
-      problems.push([['git', 'branches'], 'must contain a different name for each role']);
-    }
-  }
+function findServerConflicts({ mcp }) {
+  return Object.entries(mcp.servers).flatMap(([name, server]) => {
+    const problem = findServerProblem(server);
 
-  const lists = [[['checks'], shared], ...Object.entries(areas).map(([name, area]) => [['areas', name, 'checks'], area.checks])];
-
-  for (const [path, items] of lists) {
-    const names = items.map(item => item.name);
-
-    names.forEach((name, index) => {
-      if (names.indexOf(name) !== index) {
-        problems.push([[...path, index, 'name'], `repeats the name "${name}"`]);
-      }
-    });
-  }
-
-  for (const [name, { command, args, env, url, token }] of Object.entries(mcp.servers)) {
-    const place = ['mcp', 'servers', name];
-
-    if (Boolean(command) === Boolean(url)) {
-      problems.push([place, 'must contain "command" or "url", but not both']);
-    } else if (url && (args.length > 0 || env.length > 0)) {
-      problems.push([place, 'can contain "args" and "env" only with "command"']);
-    } else if (command && token) {
-      problems.push([place, 'can contain "token" only with "url"']);
-    }
-  }
-
-  finish.forEach((step, index) => {
-    if (Boolean(step.run) === Boolean(step.instruction)) {
-      problems.push([['finish', index], 'must contain "run" or "instruction", but not both']);
-    }
+    return problem ? [[['mcp', 'servers', name], problem]] : [];
   });
+}
 
-  return problems;
+function findFinishConflicts({ finish }) {
+  return finish.flatMap((step, index) => (
+    isBothOrNone(step.run, step.instruction) ? [[['finish', index], 'must contain "run" or "instruction", but not both']] : []
+  ));
+}
+
+/**
+ * Finds values that are correct alone, but not possible together.
+ * @param {object} config - The values of flow.yaml.
+ * @returns {[Array<string | number>, string][]} The path of the key and the problem, for each conflict.
+ */
+export function findConflicts(config) {
+  return [findGitConflicts, findCheckConflicts, findServerConflicts, findFinishConflicts].flatMap(find => find(config));
 }

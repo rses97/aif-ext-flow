@@ -43,6 +43,11 @@ export function findNameProblem(name, { branch_names: pattern, ticket_case: tick
   return `The text after "${type}/" in "${name}" must contain only lowercase letters, digits, and single "-" or "." between them.`;
 }
 
+// The branches that accept the work, the best one first.
+export function listBaseBranches({ flow, branches: { production, integration } }) {
+  return flow === 'simple' ? [production] : [integration, production];
+}
+
 // The branches that exist all the time. They have no type in the name.
 export function listSharedBranches({ flow, branches: { production, integration, qa } }) {
   return flow === 'simple' ? [production] : [production, integration, qa].filter(Boolean);

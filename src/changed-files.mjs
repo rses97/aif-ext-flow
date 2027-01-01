@@ -1,4 +1,5 @@
 // Finds the files that the current work changes: commits after the base branch, and changes without a commit.
+import { listBaseBranches } from './branch-names.mjs';
 import { findCommit, readGit } from './git.mjs';
 import { UserError } from './user-error.mjs';
 
@@ -11,8 +12,7 @@ export function listProjectFiles(project, folder = '.') {
 
 // The copy of the remote branch is first, because a local branch is often old.
 function findBase(project, settings, wanted) {
-  const { production, integration } = settings.branches;
-  const names = wanted ? [wanted] : settings.flow === 'simple' ? [production] : [integration, production];
+  const names = wanted ? [wanted] : listBaseBranches(settings);
 
   for (const name of names) {
     for (const ref of [`refs/remotes/origin/${name}`, `refs/heads/${name}`, ...(wanted ? [name] : [])]) {

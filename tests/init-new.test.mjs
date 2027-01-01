@@ -6,9 +6,9 @@ import { aiFactory, PROJECT_NAMES, readJson, snapshot, tryNode } from './support
 
 const expectedChecks = {
   typescript: ['test', 'typecheck', 'build'],
-  python: [],
+  python: ['test'],
   empty: [],
-  monorepo: [],
+  monorepo: ['test'],
 };
 
 for (const name of PROJECT_NAMES) {

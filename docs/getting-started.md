@@ -57,8 +57,9 @@ stop before that, no file changes.
 [Configuration](configuration.md) describes each value. The wizard also writes the files with the version of your product into
 `release.version_files`, and asks nothing about them. Examine this list before the first release.
 
-The wizard finds commands only in `package.json` and `composer.json`. For other projects, type them in the question
-"Checks", for example `make test`.
+The wizard finds commands with the usual names, for example `test`, `typecheck`, `build` and `lint`, in `package.json`,
+`composer.json`, `Makefile`, `justfile` and `Taskfile.yml`. It runs none of them, so examine the list. For other projects or
+names, type the commands in the question "Checks".
 
 ### Without questions
 

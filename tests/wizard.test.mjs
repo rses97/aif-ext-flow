@@ -34,7 +34,7 @@ test('the wizard asks each item, and repeats a question after an incorrect answe
     '2', '(', '^task/\\d+$',
     '2',
     '1',
-    '1', 'make test', 'test', '', 'make lint', 'test', 'lint', 'n', '',
+    '2', '', 'make lint', 'test', 'lint', 'n', '',
     '2', 'apps/none', '.', 'apps/web, ./apps/api/', '1', '1', 'python -m unittest', 'test', 'y', '',
     '4', '1,3',
     'y',

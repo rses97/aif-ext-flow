@@ -52,8 +52,8 @@ function createJsonFile(file, key, format) {
 
     try {
       settings = JSON.parse(text?.trim() ? text : '{}');
-    } catch {
-      throw new UserError(`${file} is not correct JSON, or it contains comments. The extension cannot change its MCP servers. Correct the file, or remove the servers from "mcp" in flow.yaml.`);
+    } catch (error) {
+      throw new UserError(`${file} is not correct JSON, or it contains comments. The extension cannot change its MCP servers. Correct the file, or remove the servers from "mcp" in flow.yaml.`, { cause: error });
     }
 
     if (!isGroup(settings) || (settings[key] !== undefined && !isGroup(settings[key]))) {

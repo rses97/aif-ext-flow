@@ -38,14 +38,14 @@ function formatTopic({ file, when, paths }, withPaths = false) {
   return `- ${file}${when ? ` - ${when.replace(/\s+/g, ' ').trim()}` : ''}${withPaths && paths.length > 0 ? ` (${paths.join(', ')})` : ''}`;
 }
 
-function showSelection(project, config, values, wantedBase) {
-  const { files, base } = values.length > 0
-    ? { files: readPaths(project, values), base: null }
+function showSelection(project, config, { paths, base: wantedBase }) {
+  const { files, base } = paths.length > 0
+    ? { files: readPaths(project, paths), base: null }
     : findChangedFiles(project, config.git, wantedBase);
   const { areas, topics, skills, checks } = selectForFiles(project, config, files);
   const lines = [];
 
-  if (values.length === 0) {
+  if (paths.length === 0) {
     lines.push(base ? `Changed files after ${base}: ${files.length}` : `Changed files without a commit: ${files.length}. No base branch exists.`);
 
     if (files.length === 0) {
@@ -143,7 +143,7 @@ function run() {
     return showLessons(project);
   }
 
-  return showSelection(project, config, positionals, values.base);
+  return showSelection(project, config, { paths: positionals, base: values.base });
 }
 
 runScript(run);

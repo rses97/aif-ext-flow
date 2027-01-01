@@ -6,6 +6,7 @@ import { createDraftRequest } from '../src/draft-request.mjs';
 import { Repository } from '../src/repository.mjs';
 import { findProject, readArguments, readInput, runScript } from '../src/script.mjs';
 import { findToolProblems } from '../src/tools.mjs';
+import { getResearchFolder } from '../src/upstream-paths.mjs';
 import { UserError } from '../src/user-error.mjs';
 
 const USAGE = `Usage: node branch.mjs <command> [options]
@@ -34,7 +35,8 @@ const COMMANDS = {
   start: {
     options: ['epic', 'base', 'offline'],
     run(context, name, options) {
-      const result = startBranch(context, name, options);
+      // The user examines a subject before the work branch exists, so the new branch takes the result.
+      const result = startBranch(context, name, { ...options, openFiles: [getResearchFolder(context.project)] });
       const notes = findToolProblems(context.project, context.settings).map(problem => `Tell the user: ${problem}`);
 
       return [result, ...notes].join('\n');

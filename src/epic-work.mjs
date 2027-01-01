@@ -10,6 +10,7 @@ import { isWorkBlocked } from './flow-steps.mjs';
 import { findChangedPlanFiles } from './plan-age.mjs';
 import { readTasks } from './plan-file.mjs';
 import { Repository } from './repository.mjs';
+import { getResearchFolder } from './upstream-paths.mjs';
 import { UserError } from './user-error.mjs';
 
 const formatRequest = (file, { text }) => `${text.replace(/^### /, '')}
@@ -117,7 +118,7 @@ export class EpicWork {
     this.#assertCanStart(feature, features, step);
 
     const context = { settings: this.#config.git, repository: this.#repository };
-    const result = startBranch(context, feature.branch, { epic: plan.branch ?? undefined, base, openFiles: [file] });
+    const result = startBranch(context, feature.branch, { epic: plan.branch ?? undefined, base, openFiles: [file, getResearchFolder(this.#project)] });
 
     new FlowRun(this.#project, this.#config).start(formatRequest(file, feature), { file, feature: feature.number, branch: plan.branch });
 

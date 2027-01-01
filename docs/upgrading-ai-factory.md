@@ -19,8 +19,8 @@ uses the upstream skills, so a new version can break it without an error message
    git diff --no-index --stat old/package/skills new/package/skills
    ```
 
-   Read the complete difference of `aif-plan`, `aif-implement`, `aif-verify`, `aif-review`, `aif-commit` and `aif-fix`. Look
-   for new questions, new commits, new files, and changes of the block `aif-gate-result`.
+   Read the complete difference of `aif-plan`, `aif-implement`, `aif-verify`, `aif-review`, `aif-commit`, `aif-fix` and
+   `aif-explore`. Look for new questions, new commits, new files, and changes of the block `aif-gate-result`.
 
 ## 2. Install it and run the tests
 
@@ -33,7 +33,7 @@ npm test
 | Test that fails | What it means | What to do |
 | --- | --- | --- |
 | `upstream.test.mjs` | ai-factory itself changed: the install, the update, or a file format | correct the code that uses it. [design.md](design.md#14-verified-by-prototype) lists the facts |
-| `flow-skill.test.mjs` | a guide uses a text or a function that does not exist now | correct the guide in `guides/flow/`, and then the test |
+| `flow-skill.test.mjs` | a guide or an added text uses a text or a function that does not exist now | correct the guide in `guides/flow/` or the text in `injections/`, and then the test |
 | `gate-result.test.mjs` | the result of a gate has a new form | correct `src/gate-result.mjs`. Do not accept a form that you did not examine |
 | `install.test.mjs`, `init-*.test.mjs`, `update-*.test.mjs` | the files in a project are different | compare the files of a new project with the old ones |
 

@@ -10,6 +10,7 @@ import { findChangedPlanFiles } from './plan-age.mjs';
 import { assertPlan, readTasks } from './plan-file.mjs';
 import { Repository } from './repository.mjs';
 import { UserError } from './user-error.mjs';
+import { getResearchFolder } from './upstream-paths.mjs';
 
 const BRANCH_SCRIPT = 'branch.mjs start <type>/<text>';
 
@@ -62,7 +63,7 @@ export class FlowRun {
 
     this.#assertWorkBranch();
     assertStateIgnored(this.#project);
-    this.#repository.assertReady(epic ? [epic.file] : []);
+    this.#repository.assertReady([getResearchFolder(this.#project), ...(epic ? [epic.file] : [])]);
     const start = this.#repository.getCurrentCommit();
 
     this.#save({ request: request.trim(), start, plan: null, gates: {}, finished: 0, ...(epic && { epic }) });

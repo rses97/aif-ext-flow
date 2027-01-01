@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { findNameProblem } from '../src/branch-names.mjs';
 import { git, tryNode, writeFiles, repoRoot } from './support/sandbox.mjs';
 import {
-  assertRefused, cloneProject, commit, currentBranch, hashOf, createProject, runScript, tryScript,
+  assertRefused, cloneProject, commit, currentBranch, hashOf, createProject, runScript, tryScript, tryScriptWithInput,
 } from './support/repository.mjs';
 
 const conventional = { branch_names: 'conventional', ticket_case: 'lower' };
@@ -172,4 +172,31 @@ test('"select" accepts only a work branch on this computer', t => {
   assertRefused(project, ['select', 'feature/a'], /not clean/);
   git(project, ['restore', 'file.txt']);
   assert.match(runScript(project, 'branch', 'select', 'feature/a'), /Selected the branch "feature\/a"/);
+});
+
+test('a new branch takes the research that is not in a commit, and no other file', t => {
+  const project = createProject(t, { flow: 'simple' });
+
+  writeFiles(project, { '.ai-factory/research/export/RESEARCH.md': 'Topic: export\n', '.ai-factory/notes.md': 'x\n' });
+  const refused = tryScript(project, 'branch', 'start', 'feature/export');
+
+  assert.equal(refused.code, 1);
+  assert.match(refused.output, /notes\.md/);
+  assert.doesNotMatch(refused.output, /research/);
+
+  git(project, ['clean', '--quiet', '--force', '.ai-factory/notes.md']);
+  runScript(project, 'branch', 'start', 'feature/export');
+  assert.equal(currentBranch(project), 'feature/export');
+  assert.match(git(project, ['status', '--porcelain', '--untracked-files=all']), /^\?\? \.ai-factory\/research\/export\/RESEARCH\.md$/m);
+
+  // The record of the work starts in the same state, and the step "plan" makes the commit.
+  assert.match(tryScriptWithInput(project, 'Export.', 'flow', 'start').output, /Next step: plan/);
+
+  // The user can move the folder.
+  writeFiles(project, { '.ai-factory/config.yaml': 'paths:\n  research: docs/RESEARCH.md\n' });
+  git(project, ['add', '--all']);
+  git(project, ['commit', '--quiet', '--no-verify', '--message', 'docs: save the research']);
+  writeFiles(project, { 'docs/research/import/RESEARCH.md': 'Topic: import\n' });
+  runScript(project, 'branch', 'start', 'feature/import');
+  assert.equal(currentBranch(project), 'feature/import');
 });

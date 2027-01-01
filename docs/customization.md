@@ -98,6 +98,8 @@ Then put the rules of the area into `.ai-factory/areas/web/rules/`.
 | Use a skill only for one area | its name in `areas.<name>.skills` |
 
 - Do not change the files of an upstream skill. ai-factory replaces them.
+- The extension adds its own rules to `aif-explore` and `aif-review`. Your rule in `skill-context/aif-explore/SKILL.md` or
+  `skill-context/aif-review/SKILL.md` is stronger.
 - When `skill-context/aif-implement/SKILL.md` or `skill-context/aif-fix/SKILL.md` exists, this skill does not read the
   last lessons by default.
 - An agent sees the description of each installed skill. The list of an area tells the agent which ones to use, but it

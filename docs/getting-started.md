@@ -19,6 +19,8 @@ ai-factory extension add "https://github.com/rses97/aif-workflow.git#dist"
   agree.
 - For other agents, use a list, for example `--agents claude,codex`. The names are `claude`, `opencode`, `codex` and
   `cursor`. The wizard can also change this later.
+- The extension adds the skills `aif-flow`, `lplan` and `grilling`. If the project has its own skill with one of these names,
+  the install replaces it without a question. Rename your skill first.
 - The warning "Failed to fetch extension manifest via GitHub API" is normal for a private repository.
 
 ## 2. Set up the project
@@ -106,6 +108,9 @@ task, and examines the result. `/aif-flow next` continues after a stop. [How it 
 
 Codex uses `$` and not `/`, for example `$aif-flow`.
 
+If you do not know yet what to build, or which option is best, start with `/aif-explore <topic>`.
+[How it works](how-it-works.md#before-a-request) describes it.
+
 The upstream skills also work alone, for example `/aif-review` or `/aif-fix <error>`. If you use `/aif-plan full` alone, it
 can create a branch itself, from `git.base_branch` in `.ai-factory/config.yaml`. That is possibly not the base of your
 flow. To prevent this, set `git.create_branches: false` in that file.
@@ -138,7 +143,8 @@ shows this.
 
 **From version 0.8.0:** the update installs all upstream skills, and not only the ones that you selected. It replaces your
 changes in the files of the upstream skills. Before the update, move these changes to
-`.ai-factory/skill-context/<skill>/SKILL.md`. Commit the new skill folders.
+`.ai-factory/skill-context/<skill>/SKILL.md`. Commit the new skill folders. The update also adds the skills `lplan` and
+`grilling`. If the project has its own skill with one of these names, rename it before the update.
 
 **From version 0.7.0:** nothing changes until you start `/aif-flow auto`. [Modes](modes.md) describes its conditions.
 
@@ -174,7 +180,7 @@ and then `ai-factory flow init`.
 ai-factory extension remove aif-workflow
 ```
 
-This deletes the extension, its skill, and its text in `aif-review`. Delete these parts yourself, if you do not need
+This deletes the extension, its skills `aif-flow`, `lplan` and `grilling`, and its text in `aif-review` and `aif-explore`. Delete these parts yourself, if you do not need
 them: the block in `AGENTS.md`, `.gitignore` and `lefthook.yml`, the folder `.ai-factory/tools/`, the MCP servers, the hook in `.claude/settings.json`,
 `flow.yaml`, `flow-files.json`, `flow-state.json`, and in
 `skill-context/` the files `global-skill-context.md` and `build-skill-context.md`.

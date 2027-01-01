@@ -10,6 +10,9 @@
       "module": "commands/flow.mjs"
     }
   ],
-  "skills": ["skills/aif-flow"],
-  "injections": [{ "target": "aif-review", "position": "prepend", "file": "injections/review.md" }]
+  "skills": ["skills/aif-flow", "skills/lplan", "skills/grilling"],
+  "injections": [
+    { "target": "aif-review", "position": "prepend", "file": "injections/review.md" },
+    { "target": "aif-explore", "position": "prepend", "file": "injections/explore.md" }
+  ]
 }

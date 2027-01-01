@@ -1,4 +1,5 @@
 // The user can move the folders of ai-factory in ".ai-factory/config.yaml".
+import path from 'node:path';
 import { isMap, parseDocument } from '../third-party/yaml.mjs';
 import { readText } from './changes.mjs';
 
@@ -7,6 +8,7 @@ const DEFAULT_PATHS = {
   plan: '.ai-factory/PLAN.md',
   fix_plan: '.ai-factory/FIX_PLAN.md',
   patches: '.ai-factory/patches/',
+  research: '.ai-factory/RESEARCH.md',
   rules: '.ai-factory/rules/',
   rules_file: '.ai-factory/RULES.md',
 };
@@ -20,4 +22,12 @@ export function readUpstreamPaths(project) {
   const own = document.errors.length === 0 && isMap(document.contents) ? document.toJS().paths : null;
 
   return Object.fromEntries(Object.entries(DEFAULT_PATHS).map(([key, value]) => [key, String(own?.[key] ?? value).replace(/^\.\//, '')]));
+}
+
+/**
+ * @param {string} project - The root folder of the project.
+ * @returns {string} The folder in which "aif-explore" saves one folder for each subject, relative to the root folder.
+ */
+export function getResearchFolder(project) {
+  return path.posix.join(path.posix.dirname(readUpstreamPaths(project).research), 'research');
 }

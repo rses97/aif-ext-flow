@@ -197,6 +197,7 @@ Result of the trial runs, with agents of one Claude Code session:
   - In Codex and Cursor: do one complete request, and examine if they read their MCP settings.
 - [x] 9.6 Install all upstream skills in each project, without a question, and add the missing ones in `flow init` and
   `flow update`. The user decided this on 2027-01-01, because a smaller set removes functions of ai-factory.
+- [x] 9.7 Add rules to `aif-explore`, and the skills `lplan` and `grilling` that these rules use. No live run tested them.
 - [ ] 9.4 Release 1.0.0 with the release commands of this workflow, after 9.5. Version 0.9.0 is the first release with these
   commands, and it also tests `gh` with the real GitHub.
 

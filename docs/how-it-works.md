@@ -19,6 +19,26 @@ Codex uses `$aif-flow`.
 
 Only you can start the skill. An agent does not start it itself, because the flow is larger than a small question needs.
 
+## Before a request
+
+Use `/aif-explore <topic>` when you do not know yet what to build, or which option is best. Only you can start it. It reads
+the code and the sources, and it changes no code. It ends with options, a recommendation and a draft of the acceptance
+criteria.
+
+If a decision is still open, the agent proposes one of these ways:
+
+| Way | When |
+| --- | --- |
+| proposals, with the skill `lplan` | the code and common practice have the answer. You accept or correct each proposal |
+| an interview, with the skill `grilling` | you have the answer, for example about the business or the priorities |
+| save and stop | nobody has the answer now |
+
+You can also start `/lplan` and `/grilling` alone.
+
+The result is in `.ai-factory/research/<topic>/`, one folder for each subject. Then start `/aif-flow <request>` and name
+this folder in the request. `aif-plan` copies the summary into the plan. The new branch takes the folder without a commit,
+and the agent commits it there first. `/aif-flow auto` does not do this, so commit the folder before you start it.
+
 ## Steps
 
 | Step | What the agent does | Skill | Your part |

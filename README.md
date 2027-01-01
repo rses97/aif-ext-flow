@@ -1,10 +1,10 @@
 # aif-ext-flow
 
-One workflow for AI agents: request → plan → code → check → review → commit → release. It is a private
+One workflow for AI agents: request → plan → code → check → review → commit → release. It is an
 extension of [ai-factory](https://github.com/lee-to/ai-factory) and does not depend on a language, a framework or a
 product.
 
-**Status: version 1.0.0.** Complete requests were tested only with Claude Code. [docs/plan.md](docs/plan.md) shows what is not
+**Status:** complete requests were tested only with Claude Code. [docs/plan.md](docs/plan.md) shows what is not
 tested. The extension installs, updates and uninstalls, and a wizard sets up a project. The
 agents get the rules, the skills and the checks for the files that they change. Scripts create
 correct branches and examine commit messages. The skill `aif-flow` guides one request from the plan to the commits. A large
@@ -49,8 +49,7 @@ that the project does not have, and shows all changes before it writes. [Getting
 
 ### From this repository
 
-The branch `dist` has the same files as the package on npm, and it also has the changes that are not released yet. You need read
-access to this private repository, for example from `gh auth login`:
+The branch `dist` has the same files as the package on npm, and it also has the changes that are not released yet:
 
 ```sh
 ai-factory extension add "https://github.com/rses97/aif-ext-flow.git#dist"
@@ -58,10 +57,6 @@ ai-factory extension add "https://github.com/rses97/aif-ext-flow.git#dist"
 
 Without `#dist`, ai-factory copies the full repository into your project, with the documentation and the tests. Later updates use
 the same source. To change the source, run `extension add` with the other one, and then `ai-factory flow update`.
-
-Without the variable `GITHUB_TOKEN`, an install and an update from `dist` show the warning "Failed to fetch extension manifest via
-GitHub API" with status 404. The API does not show a private repository without a token. ai-factory then clones the
-repository with the credentials of Git, and the command continues.
 
 ## Update
 
@@ -159,7 +154,8 @@ CI needs these settings:
 To publish without CI, select the tag with `git switch --detach v<version>`, log in with `npm login`, and run
 `node build/npm.mjs`. npm asks for your second factor. `node build/npm.mjs --dry-run` shows the content, and publishes nothing.
 
-The package is public, also when this repository is private. Do not write private names or addresses into a file of the extension.
+This repository and the package are public. Do not write private names, addresses or tokens into a file, a commit message or a pull
+request.
 
 Rules for a new file in `dist`:
 

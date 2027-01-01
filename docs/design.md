@@ -8,8 +8,8 @@ Status: draft for review, 2026-12-31. The work order is in [plan.md](plan.md).
 It does not depend on a language, a framework or a product. A project adds its own skills, rules and MCP
 servers.
 
-It is a private extension of the official [ai-factory](https://github.com/lee-to/ai-factory). It is not a
-fork. The `a3ui` repository was only a source of ideas and has no link to this project.
+It is an extension of the official [ai-factory](https://github.com/lee-to/ai-factory). It is not a
+fork. A private project was only a source of ideas and has no link to this project.
 
 **Core test.** A rule or a feature enters the core only when it is equally useful for a web app, a backend, a
 mobile app and infrastructure code. All other content belongs to the project.

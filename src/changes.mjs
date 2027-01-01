@@ -26,6 +26,12 @@ function assertInside(project, file) {
   }
 }
 
+/**
+ * @param {string} project - The root folder of the project.
+ * @param {string} file - The path, relative to the root folder.
+ * @returns {string | null} The text, or null when the file does not exist.
+ * @throws {UserError} When the path leads outside the project.
+ */
 export function readText(project, file) {
   assertInside(project, file);
   const target = path.join(project, file);
@@ -35,11 +41,20 @@ export function readText(project, file) {
 
 const toUnixLines = text => text.replaceAll('\r\n', '\n');
 
-// Git can change the line ends of a file, and this is not a change by the user.
-export function isSameText(a, b) {
-  return a === null || b === null ? a === b : toUnixLines(a) === toUnixLines(b);
+/**
+ * Compares two texts without their line ends, because Git can change them, and this is not a change by the user.
+ * @param {string | null} first
+ * @param {string | null} second
+ * @returns {boolean}
+ */
+export function isSameText(first, second) {
+  return first === null || second === null ? first === second : toUnixLines(first) === toUnixLines(second);
 }
 
+/**
+ * @param {string} text
+ * @returns {string} A hash that does not depend on the line ends.
+ */
 export function hashText(text) {
   return createHash('sha256').update(toUnixLines(text)).digest('hex');
 }
@@ -48,17 +63,39 @@ const keepLineEnds = (before, after) => (
   before?.includes('\r\n') && after !== null ? toUnixLines(after).replaceAll('\n', '\r\n') : after
 );
 
-// "after: null" deletes the file. A change with a "note" shows this text and not its lines.
-export function createChange(project, file, after, note) {
+/**
+ * Plans the change of one file.
+ * @param {string} project - The root folder of the project.
+ * @param {object} options
+ * @param {string} options.file - The path, relative to the root folder.
+ * @param {string | null} options.after - The new text. Null deletes the file.
+ * @param {string} [options.note] - The user sees this text, and not the changed lines.
+ * @returns {{ file: string, before: string | null, after: string | null, note?: string } | null} Null when the file
+ * already has this text.
+ * @throws {UserError} When the path leads outside the project.
+ */
+export function createChange(project, { file, after: wanted, note }) {
   const before = readText(project, file);
-
-  after = keepLineEnds(before, after);
+  const after = keepLineEnds(before, wanted);
 
   return isSameText(before, after) ? null : { file, before, after, note };
 }
 
-export function formatChange({ file, before, after, note }) {
-  const action = before === null ? 'Create' : after === null ? 'Delete' : 'Change';
+function getAction({ before, after }) {
+  if (before === null) {
+    return 'Create';
+  }
+
+  return after === null ? 'Delete' : 'Change';
+}
+
+/**
+ * @param {object} change - A result of "createChange".
+ * @returns {string} The action, the file, and the changed lines or the note.
+ */
+export function formatChange(change) {
+  const { file, before, after, note } = change;
+  const action = getAction(change);
 
   if (note) {
     return `${action} ${file}\n  ${note}\n`;
@@ -67,6 +104,11 @@ export function formatChange({ file, before, after, note }) {
   return `${action} ${file}\n${after === null ? '' : diffTexts(before ?? '', after)}`;
 }
 
+/**
+ * @param {string} before
+ * @param {string} after
+ * @returns {string} The changed lines, with two spaces before each line.
+ */
 export function diffTexts(before, after) {
   const folder = mkdtempSync(path.join(tmpdir(), 'aif-workflow-diff-'));
 
@@ -93,6 +135,12 @@ export function diffTexts(before, after) {
   }
 }
 
+/**
+ * Writes the changes that the user accepted.
+ * @param {string} project - The root folder of the project.
+ * @param {object[]} changes - Results of "createChange". A change can have a function "edit" for a file that is not the same now.
+ * @throws {UserError} When a path leads outside the project.
+ */
 export function writeChanges(project, changes) {
   for (const { file, before, after: planned, edit } of changes) {
     // "ai-factory init" runs before this, and it can change the same file. Then the edit starts from the new text.

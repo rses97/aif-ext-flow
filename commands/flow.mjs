@@ -1,6 +1,7 @@
 import { CONFIG_FILE, readConfig } from '../src/config.mjs';
-import { initProject, printToolProblems } from '../src/init.mjs';
-import { version } from '../src/owned-parts.mjs';
+import { printToolProblems } from '../src/agreement.mjs';
+import { initProject } from '../src/init.mjs';
+import { version } from '../src/installed-extension.mjs';
 import { updateProject } from '../src/update.mjs';
 import { UserError } from '../src/user-error.mjs';
 

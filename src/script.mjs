@@ -1,5 +1,5 @@
 // The common parts of the scripts that agents, hooks and CI run. They need only Node and Git.
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { CONFIG_FILE } from './config.mjs';
@@ -36,6 +36,19 @@ export function readArguments(options, usage) {
   } catch (error) {
     throw new UserError(`${error.message}\n\n${usage}`, { cause: error });
   }
+}
+
+/**
+ * @param {string} usage - The help text for the error.
+ * @returns {string} The complete standard input.
+ * @throws {UserError} When the standard input is a terminal.
+ */
+export function readInput(usage) {
+  if (process.stdin.isTTY) {
+    throw new UserError(`This command reads the standard input.\n\n${usage}`);
+  }
+
+  return readFileSync(0, 'utf8');
 }
 
 /**

@@ -4,9 +4,24 @@ const choice = (values, fallback) => ({ type: 'choice', values, fallback });
 const flag = fallback => ({ type: 'flag', fallback });
 const list = of => ({ type: 'list', of, fallback: [] });
 
+/**
+ * The rule for a group of known keys.
+ * @param {object} keys - One rule for each key.
+ * @param {object} [options] - "canBeOff: true" also accepts the value "off".
+ * @returns {object}
+ */
 export const group = (keys, options = {}) => ({ type: 'group', keys, ...options });
+/**
+ * The rule for a text that is not empty.
+ * @param {object} [options] - "fallback", "nullable", and "problem", a function that returns the problem of a value.
+ * @returns {object}
+ */
 export const text = (options = {}) => ({ type: 'text', ...options });
 
+/**
+ * @param {string} value - The name of a branch.
+ * @returns {string | null} The problem as the end of a sentence, or null.
+ */
 export function findBranchProblem(value) {
   const incorrect = /[\s~^:?*[\\]|\.\.|@\{|\/\/|^[-/.]|[/.]$|\.lock$/.test(value);
 
@@ -27,6 +42,10 @@ function findPatternProblem(value) {
   }
 }
 
+/**
+ * @param {string} value - A path in the project.
+ * @returns {string | null} The problem as the end of a sentence, or null.
+ */
 export function findPathProblem(value) {
   const outside = /^([/\\]|[A-Za-z]:)/.test(value) || value.split(/[/\\]/).includes('..');
 
@@ -37,6 +56,7 @@ function findPathPatternProblem(value) {
   return value.startsWith('!') ? 'must not start with "!", because a pattern can only add files' : findPathProblem(value);
 }
 
+/** The rule for a list of path patterns. */
 export const PATTERNS_RULE = list(text({ problem: findPathPatternProblem }));
 
 // The name is also the name of a folder in ".ai-factory/areas/".
@@ -73,6 +93,7 @@ const CHECKS_RULE = list(group({
   proves: choice(['behaviour', 'style']),
 }));
 
+/** The rule for flow.yaml. */
 export const SCHEMA = group({
   git: group({
     flow: choice(['staged', 'simple', 'own'], 'staged'),

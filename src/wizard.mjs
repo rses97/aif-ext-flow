@@ -183,7 +183,7 @@ async function askOwnSkills(terminal, current, available) {
   return addMinimumSkills(parseList(text));
 }
 
-// "later: true" marks an answer that this version only records.
+/** The questions of the wizard. "later: true" marks an answer that this version only records. */
 export const WIZARD_ITEMS = [
   {
     title: 'Agents',
@@ -385,7 +385,12 @@ async function askItem(terminal, item, state) {
   await item.ask(terminal, state);
 }
 
-// Changes "state". Returns false when the user stops.
+/**
+ * Shows all values, and lets the user change them.
+ * @param {object} terminal - A result of "openTerminal".
+ * @param {object} state - The project, its config, agents and skills. The wizard changes this object.
+ * @returns {Promise<boolean>} False when the user stops.
+ */
 export async function runWizard(terminal, state) {
   for (;;) {
     terminal.print('');

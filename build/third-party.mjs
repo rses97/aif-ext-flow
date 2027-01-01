@@ -6,6 +6,9 @@ import { build } from 'esbuild';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 
+/**
+ * @returns {Promise<string>} The YAML parser as one module, with its licence.
+ */
 export async function bundleYaml() {
   const { version } = JSON.parse(readFileSync(`${root}node_modules/yaml/package.json`, 'utf8'));
   const licence = readFileSync(`${root}node_modules/yaml/LICENSE`, 'utf8').trim();

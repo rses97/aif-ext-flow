@@ -1,5 +1,5 @@
-import { CONFIG_FILE, readConfig } from '../src/config.mjs';
 import { printToolProblems } from '../src/agreement.mjs';
+import { CONFIG_FILE, readConfig } from '../src/config.mjs';
 import { initProject } from '../src/init.mjs';
 import { version } from '../src/installed-extension.mjs';
 import { updateProject } from '../src/update.mjs';
@@ -32,7 +32,10 @@ function createAction(run) {
   };
 }
 
-// ai-factory calls this function with its own command line program.
+/**
+ * Adds the command "flow". ai-factory calls this function.
+ * @param {object} program - The command line program of ai-factory.
+ */
 export function register(program) {
   const flow = program
     .command('flow')

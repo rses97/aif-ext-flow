@@ -51,6 +51,13 @@ function isPlaceholder(project, { kind, cwd, name }) {
   return kind === 'package' && /no test specified/.test(readPackage(project, cwd)?.scripts?.[name]);
 }
 
+/**
+ * Finds the known check commands of a folder. ai-factory reads the scripts of the package managers.
+ * @param {string} project - The root folder of the project.
+ * @param {string} [folder] - A folder of the project.
+ * @returns {{ name: string, run: string, proves: string }[]} The commands. They run from the root folder.
+ * @throws {UserError} When ai-factory fails.
+ */
 export function findChecks(project, folder = '.') {
   const { commands } = JSON.parse(runAiFactory(project, ['commands', '--json', folder], { capture: true }));
   const checks = commands
@@ -62,18 +69,33 @@ export function findChecks(project, folder = '.') {
       return argv && { name: command.name, run: toFolderCommand(folder, argv.join(' ')), proves: getPurpose(command.name) };
     })
     .filter(Boolean)
-    .sort((a, b) => KNOWN_COMMANDS.indexOf(a.name) - KNOWN_COMMANDS.indexOf(b.name));
+    .toSorted((first, second) => KNOWN_COMMANDS.indexOf(first.name) - KNOWN_COMMANDS.indexOf(second.name));
 
   // Two package managers can have a script with the same name in one folder.
   return checks.filter((check, index) => checks.findIndex(other => other.name === check.name) === index);
 }
 
+/**
+ * @param {string} name - The name of a check.
+ * @returns {"behaviour" | "style"} What the check proves.
+ */
 export const getPurpose = name => (STYLE_COMMANDS.includes(name) ? 'style' : 'behaviour');
 
+/**
+ * @param {string} folder - A folder of the project.
+ * @param {string} command - A command that runs in this folder.
+ * @returns {string} The same command for the root folder.
+ */
 export function toFolderCommand(folder, command) {
   return folder === '.' ? command : `cd ${/\s/.test(folder) ? `"${folder}"` : folder} && ${command}`;
 }
 
+/**
+ * Finds the files that can contain more commands, but that ai-factory cannot read.
+ * @param {string} project - The root folder of the project.
+ * @param {string} [folder] - A folder of the project.
+ * @returns {string[]}
+ */
 export function findTaskFiles(project, folder = '.') {
   return TASK_FILES.filter(file => existsSync(path.join(project, folder, file)));
 }

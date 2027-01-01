@@ -6,7 +6,7 @@ const list = of => ({ type: 'list', of, fallback: [] });
 export const group = (keys, options = {}) => ({ type: 'group', keys, ...options });
 export const text = (options = {}) => ({ type: 'text', ...options });
 
-function branchProblem(value) {
+export function branchProblem(value) {
   const incorrect = /[\s~^:?*[\\]|\.\.|@\{|\/\/|^[-/.]|[/.]$|\.lock$/.test(value);
   return incorrect ? 'must be a correct Git branch name' : null;
 }
@@ -71,6 +71,7 @@ export const schema = group({
     branch_names: text({ fallback: 'conventional', problem: patternProblem }),
     ticket_case: choice(['lower', 'keep'], 'lower'),
     tools: choice(['packages', 'builtin', 'own', 'none'], 'packages'),
+    hook_manager: choice(['auto', 'extension', 'project'], 'auto'),
     host: choice(['github', 'gitlab', 'none'], 'none'),
     push: flag(false),
     draft_request: flag(false),

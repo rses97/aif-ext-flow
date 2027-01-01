@@ -52,6 +52,10 @@ export function tryNode(cwd, args) {
   return run(process.execPath, args, { cwd });
 }
 
+export function tryGit(project, args) {
+  return run('git', args, { cwd: project });
+}
+
 export function git(project, args) {
   return runOrFail('git', args, { cwd: project });
 }

@@ -64,13 +64,15 @@ Done when: in the monorepo, a frontend change does not list a backend rule, and 
 
 Goal: safe branches and correct commit messages in any project.
 
-- [ ] 4.1 Write the branch commands for `staged` and `simple`: clean tree, fresh base, free name, correct name.
-- [ ] 4.2 Add epic branches: start, refresh from the base, squash of a feature.
-- [ ] 4.3 Add the `packages` option in `.ai-factory/tools/`.
-- [ ] 4.4 Add the `builtin` option, and run the same tests for both.
-- [ ] 4.5 Find an existing hook manager and ask. Detect packages that are not installed.
-- [ ] 4.6 Add CI examples for commit messages on GitHub and GitLab.
-- [ ] 4.7 Write `docs/git-flow.md` with both flows.
+- [x] 4.1 Write the branch commands for `staged` and `simple`: clean tree, fresh base, free name, correct name.
+- [x] 4.2 Add epic branches: start, refresh from the base, squash of a feature.
+- [x] 4.3 Add the `packages` option in `.ai-factory/tools/`, with commitlint and lefthook. release-it moved to phase 7,
+  because no command uses it before the release.
+- [x] 4.4 Add the `builtin` option, and run the same tests for both. It examines messages. The version and the changelog
+  moved to phase 7.
+- [x] 4.5 Find an existing hook manager and ask. Detect packages that are not installed.
+- [x] 4.6 Add CI examples for commit messages on GitHub and GitLab.
+- [x] 4.7 Write `docs/git-flow.md` with both flows.
 
 Done when: the tests cover each refusal (dirty tree, old base, existing branch, incorrect name) in both flows.
 
@@ -80,7 +82,8 @@ Goal: `/aif-flow <request>` goes from the request to the commit.
 
 - [ ] 5.1 Write the skill `aif-flow`: a short main file, and one file for each step.
 - [ ] 5.2 Add the size decision with one question to the user.
-- [ ] 5.3 Connect plan, implement, verify, review and commit. Give the plan path to each skill directly, because
+- [ ] 5.3 Connect plan, implement, verify, review and commit. Create the branch with `branch.mjs`, because `aif-plan` uses
+  one base from `config.yaml` and its own name rule. Give the plan path to each skill directly, because
   upstream finds a plan by its own branch rule.
 - [ ] 5.4 Read the last `aif-gate-result` block, and send a blocked result to a fix round.
 - [ ] 5.5 Add `finish` steps, a commit for each plan task, and the state file for `next`.
@@ -106,6 +109,8 @@ Done when: an epic with three features passes in the monorepo, in `staged` and i
 
 Goal: a person releases with a few commands, in any language.
 
+- [ ] 7.0 Add the version and the changelog to both Git tools: release-it in `.ai-factory/tools/`, and the built-in script.
+  Run the same tests for both.
 - [ ] 7.1 `release start`, `cut` and `finish` for both flows.
 - [ ] 7.2 Tag after the merge, for merge commit, squash and rebase.
 - [ ] 7.3 Publish the release page with `gh` and `glab`. A second run is safe.

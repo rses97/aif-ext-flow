@@ -1,5 +1,5 @@
 import { configFile, readConfig } from '../src/config.mjs';
-import { initProject } from '../src/init.mjs';
+import { initProject, printToolProblems } from '../src/init.mjs';
 import { version } from '../src/owned-parts.mjs';
 import { updateProject } from '../src/update.mjs';
 import { UserError } from '../src/user-error.mjs';
@@ -8,6 +8,7 @@ function showState(project) {
   console.log(`aif-workflow ${version}`);
   const found = readConfig(project);
   console.log(found ? `${configFile} is correct.` : 'The project is not set up. Run "ai-factory flow init".');
+  if (found) printToolProblems(console.log, project, found.config);
 }
 
 // Shows an error that the user can correct without a stack trace.

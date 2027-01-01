@@ -44,7 +44,7 @@ for (const name of projectNames) {
     const texts = ['AGENTS.md', '.ai-factory/skill-context/global-skill-context.md', '.claude/skills/aif-review/SKILL.md']
       .map(file => readProject(project, file)).join('\n');
     const named = new Set(texts.match(/\.ai-factory\/extensions\/aif-workflow\/[\w./-]+\w/g));
-    assert.deepEqual([...named].map(file => path.basename(file)).toSorted(), ['lesson-to-rule.md', 'rules.mjs']);
+    assert.deepEqual([...named].map(file => path.basename(file)).toSorted(), ['branch.mjs', 'lesson-to-rule.md', 'rules.mjs']);
     for (const file of named) assert.ok(hasFile(project, file), file);
     const { code, output } = tryNode(project, ['.ai-factory/extensions/aif-workflow/scripts/rules.mjs']);
     assert.equal(code, 0, output);

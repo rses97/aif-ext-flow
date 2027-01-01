@@ -21,7 +21,8 @@ mobile app and infrastructure code. All other content belongs to the project.
 | Upstream skills `aif-*` | ai-factory | replaced by `ai-factory update` |
 | Skill `aif-flow`, scripts, templates | this extension | replaced |
 | `skill-context/global-skill-context.md`, `build-skill-context.md` | this extension | replaced, after a diff |
-| Marked blocks in `AGENTS.md` and `.gitignore` | this extension | only the block is replaced |
+| Marked blocks in `AGENTS.md`, `.gitignore` and `lefthook.yml` | this extension | only the block is replaced |
+| `.ai-factory/tools/` | this extension | replaced, after a diff |
 | The MCP servers from `flow.yaml`, in the settings files of the agents | this extension | only these servers are replaced |
 | `flow.yaml`, `rules/`, `areas/`, `skill-context/<skill>/` | the project | never changed |
 
@@ -79,6 +80,7 @@ git:
   branch_names: conventional # conventional | a regular expression
   ticket_case: lower # lower | keep
   tools: packages # packages | builtin | own | none
+  hook_manager: auto # auto | extension | project
   host: github # github | gitlab | none
   push: false
   draft_request: false
@@ -218,13 +220,20 @@ creates them again. If an `rc/` branch is open, the command gives a warning.
 
 ## 10. Git tools
 
-- **Packages (default):** commitlint, lefthook, release-it and its changelog plugin, with exact versions. They are
-  in `.ai-factory/tools/` with their own `package.json`, about 87 MB, not in git. Each developer runs `npm ci` there.
-- **Built-in script:** version, changelog and message check with fewer functions and no packages.
-- Both pass the same tests.
-- If the packages are not installed, lefthook only prints a warning and the commit passes. Thus `/aif-flow` checks
-  this at the start, and CI examples check the commits again.
-- If the project has another hook manager, the wizard asks and does not replace it.
+- **Packages (default):** commitlint and lefthook, with exact versions. They are in `.ai-factory/tools/` with their own
+  `package.json`, about 45 MB, not in git. Phase 7 adds release-it and its changelog plugin, then it is about 87 MB.
+- **Built-in script:** a message check with fewer functions and no packages. Phase 7 adds the version and the changelog.
+- Both pass the same tests. `scripts/commits.mjs` is the entry for both, thus the hook and CI do not depend on the option.
+- Each developer runs `scripts/tools.mjs install`. It runs `npm ci` without install scripts, because lefthook changes the
+  hooks in its install script, also in a project with its own hook manager.
+- If the packages are not installed, lefthook only prints a warning and the commit passes. Thus `branch.mjs start` reports
+  this, and CI examples check the commits again. `/aif-flow` will check it at the start with `tools.mjs status`.
+- If the project has another hook manager, the wizard asks and does not replace it. lefthook renames an existing hook
+  without a question, so `tools.mjs` looks for one before it starts lefthook.
+
+**Branch script.** `scripts/branch.mjs` starts, refreshes and squashes branches. It reads the base from `origin` and starts
+the new branch there, so an old local base has no effect. When it cannot know that the base is fresh, it refuses. It keeps
+no state of its own, so each command gets the name of the epic.
 
 ## 11. MCP
 

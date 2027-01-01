@@ -160,6 +160,7 @@ const comments = {
   'git.branch_names': 'conventional | a regular expression',
   'git.ticket_case': 'lower | keep',
   'git.tools': 'packages | builtin | own | none',
+  'git.hook_manager': 'auto | extension | project',
   'git.host': 'github | gitlab | none',
   'rules.max_lines': 'the maximum number of lines in one rule file',
   'auto.budget': 'the maximum cost of one run in US dollars, null for no limit',

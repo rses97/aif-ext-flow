@@ -42,7 +42,7 @@ test('the wizard asks each item, and repeats a question after an incorrect answe
   const config = readFlow(project);
   assert.deepEqual(config.git, {
     flow: 'own', branches: { production: 'release-line', integration: 'work', qa: null }, rules: 'docs/branches.md',
-    branch_names: '^task/\\d+$', ticket_case: 'lower', tools: 'builtin', host: 'github', push: true, draft_request: true,
+    branch_names: '^task/\\d+$', ticket_case: 'lower', tools: 'builtin', hook_manager: 'auto', host: 'github', push: true, draft_request: true,
   });
   assert.deepEqual(config.checks, [
     { name: 'test', run: 'make test', proves: 'behaviour' }, { name: 'lint', run: 'make lint', proves: 'style' },

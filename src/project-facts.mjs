@@ -1,10 +1,7 @@
 // Reads facts about the project that give better first answers than fixed values.
-import { spawnSync } from 'node:child_process';
+import { readGit } from './git.mjs';
 
-function git(project, args) {
-  const result = spawnSync('git', args, { cwd: project, encoding: 'utf8' });
-  return result.status === 0 ? result.stdout.trim() : '';
-}
+const git = (project, args) => readGit(project, args)?.trim() ?? '';
 
 export function findHost(project) {
   const url = git(project, ['remote', 'get-url', 'origin']);

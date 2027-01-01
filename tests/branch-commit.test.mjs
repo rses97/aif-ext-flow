@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { chmodSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
+import { Repository } from '../src/repository.mjs';
 import { createProject, hashOf, runScript, tryScriptWithInput } from './support/repository.mjs';
 import { createTempDir, git, readJson, tryNode, writeFiles } from './support/sandbox.mjs';
 
@@ -88,6 +89,20 @@ for (const [host, program, expected] of [
     assert.deepEqual(readJson(path.join(programs, 'call.json')), { args: expected(url), input: 'The text.\nMore.' });
   });
 }
+
+test('the address of "origin" contains no password', t => {
+  const project = createProject(t, { flow: 'simple' });
+  const readUrl = url => {
+    git(project, ['remote', 'set-url', 'origin', url]);
+
+    return new Repository(project).getOriginUrl();
+  };
+
+  assert.equal(readUrl('https://user:secret@example.com/group/project.git'), 'https://example.com/group/project.git');
+  assert.equal(readUrl('https://se@cret@example.com/group/project.git'), 'https://example.com/group/project.git');
+  assert.equal(readUrl('https://example.com/group/a@b.git'), 'https://example.com/group/a@b.git');
+  assert.equal(readUrl('git@example.com:group/project.git'), 'git@example.com:group/project.git');
+});
 
 test('"request" needs a permission in flow.yaml', t => {
   const project = createProject(t, { flow: 'simple', push: true });

@@ -144,7 +144,10 @@ test('a push accepts only the selected work branch, and only with a permission',
   const listRemote = () => git(project, ['ls-remote', '--heads', 'origin']);
   const before = listRemote();
 
+  // A tag with the same name must not hide the shared branch.
+  git(project, ['tag', 'main']);
   assertRefused(project, ['push'], /"main" is not a work branch/);
+  git(project, ['tag', '--delete', 'main']);
   assertRefused(project, ['push', 'main'], /arguments are incorrect/);
   git(project, ['switch', '--quiet', '--create', 'hotfix/a']);
   assertRefused(project, ['push'], /"hotfix\/a" is not a work branch/);

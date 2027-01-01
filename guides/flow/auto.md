@@ -7,6 +7,8 @@ question in the other guides and in the skills. Never skip a check, a gate or a 
 
 ## Start
 
+With `auto next`, the run is already open. Do not do this part. Run `FLOW next`, and follow the output.
+
 1. Run `FLOW auto start`. The standard input is the exact request, without the word `auto`. If the script refuses, tell the
    user the reason, and stop. Do not work around it.
 2. Do part 2 of the skill. Select the size, the branch name and its type yourself. The words `single` and `epic` decide the
@@ -44,6 +46,11 @@ END_OF_REASON
 
 - First put the changes into a commit. If they are not complete, remove only your own changes that break a check. Delete no
   work that you did not make.
+- Use these commands of `node .ai-factory/extensions/aif-workflow/scripts/branch.mjs` also when a text names the Git command.
+  They refuse a shared branch:
+  - `select <branch>`, and not `git switch`;
+  - `commit`, and not `git commit`. Add the files first. The standard input is the message;
+  - `request --into <base>`, and not `gh` or `glab`. The standard input is the title, an empty line and the description.
 - To delete a file of the project, use `FLOW remove <file>`. To move a file, write the new one and remove the old one.
 - Then continue with the next task that the script shows. If it needs the blocked task, block it also.
 
@@ -61,7 +68,7 @@ END_OF_REASON
 - **fix:** the script counts the corrections and blocks the work. If a blocker is incorrect, do not change the code for it.
   Block the work, and give the reason. Do not run the gate again to get a different result.
 - **finish:** if an instruction needs a person, block the work.
-- **commit:** do not use `aif-commit`. Make the commit yourself. Do not add a file that does not belong to the work.
+- **commit:** do not use `aif-commit`. Make the commit yourself with `branch.mjs commit`. Do not add a file that does not belong to the work.
 - **merge:** merge a feature into the epic without a question. Never merge into a shared branch.
 - **epic, start:** do not propose a new session. Continue.
 - **epic, close:** if a requirement is missing, add a feature to the epic plan one time. After that, write it into the final message.
@@ -83,5 +90,5 @@ If the script says that more work is possible, continue with `FLOW next`.
 
 ## After a stop
 
-The user starts `auto next`. Run `FLOW next`, and follow the output. At most one task was interrupted: compare its changes
-with the plan, complete it, and make its commit.
+`FLOW next` shows the step that was not complete. If some files are not in a commit, one task was interrupted: compare its
+changes with the plan, complete it, and make its commit. In each other step, start the step again.

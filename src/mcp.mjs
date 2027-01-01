@@ -31,9 +31,12 @@ function toOpencodeServer(server) {
   return command ? { type: 'local', command: [command, ...args], ...(env ? { environment: env } : {}) } : remote;
 }
 
+// opencode adds this key itself at its first start. Then the working tree is not clean, and no work can start.
+const OPENCODE_KEYS = { $schema: 'https://opencode.ai/config.json' };
+
 const SETTINGS_FILES = {
   claude: createJsonFile('.mcp.json', 'mcpServers', server => toJsonServer(server, name => `\${${name}}`, { type: 'http' })),
-  opencode: createJsonFile('opencode.json', 'mcp', toOpencodeServer),
+  opencode: createJsonFile('opencode.json', 'mcp', toOpencodeServer, OPENCODE_KEYS),
   codex: createTomlFile('.codex/config.toml'),
   cursor: createJsonFile('.cursor/mcp.json', 'mcpServers', server => toJsonServer(server, name => `\${env:${name}}`, {})),
 };

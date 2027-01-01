@@ -15,7 +15,7 @@ Goal: a commit that corrects all blockers of the gate.
    Settings from aif-flow:
    - Write the test that shows the error first, if a test can show it.
    - Do not ask about more tests, and do not propose next steps.
-   - Correct only these blockers.
+   - Correct only these blockers. For a small correction, examine the code yourself, and start no subagents.
    ```
 
 5. Run all checks that `rules.mjs --base <start commit>` lists. If it lists none, run the checks that the plan names.

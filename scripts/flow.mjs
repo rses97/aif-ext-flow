@@ -1,5 +1,4 @@
 // Keeps the state of "aif-flow" for the selected branch, and tells an agent the next step. It needs only Node and Git.
-import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { AutoMode } from '../src/auto-mode.mjs';
 import { AUTO_VARIABLE } from '../src/auto-permissions.mjs';
@@ -9,7 +8,7 @@ import { AUTO_TEXT, formatAutoReport, formatEpic, formatWork } from '../src/flow
 import { FlowRun } from '../src/flow-run.mjs';
 import { GATES } from '../src/gate-result.mjs';
 import { removeFile } from '../src/remove-file.mjs';
-import { findProject, readArguments, runScript } from '../src/script.mjs';
+import { findProject, readArguments, readInput, runScript } from '../src/script.mjs';
 import { findToolProblems } from '../src/tools.mjs';
 import { UserError } from '../src/user-error.mjs';
 
@@ -43,14 +42,6 @@ const USAGE = `Usage: node flow.mjs <command> [options]
   --epic <file>            the epic for "next", "feature" and "merged", when more than one is open
   --offline                use the last known state of "origin"
   --help                   show this text`;
-
-const readInput = () => {
-  if (process.stdin.isTTY) {
-    throw new UserError(`This command reads the standard input.\n\n${USAGE}`);
-  }
-
-  return readFileSync(0, 'utf8');
-};
 
 const HOOK_TEXT = 'This project has open work of "aif-flow". If you worked on it before the context became shorter, continue with the next step.';
 
@@ -155,7 +146,7 @@ const COMMANDS = {
   next: { options: ['hook', 'epic', 'offline'], run: (context, _argument, values) => showNext(context, values) },
   start: {
     run(context) {
-      context.run.start(readInput());
+      context.run.start(readInput(USAGE));
 
       return showNext(context, {});
     },
@@ -171,7 +162,7 @@ const COMMANDS = {
   gate: {
     argument: value => GATES.includes(value),
     run(context, gate) {
-      context.run.setGateResult(gate, readInput());
+      context.run.setGateResult(gate, readInput(USAGE));
 
       return showNext(context, {});
     },
@@ -232,7 +223,7 @@ const COMMANDS = {
           throw new UserError('The selected branch has open work. Complete it first, or select a shared branch.');
         }
 
-        context.auto.start(readInput());
+        context.auto.start(readInput(USAGE));
 
         return `The request is recorded, and the autonomous run is open.\n${AUTO_START_TEXT}`;
       }
@@ -245,7 +236,7 @@ const COMMANDS = {
   report: { options: ['offline'], run: context => showReport(context) },
   decision: {
     run(context) {
-      context.auto.addDecision(readInput());
+      context.auto.addDecision(readInput(USAGE));
 
       return 'The decision is in the report.';
     },
@@ -253,7 +244,7 @@ const COMMANDS = {
   block: {
     argument: value => value === undefined || isNumber(value),
     run(context, task) {
-      const reason = readInput();
+      const reason = readInput(USAGE);
 
       if (context.run.isOpen || task) {
         context.run.block(reason, task ? Number(task) : null);

@@ -82,6 +82,16 @@ export class Repository {
     throw new UserError(`The working tree is not clean. Commit, stash or ignore these files first:\n${shown.join('\n')}`);
   }
 
+  /** @returns {string[]} The exact names of the branches on this computer. */
+  listLocalNames() {
+    return splitLines(this.#call(['for-each-ref', '--format=%(refname)', LOCAL_PREFIX])).map(ref => ref.slice(LOCAL_PREFIX.length));
+  }
+
+  /** @returns {string} The address of "origin". */
+  getOriginUrl() {
+    return this.#call(['remote', 'get-url', 'origin']).trim();
+  }
+
   /**
    * @param {string} name
    * @returns {string | null} The commit of the branch on this computer, or null when it does not exist here.
@@ -103,9 +113,7 @@ export class Repository {
    * @throws {UserError} When the branch exists on this computer or in "origin".
    */
   assertFreeName(name) {
-    const local = splitLines(this.#call(['for-each-ref', '--format=%(refname)', LOCAL_PREFIX])).map(ref => ref.slice(LOCAL_PREFIX.length));
-
-    assertFree(name, local, 'on this computer');
+    assertFree(name, this.listLocalNames(), 'on this computer');
     assertFree(name, [...this.#readRemoteBranches().keys()], 'in "origin"');
   }
 
@@ -180,6 +188,19 @@ export class Repository {
     this.#call(['push', '--quiet', '--set-upstream', 'origin', `${LOCAL_PREFIX}${name}:${LOCAL_PREFIX}${name}`]);
   }
 
+  /**
+   * Makes a commit of the staged files in the selected branch.
+   * @param {string} message
+   */
+  commit(message) {
+    this.#call(['commit', '--quiet', '--file', '-'], { input: message });
+  }
+
+  /** @param {string} name - A branch on this computer. */
+  select(name) {
+    this.#call(['switch', '--quiet', '--no-guess', name]);
+  }
+
   /** Creates a branch without an upstream branch, and selects it. */
   createBranch(name, commit) {
     this.#call(['switch', '--quiet', '--no-track', '--create', name, commit]);
@@ -245,7 +266,7 @@ export class Repository {
 
     try {
       this.#call(['merge', '--quiet', '--squash', commit]);
-      this.#call(['commit', '--quiet', '--file', '-'], { input: message });
+      this.commit(message);
     } catch (error) {
       // The caller made sure that the tree is clean, so this removes only the changes of the squash.
       this.#call(['reset', '--quiet', '--hard', start]);

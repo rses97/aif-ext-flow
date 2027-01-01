@@ -34,6 +34,23 @@ export function assertStateIgnored(project) {
  * @property {string | null} [planBase] - The commit of the base branch when the plan was recorded.
  * @property {{ file: string, feature: number, branch: string | null }} [epic] - The plan of the epic, the number of the
  * feature, and the epic branch.
+ * @property {{ task: number | null, reason: string }[]} [blocked] - Why an agent could not continue without the user. "task"
+ * is null when the reason stops the complete work.
+ * @property {number} [failures] - The number of blocked results in an autonomous run, for both gates.
+ */
+
+/**
+ * The record of an autonomous run. Only one exists.
+ * @typedef {object} Auto
+ * @property {boolean} isOpen
+ * @property {string} request - The text of the user.
+ * @property {string} settings - The hash of flow.yaml at the start.
+ * @property {Record<string, string | null>} shared - The commit of each shared branch on this computer at the start.
+ * @property {{ branch: string, start: string, commit: string | null, gates?: Record<string, string> }[]} works - The branches
+ * in the sequence of the work. "commit" is null when the work is not complete.
+ * @property {{ file: string, branch: string | null } | null} epic - The plan of the epic, and its branch.
+ * @property {{ branch: string | null, decision: string, reason: string, risk: string }[]} decisions
+ * @property {string | null} problem - Why the run stopped before it had a branch.
  */
 
 /**
@@ -49,9 +66,14 @@ const isGroup = value => value !== null && typeof value === 'object' && !Array.i
 const isCommit = value => value === undefined || value === null || (typeof value === 'string' && /^[\da-f]{40,64}$/.test(value));
 const hasCorrectCommits = (records, listCommits) => Object.values(records).every(record => isGroup(record) && listCommits(record).every(isCommit));
 
+const hasCorrectAuto = auto => auto === null || (
+  isGroup(auto) && isGroup(auto.shared) && Array.isArray(auto.decisions) && auto.decisions.every(isGroup)
+  && Array.isArray(auto.works) && auto.works.every(work => isGroup(work) && typeof work.branch === 'string' && [work.start, work.commit].every(isCommit))
+);
+
 // A commit goes to Git as an argument. A file from a different person must not change the command.
-function isState({ version, runs, epics = {} }) {
-  return version === FORMAT_VERSION && isGroup(runs) && isGroup(epics)
+function isState({ version, runs, epics = {}, auto = null }) {
+  return version === FORMAT_VERSION && isGroup(runs) && isGroup(epics) && hasCorrectAuto(auto)
     && hasCorrectCommits(runs, ({ start, planBase, gates = {} }) => [start, planBase, ...Object.values(gates).map(gate => gate.commit)])
     && hasCorrectCommits(epics, ({ planBase, features = {} }) => [planBase, ...Object.values(features).map(feature => feature.commit)]);
 }
@@ -133,3 +155,16 @@ export const readEpics = project => readGroup(project, 'epics');
  * @param {Epic | null} epic - The new record. Null deletes the record.
  */
 export const saveEpic = (project, file, epic) => saveRecord(project, 'epics', file, epic);
+
+/**
+ * @param {string} project - The root folder of the project.
+ * @returns {Auto | null} The last autonomous run, or null when this computer has none.
+ * @throws {UserError} When the file is incorrect.
+ */
+export const readAuto = project => readState(project).auto ?? null;
+
+/**
+ * @param {string} project - The root folder of the project.
+ * @param {Auto} auto - The new record.
+ */
+export const saveAuto = (project, auto) => saveState(project, { ...readState(project), auto });

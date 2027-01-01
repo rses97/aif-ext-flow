@@ -1,5 +1,6 @@
 // Makes a release and a hotfix. Only a person decides about them. It needs only Node and Git, and "gh" or "glab" for the
 // release page.
+import { AutoMode } from '../src/auto-mode.mjs';
 import { readConfig } from '../src/config.mjs';
 import { Release } from '../src/release.mjs';
 import { ReleaseFinish } from '../src/release-finish.mjs';
@@ -54,6 +55,10 @@ function run() {
 
   const project = findProject();
   const { config } = readConfig(project);
+
+  if (name !== 'status' && new AutoMode(project, config).isOpen) {
+    throw new UserError('An autonomous run is open, and it must not make a release. Complete the run first, or stop it with "flow.mjs auto end --unfinished".');
+  }
 
   return console.log(command.run({ project, config, repository: new Repository(project) }, text, values));
 }

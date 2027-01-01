@@ -1,11 +1,14 @@
 // The open epics on this computer: records their plans, starts their features, and finds the merged ones.
+import { AutoMode } from './auto-mode.mjs';
 import { correctTicketCase, listBaseBranches } from './branch-names.mjs';
 import { startBranch } from './branches.mjs';
 import { readEpicPlan } from './epic-plan.mjs';
 import { findEpicStep } from './epic-steps.mjs';
 import { FlowRun } from './flow-run.mjs';
 import { assertStateIgnored, readEpics, readRuns, saveEpic, saveRun } from './flow-state.mjs';
+import { isWorkBlocked } from './flow-steps.mjs';
 import { findChangedPlanFiles } from './plan-age.mjs';
+import { readTasks } from './plan-file.mjs';
 import { Repository } from './repository.mjs';
 import { UserError } from './user-error.mjs';
 
@@ -18,6 +21,7 @@ export class EpicWork {
   #project;
   #config;
   #repository;
+  #auto;
   #epics;
 
   /**
@@ -30,6 +34,7 @@ export class EpicWork {
     this.#project = project;
     this.#config = config;
     this.#repository = new Repository(project, { offline });
+    this.#auto = new AutoMode(project, config);
     this.#epics = readEpics(project);
   }
 
@@ -77,6 +82,10 @@ export class EpicWork {
     const features = this.#epics.get(file)?.features ?? {};
 
     this.#save(file, { planBase: base, features });
+
+    if (this.#auto.isOpen) {
+      this.#auto.setEpic({ file, branch: plan.branch });
+    }
 
     const runs = readRuns(this.#project);
     const joined = plan.features.filter(({ branch, number }) => runs.has(branch) && !runs.get(branch).epic && !features[number] && this.#repository.findLocalCommit(branch));
@@ -128,7 +137,7 @@ export class EpicWork {
       throw new UserError(`The epic plan has no feature ${number}.`);
     }
 
-    if (feature.status === 'open') {
+    if (['open', 'blocked'].includes(feature.status)) {
       throw new UserError(`The work on feature ${number} is not complete. Select its branch "${feature.branch}", and run "flow.mjs next".`);
     }
 
@@ -165,7 +174,7 @@ export class EpicWork {
 
     const runs = readRuns(this.#project);
     const features = this.#addOverlaps(file, base, plan.features.map(feature => ({ ...feature, status: this.#getStatus(file, feature, runs) })));
-    const step = findEpicStep(features, { hasBranch: plan.branch !== null });
+    const step = findEpicStep(features, { hasBranch: plan.branch !== null, isAuto: this.#auto.isOpen, isStopped: this.#auto.isStopped });
     const { planBase } = this.#epics.get(file);
     const changedFiles = step.name === 'start' && planBase && base ? findChangedPlanFiles(this.#project, step.features[0].text, { from: planBase, to: base }) : [];
 
@@ -239,10 +248,16 @@ export class EpicWork {
     }
 
     if (runs.get(branch)?.epic?.file === file && this.#repository.findLocalCommit(branch)) {
-      return 'open';
+      return this.#isBlocked(branch, runs) ? 'blocked' : 'open';
     }
 
     return record ? 'delivered' : 'new';
+  }
+
+  #isBlocked(branch, runs) {
+    const run = runs.get(branch);
+
+    return this.#auto.includes(branch) && isWorkBlocked(run, run.plan ? readTasks(this.#project, run.plan) : []);
   }
 
   // The plan names the files of a feature that did not start, and Git knows the files of a complete one.
@@ -263,6 +278,14 @@ export class EpicWork {
   #assertCanStart(feature, features, step) {
     if (['continue', 'merge'].includes(step.name)) {
       throw new UserError(`First complete feature ${step.features[0].number}. Run "flow.mjs next" to see its next step.`);
+    }
+
+    if (step.name === 'stop' && this.#auto.isStopped) {
+      throw new UserError('Too many features in sequence are blocked, so the run must stop. Run "flow.mjs next".');
+    }
+
+    if (feature.status === 'blocked') {
+      throw new UserError(`Feature ${feature.number} is blocked. Only the user can solve the problem.`);
     }
 
     if (feature.status !== 'new') {

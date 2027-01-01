@@ -16,12 +16,8 @@ function assertName(name, settings) {
 }
 
 function assertEpicFlow({ flow }) {
-  if (flow === 'simple') {
-    throw new UserError('In the flow "simple", an epic is only a plan. Start each feature from the main branch.');
-  }
-
   if (flow === 'own') {
-    throw new UserError('The epic commands work only in the flow "staged". Follow your rule file.');
+    throw new UserError('The epic commands do not work in the flow "own". Follow your rule file.');
   }
 }
 
@@ -124,7 +120,7 @@ export function startBranch({ settings, repository }, wantedName, { epic: epicNa
 }
 
 /**
- * Merges the newest integration branch into an epic. The selected branch stays the same.
+ * Merges the newest base into an epic. The selected branch stays the same.
  * @param {{ settings: object, repository: object }} context
  * @param {string} name - The epic branch.
  * @returns {string} The result for the user.
@@ -133,25 +129,25 @@ export function startBranch({ settings, repository }, wantedName, { epic: epicNa
 export function refreshEpic({ settings, repository }, name) {
   assertEpicFlow(settings);
   repository.assertReady();
-  const { integration } = settings.branches;
+  const [baseName] = listBaseBranches(settings);
   const epic = getEpic(repository, name);
-  const base = getSharedBase(repository, integration);
+  const base = getSharedBase(repository, baseName);
 
   if (repository.hasCommit(epic.commit, base.commit)) {
-    return `The epic "${name}" already contains the newest "${integration}".`;
+    return `The epic "${name}" already contains the newest "${baseName}".`;
   }
 
   const goBack = repository.selectNewest(epic);
-  const failure = repository.tryMerge(base.commit, `Merge branch '${integration}' into ${name}`);
+  const failure = repository.tryMerge(base.commit, `Merge branch '${baseName}' into ${name}`);
 
   goBack();
 
   if (failure?.files) {
-    throw new UserError(`"${integration}" and "${name}" change the same lines. No branch has a new commit. Run "git switch ${name}" and "git merge ${base.label}", and correct these files:\n${failure.files}`);
+    throw new UserError(`"${baseName}" and "${name}" change the same lines. No branch has a new commit. Run "git switch ${name}" and "git merge ${base.label}", and correct these files:\n${failure.files}`);
   }
 
   if (failure) {
-    throw new UserError(`Git cannot merge "${integration}" into "${name}". No branch has a new commit.\n${failure.details}`);
+    throw new UserError(`Git cannot merge "${baseName}" into "${name}". No branch has a new commit.\n${failure.details}`);
   }
 
   return `Merged ${base.label} (${formatCommit(base.commit)}) into "${name}". In each open feature of the epic, run "git merge ${name}".`;
@@ -217,6 +213,29 @@ export function squashFeature({ project, settings, repository }, name, { into, m
   }
 
   return `"${into}" has the feature "${name}" as one commit (${formatCommit(repository.getCurrentCommit())}), and it is the current branch now. Do not use "${name}" again. A correction gets a new branch.`;
+}
+
+/**
+ * Pushes the selected work branch. The function accepts no name, so an agent cannot push a different branch by mistake.
+ * @param {{ settings: object, repository: object }} context
+ * @returns {string} The result for the user.
+ * @throws {UserError} When flow.yaml does not permit a push, or the branch is not a work branch.
+ */
+export function pushBranch({ settings, repository }) {
+  const name = repository.findCurrentBranch();
+
+  if (!settings.push) {
+    throw new UserError('"git.push" in flow.yaml does not permit a push. A person does this.');
+  }
+
+  if (!name || listSharedBranches(settings).includes(name) || isReleaseWork(name)) {
+    throw new UserError(`"${name ?? 'HEAD'}" is not a work branch. A person pushes it.`);
+  }
+
+  assertName(name, settings);
+  repository.push(name);
+
+  return `Pushed the branch "${name}" to "origin".`;
 }
 
 /**

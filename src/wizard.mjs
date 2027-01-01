@@ -183,7 +183,7 @@ async function askOwnSkills(terminal, current, available) {
   return addMinimumSkills(parseList(text));
 }
 
-/** The questions of the wizard. "later: true" marks an answer that this version only records. */
+/** The questions of the wizard. */
 export const WIZARD_ITEMS = [
   {
     title: 'Agents',
@@ -262,7 +262,7 @@ export const WIZARD_ITEMS = [
   },
   {
     title: 'Git tools',
-    about: 'Tools that examine each commit message. In a later version they also make the version and the changelog.',
+    about: 'Tools that examine each commit message. They also write the changelog of a release.',
     show({ project, config: { git } }) {
       const manager = hasGitTools(git) && findOtherManager(project, git);
 
@@ -349,7 +349,6 @@ export const WIZARD_ITEMS = [
   },
   {
     title: 'Limits for "auto"',
-    later: true,
     about: 'The limits of the mode without questions. It adds no files.',
     show: ({ config: { auto } }) => (auto === 'off' ? 'the mode is not permitted' : `${auto.fix_rounds} fix rounds, ${auto.budget ? `${auto.budget} US dollars` : 'no budget'}`),
     async ask(terminal, { config }) {
@@ -393,8 +392,7 @@ async function askItem(terminal, item, state) {
 export async function runWizard(terminal, state) {
   for (;;) {
     terminal.print('');
-    WIZARD_ITEMS.forEach((item, index) => terminal.print(`${String(index + 1).padStart(3)}. ${item.title}${item.later ? '*' : ''}: ${item.show(state)}`));
-    terminal.print('\n  * This version only records the answer. A later version uses it.');
+    WIZARD_ITEMS.forEach((item, index) => terminal.print(`${String(index + 1).padStart(3)}. ${item.title}: ${item.show(state)}`));
     const answer = await terminal.askUntilCorrect('\nEnter accepts all values. A number changes one item, "d" asks each item, "q" stops: ', text => {
       if (['', 'd', 'q'].includes(text.toLowerCase())) {
         return { value: text.toLowerCase() };

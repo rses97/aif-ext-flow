@@ -10,8 +10,8 @@ disable-model-invocation: true
 You guide one request from the plan to the commits. Other skills do the work of each step. A script keeps the state, so
 you always know the next step, also after a stop or a context summary.
 
-`FLOW` below means `node .ai-factory/extensions/aif-workflow/scripts/flow.mjs`. Run it in the root folder of the project. The
-folder `guides/flow/` is in `.ai-factory/extensions/aif-workflow/`.
+`FLOW` below means `node .ai-factory/extensions/aif-ext-flow/scripts/flow.mjs`. Run it in the root folder of the project. The
+folder `guides/flow/` is in `.ai-factory/extensions/aif-ext-flow/`.
 
 ## 1. Read the argument
 
@@ -36,7 +36,7 @@ folder `guides/flow/` is in `.ai-factory/extensions/aif-workflow/`.
    epic in the flow `simple` has no branch. Do not ask about a
    part that the request already decides, for example the size after `single`. If the size is an epic, follow
    `guides/flow/epic-plan.md` now, and not the next steps.
-4. Create the branch: `node .ai-factory/extensions/aif-workflow/scripts/branch.mjs start <type>/<text>`. Use `bugfix/` for
+4. Create the branch: `node .ai-factory/extensions/aif-ext-flow/scripts/branch.mjs start <type>/<text>`. Use `bugfix/` for
    a bug, `feature/` for new behaviour, and `chore/` for other work. If the script refuses, do what its message says, or
    tell the user.
    If the user wants to use the selected work branch, do not create a new one.

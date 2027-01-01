@@ -1,4 +1,4 @@
-## Rules of the aif-workflow extension for this skill
+## Rules of the aif-ext-flow extension for this skill
 
 These rules are stronger than the other text of this skill. A rule of the project in
 `.ai-factory/skill-context/aif-evolve/SKILL.md` is stronger than these rules.
@@ -17,9 +17,9 @@ Do not write into `global-skill-context.md` or `build-skill-context.md`, because
 
 ### Which lessons
 
-- Run `node .ai-factory/extensions/aif-workflow/scripts/rules.mjs --lessons`. Each lesson without a decision is open, and the
+- Run `node .ai-factory/extensions/aif-ext-flow/scripts/rules.mjs --lessons`. Each lesson without a decision is open, and the
   position in `patch-cursor.json` does not change this. Record the decision in the lesson, as part 4 of
-  `.ai-factory/extensions/aif-workflow/guides/lesson-to-rule.md` describes. Do not delete a lesson.
+  `.ai-factory/extensions/aif-ext-flow/guides/lesson-to-rule.md` describes. Do not delete a lesson.
 - Write a rule only in the branch that the lesson comes from, or after its work is merged. If the work is rejected, its rule must
   not stay.
 - If a rule exists but the agent did not read it, correct its `when` or `paths`, and not its text.
@@ -36,5 +36,5 @@ Do not write into `global-skill-context.md` or `build-skill-context.md`, because
 - A new or changed rule, and a file that you only divide or make shorter, are different commits.
 - Do not rewrite rules while other agents work in the project.
 - Examine the size of all files that agents read with `rules.mjs --check`. Follow
-  `.ai-factory/extensions/aif-workflow/guides/size-limits.md` for a file that is too large, and change no file only to make it
+  `.ai-factory/extensions/aif-ext-flow/guides/size-limits.md` for a file that is too large, and change no file only to make it
   shorter.

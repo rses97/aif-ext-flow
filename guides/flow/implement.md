@@ -44,5 +44,5 @@ After the last task, run all checks that `rules.mjs --base <start commit>` lists
 plan names. Then run:
 
 ```sh
-node .ai-factory/extensions/aif-workflow/scripts/flow.mjs next
+node .ai-factory/extensions/aif-ext-flow/scripts/flow.mjs next
 ```

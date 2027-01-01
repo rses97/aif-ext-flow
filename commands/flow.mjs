@@ -6,7 +6,7 @@ import { updateProject } from '../src/update.mjs';
 import { UserError } from '../src/user-error.mjs';
 
 function showState(project) {
-  console.log(`aif-workflow ${version}`);
+  console.log(`aif-ext-flow ${version}`);
   const found = readConfig(project);
 
   console.log(found ? `${CONFIG_FILE} is correct.` : 'The project is not set up. Run "ai-factory flow init".');
@@ -39,7 +39,7 @@ function createAction(run) {
 export function register(program) {
   const flow = program
     .command('flow')
-    .description('Set up and manage the aif-workflow extension')
+    .description('Set up and manage the aif-ext-flow extension')
     .allowExcessArguments(false)
     .action(createAction(showState));
 

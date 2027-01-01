@@ -45,7 +45,7 @@ export function readConfig(project) {
   return parseConfig(text);
 }
 
-const HEADER_COMMENT = ` The settings of the aif-workflow extension. An update of the extension does not change this file.
+const HEADER_COMMENT = ` The settings of the aif-ext-flow extension. An update of the extension does not change this file.
  The description of each key is in docs/configuration.md of the extension repository.
  To change these settings with questions, run "ai-factory flow init".`;
 

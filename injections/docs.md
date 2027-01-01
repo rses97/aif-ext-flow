@@ -1,4 +1,4 @@
-## Rules of the aif-workflow extension for this skill
+## Rules of the aif-ext-flow extension for this skill
 
 These rules are stronger than the other text of this skill. A rule of the project in
 `.ai-factory/skill-context/aif-docs/SKILL.md` is stronger than these rules.
@@ -24,7 +24,7 @@ simple text. Do not draw with letters and lines.
 ### Where the text goes
 
 - Write new text on the page that answers its question, and not on the page above it. If a page becomes too large, follow
-  `.ai-factory/extensions/aif-workflow/guides/size-limits.md`.
+  `.ai-factory/extensions/aif-ext-flow/guides/size-limits.md`.
 - Each page has one link in one index. Do not write a list of the pages into `AGENTS.md`, also when a later step of this skill
   tells you to do it. One line there with the path of the index is sufficient.
 - A page explains a rule to people, but the file in `.ai-factory/rules/` decides. If they are different, show this to the user.

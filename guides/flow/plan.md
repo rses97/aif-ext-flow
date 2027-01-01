@@ -51,5 +51,5 @@ before the user accepts. If the user already accepted a plan without a look at i
 ## 4. Record the plan
 
 ```sh
-node .ai-factory/extensions/aif-workflow/scripts/flow.mjs plan <path of the plan>
+node .ai-factory/extensions/aif-ext-flow/scripts/flow.mjs plan <path of the plan>
 ```

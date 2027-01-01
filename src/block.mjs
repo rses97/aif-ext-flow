@@ -1,8 +1,8 @@
 // A block is the part of a project file that the extension owns. All text outside the marks belongs to the project.
 import { UserError } from './user-error.mjs';
 
-const HTML_MARKS = { start: '<!-- aif-workflow:start -->', end: '<!-- aif-workflow:end -->' };
-const HASH_MARKS = { start: '# aif-workflow:start', end: '# aif-workflow:end' };
+const HTML_MARKS = { start: '<!-- aif-ext-flow:start -->', end: '<!-- aif-ext-flow:end -->' };
+const HASH_MARKS = { start: '# aif-ext-flow:start', end: '# aif-ext-flow:end' };
 
 const MARKS_OF_FILE = { 'AGENTS.md': HTML_MARKS, '.gitignore': HASH_MARKS, 'lefthook.yml': HASH_MARKS };
 

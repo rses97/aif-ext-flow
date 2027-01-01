@@ -4,7 +4,7 @@ An agent pays for each file again with each request, and a long list of rules hi
 reads has a maximum size. The values are in `rules` of `.ai-factory/flow.yaml`, and this command examines them:
 
 ```sh
-node .ai-factory/extensions/aif-workflow/scripts/rules.mjs --check
+node .ai-factory/extensions/aif-ext-flow/scripts/rules.mjs --check
 ```
 
 Do not change a file that is below its limit only to make it shorter. Each new wording can change the meaning.

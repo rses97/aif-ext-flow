@@ -31,5 +31,5 @@ Goal: a commit that corrects all blockers of the gate.
 7. Run this command. It sends the new commit to the same gate again:
 
    ```sh
-   node .ai-factory/extensions/aif-workflow/scripts/flow.mjs next
+   node .ai-factory/extensions/aif-ext-flow/scripts/flow.mjs next
    ```

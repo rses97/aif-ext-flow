@@ -6,7 +6,7 @@ import { CONFIG_FILE } from './config.mjs';
 import { UserError } from './user-error.mjs';
 
 /** The folder with the scripts of the extension in a project. */
-export const SCRIPTS_FOLDER = '.ai-factory/extensions/aif-workflow/scripts';
+export const SCRIPTS_FOLDER = '.ai-factory/extensions/aif-ext-flow/scripts';
 
 /**
  * @returns {string} The nearest folder that contains flow.yaml, from the current folder up.

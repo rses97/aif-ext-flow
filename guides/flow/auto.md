@@ -3,7 +3,7 @@
 The user started the work and cannot answer. Do the same steps as always, with the same quality. This page replaces each
 question in the other guides and in the skills. Never skip a check, a gate or a review to become faster.
 
-`FLOW` below means `node .ai-factory/extensions/aif-workflow/scripts/flow.mjs`.
+`FLOW` below means `node .ai-factory/extensions/aif-ext-flow/scripts/flow.mjs`.
 
 ## Start
 
@@ -46,7 +46,7 @@ END_OF_REASON
 
 - First put the changes into a commit. If they are not complete, remove only your own changes that break a check. Delete no
   work that you did not make.
-- Use these commands of `node .ai-factory/extensions/aif-workflow/scripts/branch.mjs` also when a text names the Git command.
+- Use these commands of `node .ai-factory/extensions/aif-ext-flow/scripts/branch.mjs` also when a text names the Git command.
   They refuse a shared branch:
   - `select <branch>`, and not `git switch`;
   - `commit`, and not `git commit`. Add the files first. The standard input is the message;

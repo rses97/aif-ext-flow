@@ -10,7 +10,7 @@ import { UserError } from './user-error.mjs';
 
 function downloadAndRestart(project, defaults) {
   // Without "--force", ai-factory reads the version with the GitHub API, and it cannot do this for a private repository.
-  runAiFactory(project, ['extension', 'update', 'aif-workflow', '--force']);
+  runAiFactory(project, ['extension', 'update', 'aif-ext-flow', '--force']);
   // This process still has the code of the old version, so a new process does the second step.
   runAiFactory(project, ['flow', 'update', '--no-download', ...(defaults ? ['--defaults'] : [])]);
 }
@@ -29,7 +29,7 @@ async function updateFiles(terminal, project, config) {
   });
 
   if (isWritten) {
-    terminal.print(`\nThe files of the project agree with aif-workflow ${version}.`);
+    terminal.print(`\nThe files of the project agree with aif-ext-flow ${version}.`);
   }
 
   printToolProblems(text => terminal.print(text), project, config);

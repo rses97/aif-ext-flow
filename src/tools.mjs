@@ -16,7 +16,7 @@ const COMMITS_SCRIPT = `${SCRIPTS_FOLDER}/commits.mjs`;
 
 // An old commit possibly does not have the script. Then the hook does nothing.
 const HOOK_TEXT = `#!/bin/sh
-# aif-workflow hook. "${INSTALL_COMMAND}" writes this file.
+# aif-ext-flow hook. "${INSTALL_COMMAND}" writes this file.
 [ -f ${COMMITS_SCRIPT} ] || exit 0
 exec ${MESSAGE_COMMAND}
 `;

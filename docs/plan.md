@@ -216,6 +216,9 @@ Result of the trial runs, with agents of one Claude Code session:
     settings and rules stayed, and the Git hook refused an incorrect message after `tools.mjs install`.
   - Not tested: the release page with `glab`, `branch.mjs request` with the real `gh` and `glab`, and the protected files of the
     mode `auto` with the real Claude Code.
+- [x] 9.10 Prepare the publication on npm, with the licence MIT. The user decided this on 2027-01-01. The copies of `lplan` and
+  `grilling` have the same text as two commits of their authors with the licence MIT.
+- [ ] 9.11 Publish the first version on npm, and then switch on the job in CI. `README.md` lists the steps.
 - [ ] 9.8 Do these tests after 1.0.0. The user decided on 2027-01-01 that the release does not wait for them:
   - In opencode: do one complete request.
   - In Codex and Cursor: do one complete request, and examine if they read their MCP settings.

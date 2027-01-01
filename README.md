@@ -27,7 +27,6 @@ The design is in [docs/design.md](docs/design.md) and the work order is in [docs
 
 - Node 22 or later, and Git.
 - ai-factory 2.25.0. The tests use only this version, and other versions are not tested.
-- Read access to this private repository. Git must have credentials for it, for example from `gh auth login`.
 
 ## Install
 
@@ -36,7 +35,7 @@ Run these commands in the root folder of your project:
 ```sh
 npm install --global ai-factory@2.25.0
 ai-factory init --agents claude --config
-ai-factory extension add "https://github.com/rses97/aif-ext-flow.git#dist"
+ai-factory extension add aif-ext-flow
 ```
 
 Then start `/aif` in your agent. It describes the project for all other skills, so do not omit it. At the end, run:
@@ -48,10 +47,19 @@ ai-factory flow init
 If the project already uses ai-factory, do not run `ai-factory init` again. The last command installs the upstream skills
 that the project does not have, and shows all changes before it writes. [Getting started](docs/getting-started.md) describes each step.
 
-The branch `dist` contains only the files of the extension. Without `#dist`, ai-factory copies the full repository into
-your project, with the documentation and the tests. Later updates use the same branch.
+### From this repository
 
-Without the variable `GITHUB_TOKEN`, an install and an update show the warning "Failed to fetch extension manifest via
+The branch `dist` has the same files as the package on npm, and it also has the changes that are not released yet. You need read
+access to this private repository, for example from `gh auth login`:
+
+```sh
+ai-factory extension add "https://github.com/rses97/aif-ext-flow.git#dist"
+```
+
+Without `#dist`, ai-factory copies the full repository into your project, with the documentation and the tests. Later updates use
+the same source. To change the source, run `extension add` with the other one, and then `ai-factory flow update`.
+
+Without the variable `GITHUB_TOKEN`, an install and an update from `dist` show the warning "Failed to fetch extension manifest via
 GitHub API" with status 404. The API does not show a private repository without a token. ai-factory then clones the
 repository with the credentials of Git, and the command continues.
 
@@ -92,7 +100,8 @@ npm test
 | `templates/` | the texts that the extension writes into a project |
 | `third-party/` | the YAML parser in one file, with its licence |
 | `skills/` | the skills of the extension. `lplan` and `grilling` come from other authors, with their licences. Do not change their text |
-| `build/` | the scripts that write the branch `dist` and the YAML parser |
+| `build/` | the scripts that write the branch `dist`, the npm package and the YAML parser, and the readme of the package |
+| `LICENSE`, `THIRD-PARTY.md` | the licence of the extension, and the list of the parts from other authors |
 | `CLAUDE.md` | the rules for agents that work in this repository |
 | `.claude/skills/` | the skills that `CLAUDE.md` names. They are for the developers, and the users of the extension do not get them |
 | `tests/*.test.mjs` | the tests |
@@ -115,6 +124,7 @@ npm test
 - `agent-hook.test.mjs` tests the hook in the settings of Claude Code.
 - `config.test.mjs` tests the reader and the writer of `flow.yaml`.
 - `documentation.test.mjs` fails when a key or a question has no description.
+- `npm.test.mjs` publishes the package to a small local registry, installs and updates it, and examines the licences.
 - `publish.test.mjs` makes sure that `dist` contains only the files of the extension.
 - `upstream.test.mjs` shows that ai-factory has the functions that the design needs.
 - `core.test.mjs` finds names of frameworks, languages, trackers and companies in the core. The list is in
@@ -134,8 +144,28 @@ Run `finish` only after CI published `dist` for the merged commit. [Releasing](d
 After each push to `main`, CI runs the tests and then `build/publish.mjs`, which updates `dist`. Do not change `dist` by
 hand. A new file or folder goes to `dist` automatically, unless `build/extension-files.mjs` excludes it.
 
+### npm
+
+CI publishes the package when a release creates the tag `v<version>`, if the variable `NPM_PUBLISH` of the repository is `true`.
+npm accepts each version only one time, and a deletion has strict limits. `npm deprecate` marks an incorrect version.
+
+Before that, do these steps one time:
+
+1. Select the tag of the release: `git switch --detach v<version>`. Log in with `npm login`, and run `node build/npm.mjs`.
+   `node build/npm.mjs --dry-run` shows the content first, and publishes nothing.
+2. In the settings of the package on npm, add a trusted publisher: GitHub Actions, the repository `rses97/aif-ext-flow`, and the
+   workflow `test.yml`, and the environment `npm`. Then CI needs no token.
+3. In the settings of the repository on GitHub, create the environment `npm`. Permit only tags `v*`, and add yourself as a
+   necessary reviewer. Also add a rule that limits who can create tags `v*`. GitHub offers some of these rules for a private
+   repository only in a paid plan. Without them, each person with write access can publish.
+4. Set the variable: `gh variable set NPM_PUBLISH --body true`.
+
+The package is public, also when this repository is private. Do not write private names or addresses into a file of the extension.
+
 Rules for a new file in `dist`:
 
+- A part of a different author needs its licence text, and a line in `THIRD-PARTY.md`. Do not copy a part without a licence.
+- The name `.gitignore` is not possible, because npm removes it. Name a template `gitignore`.
 - A module must have the extension `.mjs`. ai-factory imports it directly, and the project of the user can use CommonJS.
 - Do not use the folder names `build`, `dist`, `lib` or `vendor`. Many projects ignore them in Git, but they must
   commit the extension.
@@ -145,3 +175,7 @@ tools. Examine them before each release. After a change of a Git tool, run `npm 
 `templates/tools/`.
 
 After a change of the `yaml` version in `package.json`, run `npm run third-party`.
+
+## Licence
+
+MIT. `THIRD-PARTY.md` lists the parts of other authors, with their licences.

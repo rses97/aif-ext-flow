@@ -1,7 +1,7 @@
 // A small project with a local "origin", to run the scripts of the extension without ai-factory.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { cpSync, mkdirSync, readFileSync, symlinkSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, renameSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { Document } from '../../third-party/yaml.mjs';
 import { git, createTempDir, repoRoot, tryNode, writeFiles } from './sandbox.mjs';
@@ -61,6 +61,7 @@ export function commit(project, message, files = {}) {
 // The same files as "ai-factory flow init" writes for "git.tools: packages".
 export function addPackageFiles(project) {
   cpSync(path.join(repoRoot, 'templates/tools'), path.join(project, '.ai-factory/tools'), { recursive: true });
+  renameSync(path.join(project, '.ai-factory/tools/gitignore'), path.join(project, '.ai-factory/tools/.gitignore'));
   const block = readFileSync(path.join(repoRoot, 'templates/lefthook-block.yml'), 'utf8');
 
   writeFiles(project, { 'lefthook.yml': `# aif-ext-flow:start\n${block}# aif-ext-flow:end\n` });

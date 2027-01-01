@@ -1,7 +1,6 @@
 # Getting started
 
-This page installs the workflow in one project, new or existing. You need Node 22 or later, Git, and read access to this
-private repository.
+This page installs the workflow in one project, new or existing. You need Node 22 or later, Git and npm.
 
 ## 1. Install
 
@@ -10,7 +9,7 @@ Run these commands in the root folder of the project:
 ```sh
 npm install --global ai-factory@2.25.0
 ai-factory init --agents claude --config
-ai-factory extension add "https://github.com/rses97/aif-ext-flow.git#dist"
+ai-factory extension add aif-ext-flow
 ```
 
 - `ai-factory init` installs all skills of ai-factory. The flow calls only some of them, and you can start each one alone.
@@ -23,7 +22,7 @@ ai-factory extension add "https://github.com/rses97/aif-ext-flow.git#dist"
   `cursor`. The wizard can also change this later.
 - The extension adds the skills `aif-flow`, `lplan` and `grilling`. If the project has its own skill with one of these names,
   the install replaces it without a question. Rename your skill first.
-- The warning "Failed to fetch extension manifest via GitHub API" is normal for a private repository.
+- Do not install the extension with `npm install`. ai-factory copies it into `.ai-factory/extensions/`, and you commit it.
 
 ## 2. Let the agent examine the project
 
@@ -166,6 +165,14 @@ ai-factory flow update
 If the update changes the packages in `.ai-factory/tools/`, each developer must install the Git tools again. The command
 shows this.
 
+**From version 1.0.0:** the extension is now also on npm. An installation from the branch `dist` still gets updates. To change
+to npm, run these commands one time, and commit the change of `.ai-factory.json`:
+
+```sh
+ai-factory extension add aif-ext-flow
+ai-factory flow update
+```
+
 **From version 0.9.0 or older:** the extension had the name `aif-workflow`, and ai-factory cannot change the name of an installed
 extension. `ai-factory flow update` stops with the text "Extension identity mismatch". It can leave the folder
 `.ai-factory/skill-migrations/` with only the file `lock.json`. Delete this folder. Then do these steps one time, on a branch without
@@ -188,7 +195,7 @@ uncommitted changes. They were tested from version 0.9.0. Your settings and rule
 3. Install the extension with its new name, and update the files of the project:
 
    ```sh
-   ai-factory extension add "https://github.com/rses97/aif-ext-flow.git#dist"
+   ai-factory extension add aif-ext-flow
    ai-factory flow init
    ```
 

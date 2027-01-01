@@ -295,6 +295,10 @@ The core has no server. `docs` is context7, `browser` is Playwright, `browser-di
 performance, memory, Lighthouse and the CSS cascade. A filesystem server is not offered, because Claude Code already
 has file tools. GitHub and GitLab use `gh` and `glab`.
 
+The two browser servers can do the same work, and each one opens its own browser. Thus, when a project selects both, the
+block in `AGENTS.md` tells the agents which one to use. With one server this text is not there, because each session pays
+for it.
+
 The wizard writes the MCP files itself, because an extension manifest always installs its servers and cannot
 describe an HTTP server.
 

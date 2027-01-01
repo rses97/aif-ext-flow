@@ -129,6 +129,10 @@ context.
 | `browser` | Playwright: open pages, click, make screenshots | Needs a browser. `npx` downloads the package at the first start |
 | `browser-diagnostics` | Chrome DevTools: performance, memory, network, styles | Needs Chrome and Node 22.12 or later. The usage statistics and the requests for field data are off |
 
+`browser` is sufficient for most projects. Add `browser-diagnostics` only when you examine performance, memory or the CSS
+cascade. If you select both, `AGENTS.md` gets a rule: the agents use `playwright` for all work with a page, and
+`chrome-devtools` only for the diagnostics. Without this rule, an agent can do one task in two different browsers.
+
 Write your own servers in `flow.yaml`, and run `ai-factory flow init`:
 
 ```yaml

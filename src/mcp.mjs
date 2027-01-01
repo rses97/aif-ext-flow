@@ -41,6 +41,9 @@ const SETTINGS_FILES = {
   cursor: createJsonFile('.cursor/mcp.json', 'mcpServers', server => toJsonServer(server, name => `\${env:${name}}`, {})),
 };
 
+/** The settings files with the MCP servers of all agents. */
+export const MCP_FILES = Object.values(SETTINGS_FILES).map(({ file }) => file);
+
 /**
  * @param {string} file - A path, relative to the root folder of the project.
  * @returns {object | undefined} The functions for this settings file.

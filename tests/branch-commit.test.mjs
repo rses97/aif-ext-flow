@@ -52,6 +52,23 @@ test('"commit" accepts only a work branch and a correct message, and never skips
   assert.equal(git(project, ['log', '-1', '--format=%B']).trim(), MESSAGE.trim());
 });
 
+test('"unstage" changes only the index', t => {
+  const project = createProject(t, { flow: 'simple' });
+
+  stageFile(project);
+  git(project, ['add', '--all']);
+  assert.match(runScript(project, 'branch', 'unstage', 'new.txt'), /does not contain "new\.txt"/);
+  assert.equal(git(project, ['status', '--porcelain']), '?? new.txt\n');
+  // A pattern or an option is only the name of a file.
+  git(project, ['add', 'new.txt']);
+
+  for (const name of ['*', '--worktree']) {
+    assert.equal(tryScriptWithInput(project, '', 'branch', 'unstage', '--', name).code, 1);
+  }
+
+  assert.equal(git(project, ['status', '--porcelain']), 'A  new.txt\n');
+});
+
 for (const [host, program, expected] of [
   ['github', 'gh', url => ['pr', 'create', '--draft', `--repo=${url}`, '--head=feature/a', '--base=main', '--title=--repo other/project', '--body-file=-']],
   ['gitlab', 'glab', url => ['mr', 'create', '--draft', `--repo=${url}`, '--source-branch=feature/a', '--target-branch=main', '--title=--repo other/project', '--description-file=-', '--yes']],

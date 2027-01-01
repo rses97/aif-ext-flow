@@ -245,7 +245,13 @@ test('each branch has its own work, and the hook is silent without work', t => {
 test('an incorrect state file is not replaced', t => {
   const project = startWork(t);
 
-  for (const text of ['{', '{ "version": 2, "runs": {} }']) {
+  for (const text of [
+    '{', '{ "version": 2, "runs": {} }', 'null', '{ "version": 1, "runs": { "feature/export": null } }',
+    // Git must not read a value from the file as an option.
+    '{ "version": 1, "runs": { "feature/export": { "start": "--output=file.txt" } } }',
+    '{ "version": 1, "runs": {}, "epics": { "epic.md": { "planBase": "--output=file.txt", "features": {} } } }',
+    '{ "version": 1, "runs": {}, "epics": { "epic.md": { "planBase": null, "features": { "1": { "commit": "--all" } } } } }',
+  ]) {
     writeFiles(project, { [STATE_FILE]: text });
     assertRefused(project, ['next'], /flow-state\.json is incorrect/);
   }

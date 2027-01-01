@@ -1,5 +1,5 @@
 // A plan is possibly old when a different person or feature changed a file that the plan names.
-import { readGit } from './git.mjs';
+import { findCommit, readGit } from './git.mjs';
 
 const splitWords = text => new Set(text.split(/[\s`"'()[\]{},;]+/).map(word => word.replace(/^\.\//, '').replace(/[.:]+$/, '')));
 
@@ -10,11 +10,13 @@ const splitWords = text => new Set(text.split(/[\s`"'()[\]{},;]+/).map(word => w
  * @returns {string[]} The files from the plan that changed. The list is empty when Git does not have the commits.
  */
 export function findChangedPlanFiles(project, text, { from, to }) {
-  if (from === to) {
+  const [start, end] = [from, to].map(commit => findCommit(project, commit));
+
+  if (!start || !end || start === end) {
     return [];
   }
 
-  const changed = (readGit(project, ['diff', '--name-only', '-z', '--no-renames', '--no-ext-diff', '--relative', from, to]) ?? '').split('\0').filter(Boolean);
+  const changed = (readGit(project, ['diff', '--name-only', '-z', '--no-renames', '--no-ext-diff', '--relative', start, end, '--']) ?? '').split('\0').filter(Boolean);
   const words = splitWords(text);
   const folders = [...words].filter(word => /[^/]\/\**$/.test(word)).map(word => word.replace(/\*+$/, ''));
 

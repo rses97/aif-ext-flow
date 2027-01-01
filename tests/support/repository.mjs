@@ -6,7 +6,7 @@ import path from 'node:path';
 import { Document } from '../../third-party/yaml.mjs';
 import { git, createTempDir, repoRoot, tryNode, writeFiles } from './sandbox.mjs';
 
-const EXTENSION_FOLDER = '.ai-factory/extensions/aif-workflow';
+const EXTENSION_FOLDER = '.ai-factory/extensions/aif-ext-flow';
 
 export function createProject(t, settings = {}, { origin = true, ...groups } = {}) {
   const project = createTempDir(t);
@@ -63,7 +63,7 @@ export function addPackageFiles(project) {
   cpSync(path.join(repoRoot, 'templates/tools'), path.join(project, '.ai-factory/tools'), { recursive: true });
   const block = readFileSync(path.join(repoRoot, 'templates/lefthook-block.yml'), 'utf8');
 
-  writeFiles(project, { 'lefthook.yml': `# aif-workflow:start\n${block}# aif-workflow:end\n` });
+  writeFiles(project, { 'lefthook.yml': `# aif-ext-flow:start\n${block}# aif-ext-flow:end\n` });
 }
 
 export const tryScript = (project, name, ...args) => tryScriptWithInput(project, '', name, ...args);

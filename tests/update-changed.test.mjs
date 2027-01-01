@@ -38,7 +38,7 @@ test('an update without questions keeps a changed file and a deleted file', t =>
   const output = aiFactory(project, ['flow', 'update', '--defaults']);
 
   assert.ok(output.includes(`Not changed, because it contains your changes: ${CONTEXT_FILE}`));
-  assert.ok(output.includes('Not changed, because it contains your changes: the aif-workflow block in AGENTS.md'));
+  assert.ok(output.includes('Not changed, because it contains your changes: the aif-ext-flow block in AGENTS.md'));
   assert.equal(readProject(project, CONTEXT_FILE), 'My line.\n');
   assert.equal(hasFile(project, 'AGENTS.md'), false);
 });
@@ -53,7 +53,7 @@ test('different line ends are not a change of the user', t => {
   publishNextVersion(repository);
   aiFactory(project, ['flow', 'update', '--defaults']);
   assert.equal(readProject(project, CONTEXT_FILE), 'New global rules.\r\n');
-  assert.equal(readProject(project, 'AGENTS.md'), '<!-- aif-workflow:start -->\r\nNew block.\r\n<!-- aif-workflow:end -->\r\n');
+  assert.equal(readProject(project, 'AGENTS.md'), '<!-- aif-ext-flow:start -->\r\nNew block.\r\n<!-- aif-ext-flow:end -->\r\n');
 });
 
 test('an update needs a configuration and a source', t => {
@@ -99,6 +99,6 @@ test('an update adds the upstream skills that the project does not have', t => {
 
   assert.deepEqual(installedSkills.toSorted(), UPSTREAM_SKILLS.toSorted());
   assert.ok(hasFile(project, '.claude/skills/aif-flow/SKILL.md'));
-  assert.match(readProject(project, '.claude/skills/aif-review/SKILL.md'), /aif-ext:aif-workflow/);
+  assert.match(readProject(project, '.claude/skills/aif-review/SKILL.md'), /aif-ext:aif-ext-flow/);
   assert.match(aiFactory(project, ['flow', 'update', '--no-download', '--defaults']), /nothing to change/);
 });

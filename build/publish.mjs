@@ -7,7 +7,7 @@ import path from 'node:path';
 import { isExtensionFile } from './extension-files.mjs';
 
 const DIST_BRANCH = 'dist';
-const temp = mkdtempSync(path.join(tmpdir(), 'aif-workflow-publish-'));
+const temp = mkdtempSync(path.join(tmpdir(), 'aif-ext-flow-publish-'));
 // A separate index lets Git build the new tree without a change in the working folder.
 const env = { ...process.env, GIT_INDEX_FILE: path.join(temp, 'index') };
 

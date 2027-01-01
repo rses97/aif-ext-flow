@@ -22,7 +22,7 @@ for (const name of PROJECT_NAMES) {
 
     assert.deepEqual(config.checks.map(check => check.name), expectedChecks[name]);
     assert.equal(readProject(project, 'CLAUDE.md'), '@AGENTS.md\n');
-    assert.match(readProject(project, 'AGENTS.md'), /aif-workflow:start[\s\S]*flow\.yaml[\s\S]*aif-workflow:end/);
+    assert.match(readProject(project, 'AGENTS.md'), /aif-ext-flow:start[\s\S]*flow\.yaml[\s\S]*aif-ext-flow:end/);
     assert.match(readProject(project, '.gitignore'), /^\/\.ai-factory\/plans\/$/m);
     assert.match(readProject(project, '.gitignore'), /^\/\.ai-factory\/notes\/$/m);
 
@@ -42,7 +42,7 @@ for (const name of PROJECT_NAMES) {
       for (const { target } of readJson(path.join(repoRoot, 'extension.json')).injections.filter(injection => injection.target !== 'aif-review')) {
         const text = readProject(project, path.join(agent.skillsDir, target, 'SKILL.md'));
 
-        assert.equal(text.split('## Rules of the aif-workflow extension for this skill').length, 2, `${agent.id}: ${target}`);
+        assert.equal(text.split('## Rules of the aif-ext-flow extension for this skill').length, 2, `${agent.id}: ${target}`);
       }
     }
 
@@ -62,7 +62,7 @@ for (const name of PROJECT_NAMES) {
     // The texts for the agents name files of the installed extension.
     const texts = ['AGENTS.md', '.ai-factory/skill-context/global-skill-context.md', '.claude/skills/aif-review/SKILL.md', '.claude/skills/aif-flow/SKILL.md']
       .map(file => readProject(project, file)).join('\n');
-    const named = new Set(texts.match(/\.ai-factory\/extensions\/aif-workflow\/[\w./-]+\w/g));
+    const named = new Set(texts.match(/\.ai-factory\/extensions\/aif-ext-flow\/[\w./-]+\w/g));
 
     assert.deepEqual([...named].map(file => path.basename(file)).toSorted(), ['branch.mjs', 'flow.mjs', 'lesson-to-rule.md', 'rules.mjs', 'size-limits.md']);
 
@@ -70,9 +70,9 @@ for (const name of PROJECT_NAMES) {
       assert.ok(hasFile(project, file), file);
     }
 
-    assert.ok(hasFile(project, '.ai-factory/extensions/aif-workflow/guides/flow/plan.md'));
+    assert.ok(hasFile(project, '.ai-factory/extensions/aif-ext-flow/guides/flow/plan.md'));
 
-    const { code, output } = tryNode(project, ['.ai-factory/extensions/aif-workflow/scripts/rules.mjs']);
+    const { code, output } = tryNode(project, ['.ai-factory/extensions/aif-ext-flow/scripts/rules.mjs']);
 
     assert.equal(code, 0, output);
     assert.match(output, /^Checks/m);

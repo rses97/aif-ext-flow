@@ -216,7 +216,7 @@ test('--check finds each problem', t => {
   assert.equal(code, 1);
   assert.deepEqual(output.trim().replaceAll('.ai-factory/', '').split('\n'), [
     'rules/empty.md: The file is empty.',
-    'rules/errors.md: The file has 11 lines, and the maximum is 9. Follow extensions/aif-workflow/guides/size-limits.md.',
+    'rules/errors.md: The file has 11 lines, and the maximum is 9. Follow extensions/aif-ext-flow/guides/size-limits.md.',
     'rules/header.md:2: "paths" must be a list.',
     'rules/links.md: The link "missing.md" leads to no file.',
     'rules/links.md: The link "../with space.md" leads to no file.',
@@ -278,7 +278,7 @@ test('--check finds each file for agents that is too large, and each one that no
     '.ai-factory/skill-context/aif-fix/references/lost.md': 'Text.\n',
   });
   const { code, output } = tryNode(project, [script, '--check']);
-  const advice = 'Follow .ai-factory/extensions/aif-workflow/guides/size-limits.md.';
+  const advice = 'Follow .ai-factory/extensions/aif-ext-flow/guides/size-limits.md.';
 
   assert.equal(code, 1);
   assert.deepEqual(output.trim().split('\n'), [

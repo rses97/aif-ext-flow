@@ -3,7 +3,7 @@
 Only the user decides about a release. You run the commands, explain the output, and ask before each step that changes
 `origin` or the host.
 
-`RELEASE` below means `node .ai-factory/extensions/aif-workflow/scripts/release.mjs`. Run `RELEASE status` first. If a step
+`RELEASE` below means `node .ai-factory/extensions/aif-ext-flow/scripts/release.mjs`. Run `RELEASE status` first. If a step
 is open, continue with it, and do not start a new release.
 
 ## release

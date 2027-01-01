@@ -17,9 +17,9 @@ test('init keeps all text of an existing project', t => {
   });
   const output = aiFactory(project, ['flow', 'init', '--defaults']);
 
-  assert.ok(readProject(project, 'AGENTS.md').startsWith('# Our map\n\nText of the project.\n\n<!-- aif-workflow:start -->\n'));
+  assert.ok(readProject(project, 'AGENTS.md').startsWith('# Our map\n\nText of the project.\n\n<!-- aif-ext-flow:start -->\n'));
   assert.equal(readProject(project, 'CLAUDE.md'), '@AGENTS.md\r\n\r\n# Claude\r\n\r\nUse short names.\r\n');
-  assert.ok(readProject(project, '.gitignore').startsWith('node_modules/\n\n# aif-workflow:start\n'));
+  assert.ok(readProject(project, '.gitignore').startsWith('node_modules/\n\n# aif-ext-flow:start\n'));
   assert.equal(readProject(project, CONTEXT_FILE), 'Our own global rules.\n');
   assert.ok(output.includes(`Not changed, because it contains your changes: ${CONTEXT_FILE}`));
   assert.equal(readParts(project)[CONTEXT_FILE], null);
@@ -75,7 +75,7 @@ test('init stops at an incorrect file and changes nothing', t => {
   const { project } = installExtension(t, 'empty');
   const cases = [
     ['.ai-factory/flow.yaml', 'git:\n  flw: staged\n', /flow\.yaml:2: "git\.flw" is not a known key/],
-    ['AGENTS.md', '<!-- aif-workflow:start -->\nText\n', /AGENTS\.md must contain/],
+    ['AGENTS.md', '<!-- aif-ext-flow:start -->\nText\n', /AGENTS\.md must contain/],
     ['.ai-factory/flow-files.json', '{', /flow-files\.json is incorrect/],
   ];
 

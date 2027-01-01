@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { addPackageFiles, cloneProject, commit, createProject, currentBranch, hashOf, readState, runScript, tryScript } from './repository.mjs';
 import { createTempDir, git, readJson, tryNode, writeFiles } from './sandbox.mjs';
 
-const SCRIPT = '.ai-factory/extensions/aif-workflow/scripts/release.mjs';
+const SCRIPT = '.ai-factory/extensions/aif-ext-flow/scripts/release.mjs';
 const PACKAGE = { name: 'shop', version: '1.0.0', dependencies: { other: '1.0.0' } };
 const LOCK = { name: 'shop', version: '1.0.0', packages: { '': { name: 'shop', version: '1.0.0' }, 'node_modules/other': { version: '1.0.0' } } };
 

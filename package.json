@@ -1,8 +1,8 @@
 {
-  "name": "aif-workflow",
+  "name": "aif-ext-flow",
   "version": "0.9.0",
   "private": true,
-  "description": "Development tools of the aif-workflow extension. The extension itself has no packages.",
+  "description": "Development tools of the aif-ext-flow extension. The extension itself has no packages.",
   "type": "module",
   "engines": {
     "node": ">=22"

@@ -1,6 +1,6 @@
 # Steps of an epic
 
-`FLOW` below means `node .ai-factory/extensions/aif-workflow/scripts/flow.mjs`. The output of the script names the step and
+`FLOW` below means `node .ai-factory/extensions/aif-ext-flow/scripts/flow.mjs`. The output of the script names the step and
 the feature. One agent works on one feature at a time.
 
 ## continue
@@ -16,7 +16,7 @@ output.
 2. A feature needs much context. If this session already completed a feature, propose a new session with `next`. The user
    can also continue here.
 3. Run `FLOW feature`. For a different feature, add its number. In the flow `own`, add `--base <branch>` from the rule file.
-4. If the script says that the epic is old, run `node .ai-factory/extensions/aif-workflow/scripts/branch.mjs refresh <epic
+4. If the script says that the epic is old, run `node .ai-factory/extensions/aif-ext-flow/scripts/branch.mjs refresh <epic
    branch>`. Run the checks on the epic branch, and then do this step again.
 
 Then the feature has the same steps as each other request, and it starts with its plan.
@@ -27,7 +27,7 @@ The feature is complete, and its commits go into the epic branch as one commit.
 
 1. Ask the user: merge the feature into the epic now? Show the message of the commit. It describes the result of the
    feature and follows the rules for messages.
-2. Run `node .ai-factory/extensions/aif-workflow/scripts/branch.mjs squash <feature branch> --into <epic branch> --message
+2. Run `node .ai-factory/extensions/aif-ext-flow/scripts/branch.mjs squash <feature branch> --into <epic branch> --message
    "<message>"`.
 3. If the script refuses because the epic has new commits, do what its message says, run the checks, and do step 2 again.
 4. Run `FLOW next`.
@@ -53,12 +53,12 @@ No feature can start now. A person must merge the complete features in the outpu
 
 All features are merged.
 
-1. In the flow `staged`, select the epic branch, and run `node .ai-factory/extensions/aif-workflow/scripts/branch.mjs refresh
+1. In the flow `staged`, select the epic branch, and run `node .ai-factory/extensions/aif-ext-flow/scripts/branch.mjs refresh
    <epic branch>`. It does nothing when the epic has the newest work. In the flow `simple`, select the newest main branch.
 2. Run all checks of the project, and not only the checks for some files.
 3. Read the original request and the decisions in the epic plan. Compare each requirement with the code. If something is
    missing, tell the user, and propose a new feature in the epic plan or a separate request.
-4. In the flow `staged`: if the output permits it, push the epic branch with `node .ai-factory/extensions/aif-workflow/scripts/branch.mjs
+4. In the flow `staged`: if the output permits it, push the epic branch with `node .ai-factory/extensions/aif-ext-flow/scripts/branch.mjs
    push`. If a draft merge request is also permitted, use `branch.mjs request --into <integration branch>` and not `push`, as in
    the step `close` of `finish.md`. Never push a shared branch.
 5. Run `FLOW close --epic <file>`.

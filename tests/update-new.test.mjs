@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { toAnswers, CONTEXT_FILE, hasFile, installOldVersion, publishNextVersion, readProject } from './support/flow.mjs';
 import { aiFactory, PROJECT_NAMES, snapshot, writeFiles } from './support/sandbox.mjs';
 
-const extension = '.ai-factory/extensions/aif-workflow';
+const extension = '.ai-factory/extensions/aif-ext-flow';
 
 for (const name of PROJECT_NAMES) {
   test(`${name}: an update replaces the parts of the extension and no file of the project`, t => {
@@ -21,7 +21,7 @@ for (const name of PROJECT_NAMES) {
     publishNextVersion(repository);
     const output = aiFactory(project, ['flow', 'update'], toAnswers('y'));
 
-    assert.equal(readProject(project, 'AGENTS.md'), 'Above.\n\n<!-- aif-workflow:start -->\nNew block.\n<!-- aif-workflow:end -->\n\nBelow.\n');
+    assert.equal(readProject(project, 'AGENTS.md'), 'Above.\n\n<!-- aif-ext-flow:start -->\nNew block.\n<!-- aif-ext-flow:end -->\n\nBelow.\n');
     assert.equal(readProject(project, CONTEXT_FILE), 'New global rules.\n');
     assert.equal(readProject(project, '.ai-factory/skill-context/new.md'), 'New file.\n');
     assert.match(readProject(project, '.claude/skills/aif-flow/SKILL.md'), /Next skill/);

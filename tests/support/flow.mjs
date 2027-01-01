@@ -47,7 +47,7 @@ export function installOldVersion(t, name) {
 
   writeFiles(repository.dir, { 'old/file.md': 'Old.\n', 'templates/ai-factory/old-rules.md': 'Old rules.\n' });
   repository.publish();
-  aiFactory(project, ['extension', 'update', 'aif-workflow', '--force']);
+  aiFactory(project, ['extension', 'update', 'aif-ext-flow', '--force']);
   aiFactory(project, ['flow', 'init', '--defaults']);
   rmSync(path.join(repository.dir, 'templates/ai-factory/old-rules.md'));
 

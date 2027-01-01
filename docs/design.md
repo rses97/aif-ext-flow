@@ -4,7 +4,7 @@ Status: draft for review, 2026-12-31. The work order is in [plan.md](plan.md).
 
 ## 1. Purpose
 
-`aif-workflow` is one workflow for AI agents: request → plan → code → check → review → commit → release.
+`aif-ext-flow` is one workflow for AI agents: request → plan → code → check → review → commit → release.
 It does not depend on a language, a framework or a product. A project adds its own skills, rules and MCP
 servers.
 
@@ -45,7 +45,10 @@ mobile app and infrastructure code. All other content belongs to the project.
   the extension, because ai-factory does not do this.
 - Users install from the branch `dist`. CI writes it from `main` after the tests pass, and it contains only the files
   of the extension. A tag on `main` contains the full repository, so users must not install from it.
-- The extension lives in `.ai-factory/extensions/aif-workflow/` and is committed. Thus other developers and CI
+- The name has the form `aif-ext-<name>`, as in the documentation of ai-factory. Names with only `aif-` belong to the upstream
+  skills. The one exception is our skill `aif-flow`. ai-factory finds an installed extension by its name, so a new name is a
+  breaking change.
+- The extension lives in `.ai-factory/extensions/aif-ext-flow/` and is committed. Thus other developers and CI
   do not need access to the private repository.
 
 ## 3. Setup wizard

@@ -1,4 +1,4 @@
-## Rules of the aif-workflow extension for this skill
+## Rules of the aif-ext-flow extension for this skill
 
 These rules are stronger than the other text of this skill. A rule of the project in
 `.ai-factory/skill-context/aif-plan/SKILL.md` is stronger than these rules.

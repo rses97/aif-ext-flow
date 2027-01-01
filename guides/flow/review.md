@@ -24,7 +24,7 @@ Settings from aif-flow:
 Then give the last `aif-gate-result` block of the report to the script, without a change:
 
 ````sh
-node .ai-factory/extensions/aif-workflow/scripts/flow.mjs gate review <<'END_OF_RESULT'
+node .ai-factory/extensions/aif-ext-flow/scripts/flow.mjs gate review <<'END_OF_RESULT'
 ```aif-gate-result
 <the block from the report>
 ```

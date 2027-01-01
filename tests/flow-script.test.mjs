@@ -34,7 +34,7 @@ function assertStep(output, step) {
   const [, name, guide] = /^Next step: (.+)\. Read (\S+) and follow it\.$/m.exec(output) ?? [];
 
   assert.equal(name, step, output);
-  assert.ok(existsSync(path.join(repoRoot, guide.replace('.ai-factory/extensions/aif-workflow/', ''))), guide);
+  assert.ok(existsSync(path.join(repoRoot, guide.replace('.ai-factory/extensions/aif-ext-flow/', ''))), guide);
 }
 
 const gate = (project, name, status) => flow(project, ['gate', name], formatGateBlock(name, status));

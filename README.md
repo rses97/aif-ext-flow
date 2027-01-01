@@ -1,4 +1,4 @@
-# aif-workflow
+# aif-ext-flow
 
 One workflow for AI agents: request → plan → code → check → review → commit → release. It is a private
 extension of [ai-factory](https://github.com/lee-to/ai-factory) and does not depend on a language, a framework or a
@@ -35,7 +35,7 @@ Run these commands in the root folder of your project:
 ```sh
 npm install --global ai-factory@2.25.0
 ai-factory init --agents claude --config
-ai-factory extension add "https://github.com/rses97/aif-workflow.git#dist"
+ai-factory extension add "https://github.com/rses97/aif-ext-flow.git#dist"
 ```
 
 Then start `/aif` in your agent. It describes the project for all other skills, so do not omit it. At the end, run:
@@ -67,7 +67,7 @@ skills, the update installs all of them again, and this replaces your changes in
 ## Remove
 
 ```sh
-ai-factory extension remove aif-workflow
+ai-factory extension remove aif-ext-flow
 ```
 
 This deletes the extension and its skills `aif-flow`, `lplan` and `grilling`. The upstream skills, the files of your project, and the files that `flow

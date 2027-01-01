@@ -115,7 +115,7 @@ export function formatChange(change) {
  * @returns {string} The changed lines, with two spaces before each line.
  */
 export function diffTexts(before, after) {
-  const folder = mkdtempSync(path.join(tmpdir(), 'aif-workflow-diff-'));
+  const folder = mkdtempSync(path.join(tmpdir(), 'aif-ext-flow-diff-'));
 
   try {
     writeFileSync(path.join(folder, 'before'), toUnixLines(before));

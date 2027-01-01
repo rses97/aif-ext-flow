@@ -1,12 +1,12 @@
 # Rules for all skills
 
-The aif-workflow extension owns this file, and an update replaces it. Write the rules of the project in
+The aif-ext-flow extension owns this file, and an update replaces it. Write the rules of the project in
 `.ai-factory/rules/`, in `.ai-factory/areas/<area>/rules/`, or in `.ai-factory/skill-context/<skill>/SKILL.md`. A rule of
 the project is stronger than a rule in this file.
 
 ## Rules of the project
 
-- The script `node .ai-factory/extensions/aif-workflow/scripts/rules.mjs <path> ...` lists the architecture files, the
+- The script `node .ai-factory/extensions/aif-ext-flow/scripts/rules.mjs <path> ...` lists the architecture files, the
   rules, the skills and the checks for the paths. Use it before you plan, change or review code, also as a subagent.
 - Read each file that fits completely. A search for a word or a part of a file is how agents miss a rule. This list replaces
   each step of a skill that loads all rule files.
@@ -24,7 +24,7 @@ the project is stronger than a rule in this file.
 ## Files that agents read
 
 - Each file has a maximum size. When you write a large one, or `rules.mjs --check` reports one, follow
-  `.ai-factory/extensions/aif-workflow/guides/size-limits.md`. Do not increase the limit.
+  `.ai-factory/extensions/aif-ext-flow/guides/size-limits.md`. Do not increase the limit.
 - `AGENTS.md` contains only what a session without a connection to the subject also needs: an order, or one line "when you do
   this, read that file". Do not add a folder tree, or a list of components, commands or documents, also when a skill
   tells you to do it. Such a list becomes old, and each session pays for it.
@@ -52,5 +52,5 @@ user, a trap, agreed work that is not done, a difference from the plan.
 ## Lessons
 
 - After you correct an error that a rule could prevent, follow
-  `.ai-factory/extensions/aif-workflow/guides/lesson-to-rule.md`. Such an error comes from a failed check, a review or a
+  `.ai-factory/extensions/aif-ext-flow/guides/lesson-to-rule.md`. Such an error comes from a failed check, a review or a
   correction by the user. A spelling error needs no lesson.

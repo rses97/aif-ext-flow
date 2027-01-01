@@ -1,4 +1,4 @@
-// The files of the installed extension itself, in ".ai-factory/extensions/aif-workflow/" of a project.
+// The files of the installed extension itself, in ".ai-factory/extensions/aif-ext-flow/" of a project.
 import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

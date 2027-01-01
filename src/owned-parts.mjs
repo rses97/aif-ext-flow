@@ -24,7 +24,10 @@ const BLOCK_ID = /^([^#]+)#block$/;
 const HOOK_ID = `${HOOKS_FILE}#hook:${HOOK_NAME}`;
 const SERVER_ID = /^([^#]+)#server:([A-Za-z][\w-]*)$/;
 
-const listTemplateParts = (folder, target) => listTemplates(folder).map(file => [file.replace(folder, target), readTemplate(file)]);
+// npm removes each ".gitignore" from a package, so the template has the name without the dot.
+const toTargetFile = file => file.replace(/(^|\/)gitignore$/, '$1.gitignore');
+
+const listTemplateParts = (folder, target) => listTemplates(folder).map(file => [toTargetFile(file.replace(folder, target)), readTemplate(file)]);
 
 function listIgnoreParts(project, { plans: { tracked } }) {
   const { plans, plan, fix_plan: fixPlan } = readUpstreamPaths(project);

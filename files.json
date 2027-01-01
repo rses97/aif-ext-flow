@@ -1,4 +1,6 @@
 [
+  "LICENSE",
+  "THIRD-PARTY.md",
   "commands/flow.mjs",
   "extension.json",
   "guides/flow/auto.md",
@@ -102,11 +104,13 @@
   "templates/ai-factory/skill-context/build-skill-context.md",
   "templates/ai-factory/skill-context/global-skill-context.md",
   "templates/lefthook-block.yml",
-  "templates/tools/.gitignore",
   "templates/tools/commitlint.config.mjs",
+  "templates/tools/gitignore",
   "templates/tools/lefthook.yml",
   "templates/tools/package-lock.json",
   "templates/tools/package.json",
   "templates/tools/release-it.config.mjs",
-  "third-party/yaml.mjs"
+  "third-party/yaml.mjs",
+  "package.json",
+  "README.md"
 ]

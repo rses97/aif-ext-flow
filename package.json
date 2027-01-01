@@ -1,0 +1,21 @@
+{
+  "name": "aif-ext-flow",
+  "version": "1.0.0",
+  "description": "One workflow for AI agents, from a request to a release.",
+  "keywords": [
+    "ai-factory",
+    "aif-ext",
+    "ai-agents",
+    "workflow",
+    "skills"
+  ],
+  "license": "MIT",
+  "author": "Rostyslav Ses",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rses97/aif-ext-flow.git"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

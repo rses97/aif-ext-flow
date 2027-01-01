@@ -46,11 +46,21 @@ export function assertStateIgnored(project) {
 
 const isGroup = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 
+const isCommit = value => value === undefined || value === null || (typeof value === 'string' && /^[\da-f]{40,64}$/.test(value));
+const hasCorrectCommits = (records, listCommits) => Object.values(records).every(record => isGroup(record) && listCommits(record).every(isCommit));
+
+// A commit goes to Git as an argument. A file from a different person must not change the command.
+function isState({ version, runs, epics = {} }) {
+  return version === FORMAT_VERSION && isGroup(runs) && isGroup(epics)
+    && hasCorrectCommits(runs, ({ start, planBase, gates = {} }) => [start, planBase, ...Object.values(gates).map(gate => gate.commit)])
+    && hasCorrectCommits(epics, ({ planBase, features = {} }) => [planBase, ...Object.values(features).map(feature => feature.commit)]);
+}
+
 function parseState(text) {
   try {
     const state = JSON.parse(text);
 
-    return state.version === FORMAT_VERSION && isGroup(state.runs) && isGroup(state.epics ?? {}) ? state : null;
+    return isState(state) ? state : null;
   } catch {
     return null;
   }

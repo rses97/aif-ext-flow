@@ -79,7 +79,7 @@ The agents run this script before they plan, change or review code. You can run 
 ai-factory.
 
 ```sh
-node .ai-factory/extensions/aif-workflow/scripts/rules.mjs apps/web/src/form.js
+node .ai-factory/extensions/aif-ext-flow/scripts/rules.mjs apps/web/src/form.js
 ```
 
 | Arguments | Result |

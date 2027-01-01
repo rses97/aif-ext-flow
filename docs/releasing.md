@@ -4,7 +4,7 @@ A release gives the accepted work a version, a changelog, a tag and a page on th
 release. The script `release.mjs` does the work, or `/aif-flow release` and `/aif-flow hotfix <text>` guide you through it.
 
 ```sh
-release=".ai-factory/extensions/aif-workflow/scripts/release.mjs"
+release=".ai-factory/extensions/aif-ext-flow/scripts/release.mjs"
 node $release status
 ```
 

@@ -60,7 +60,7 @@ paths: ['apps/web/**/forms/**']
 `when` is the condition for the agent. Without it, the agent always reads the file. `paths` hides the rule from changes
 in other files. Use it only when the location of the files is a sure sign, because an agent does not see a hidden rule.
 
-Then run `node .ai-factory/extensions/aif-workflow/scripts/rules.mjs --check`.
+Then run `node .ai-factory/extensions/aif-ext-flow/scripts/rules.mjs --check`.
 
 ## 4. Record the decision
 

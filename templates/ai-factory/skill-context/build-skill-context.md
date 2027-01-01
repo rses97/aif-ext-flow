@@ -1,6 +1,6 @@
 # Rules for plans and code
 
-The aif-workflow extension owns this file, and an update replaces it. The skills for plan, implementation, check and fix
+The aif-ext-flow extension owns this file, and an update replaces it. The skills for plan, implementation, check and fix
 read it, and the review compares the change with it. A rule of the project is stronger than a rule in this file.
 
 ## Before the change

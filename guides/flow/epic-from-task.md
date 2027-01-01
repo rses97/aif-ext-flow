@@ -3,7 +3,7 @@
 Use this guide when the user accepted that open work becomes an epic. The open work already has a branch, and possibly
 commits. It becomes the first feature.
 
-`FLOW` below means `node .ai-factory/extensions/aif-workflow/scripts/flow.mjs`.
+`FLOW` below means `node .ai-factory/extensions/aif-ext-flow/scripts/flow.mjs`.
 
 1. Complete the current task, and make its commit. All files must be in a commit.
 2. Follow `epic-plan.md` in the folder of this guide, up to the record of the epic. Feature 1 is the result that the open

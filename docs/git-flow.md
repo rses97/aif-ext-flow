@@ -7,7 +7,7 @@ The agents use the scripts on this page, and you can run them too. They need Nod
 examples use this short form:
 
 ```sh
-flow=.ai-factory/extensions/aif-workflow/scripts
+flow=.ai-factory/extensions/aif-ext-flow/scripts
 node $flow/branch.mjs start feature/export-orders
 ```
 
@@ -203,7 +203,7 @@ This is the command for your hook. `"$1"` is the file with the message, and some
 example `{1}` in lefthook:
 
 ```sh
-node .ai-factory/extensions/aif-workflow/scripts/commits.mjs --file "$1"
+node .ai-factory/extensions/aif-ext-flow/scripts/commits.mjs --file "$1"
 ```
 
 `tools.mjs status` reports an error until it finds this command in a known place. If the project is in a subfolder of the
@@ -233,7 +233,7 @@ jobs:
       BASE: ${{ github.event.pull_request.base.sha }}
       BRANCH: ${{ github.head_ref }}
       TITLE: ${{ github.event.pull_request.title }}
-      SCRIPTS: .ai-factory/extensions/aif-workflow/scripts
+      SCRIPTS: .ai-factory/extensions/aif-ext-flow/scripts
     steps:
       - uses: actions/checkout@v7
         with:
@@ -257,7 +257,7 @@ commits:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   variables:
     GIT_DEPTH: 0
-    SCRIPTS: .ai-factory/extensions/aif-workflow/scripts
+    SCRIPTS: .ai-factory/extensions/aif-ext-flow/scripts
   script:
     - npm ci --prefix .ai-factory/tools --ignore-scripts
     - node $SCRIPTS/commits.mjs --from "$CI_MERGE_REQUEST_DIFF_BASE_SHA"

@@ -1,7 +1,7 @@
 {
-  "name": "aif-workflow-tools",
+  "name": "aif-ext-flow-tools",
   "private": true,
-  "description": "The Git tools of the aif-workflow extension. An update of the extension replaces this file.",
+  "description": "The Git tools of the aif-ext-flow extension. An update of the extension replaces this file.",
   "devDependencies": {
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",

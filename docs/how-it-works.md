@@ -126,7 +126,7 @@ The next step is not in the file. The script finds it from the plan, the commits
 it incorrect. At most one task is not complete after a stop.
 
 ```sh
-node .ai-factory/extensions/aif-workflow/scripts/flow.mjs next
+node .ai-factory/extensions/aif-ext-flow/scripts/flow.mjs next
 ```
 
 | Command of `flow.mjs` | Result |

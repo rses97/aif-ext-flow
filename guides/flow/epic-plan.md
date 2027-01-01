@@ -2,7 +2,7 @@
 
 Goal: a plan that cuts a large request into features. The user accepted it, and the script recorded it.
 
-`FLOW` below means `node .ai-factory/extensions/aif-workflow/scripts/flow.mjs`. Look at `git.flow` and `plans.tracked` in
+`FLOW` below means `node .ai-factory/extensions/aif-ext-flow/scripts/flow.mjs`. Look at `git.flow` and `plans.tracked` in
 `.ai-factory/flow.yaml` first.
 
 ## 1. Compare the sources
@@ -31,7 +31,7 @@ Do not plan the tasks. Each feature gets its own plan when it starts, because th
 ## 3. Write the file
 
 In the flow `staged`, create the branch of the epic first, if it does not exist:
-`node .ai-factory/extensions/aif-workflow/scripts/branch.mjs start epic/<text>`.
+`node .ai-factory/extensions/aif-ext-flow/scripts/branch.mjs start epic/<text>`.
 
 Write the file `epic-<text>.md` in the folder of the plans. The default folder is `.ai-factory/plans/`, and `paths.plans` in
 `.ai-factory/config.yaml` can change it.

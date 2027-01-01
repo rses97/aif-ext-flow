@@ -4,7 +4,7 @@ import { toAnswers, hasFile, installExtension, readFlow, readProject } from './s
 import { aiFactory, git, writeFiles } from './support/sandbox.mjs';
 
 const toolFiles = ['package.json', 'package-lock.json', '.gitignore', 'lefthook.yml', 'commitlint.config.mjs'].map(file => `.ai-factory/tools/${file}`);
-const block = '# aif-workflow:start\nextends:\n  - .ai-factory/tools/lefthook.yml\n# aif-workflow:end\n';
+const block = '# aif-ext-flow:start\nextends:\n  - .ai-factory/tools/lefthook.yml\n# aif-ext-flow:end\n';
 const line = '--file "$1"';
 
 test('init writes the files of the packages, and deletes them after a different answer', t => {

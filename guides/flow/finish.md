@@ -1,6 +1,6 @@
 # Steps: finish, commit and close
 
-`FLOW` below means `node .ai-factory/extensions/aif-workflow/scripts/flow.mjs`.
+`FLOW` below means `node .ai-factory/extensions/aif-ext-flow/scripts/flow.mjs`.
 
 ## finish
 
@@ -29,7 +29,7 @@ the review did not examine it. Then run `FLOW next`.
 ## close
 
 1. If the script says that push is permitted, push the branch:
-   `node .ai-factory/extensions/aif-workflow/scripts/branch.mjs push`. Never push a shared branch.
+   `node .ai-factory/extensions/aif-ext-flow/scripts/branch.mjs push`. Never push a shared branch.
    If a draft merge request is also permitted, use `branch.mjs request --into <base of the branch>` and not `push`. The
    standard input is the title, an empty line and the description. The command pushes the branch and creates the draft.
 2. Run `FLOW close`. For a feature of an epic, the output shows the next step of the epic.

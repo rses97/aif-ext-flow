@@ -7,7 +7,8 @@ import { git, createTempDir, tryGit, tryNode, writeFiles } from './support/sandb
 import { commit, createProject, runScript, tryScript } from './support/repository.mjs';
 
 const hook = '.git/hooks/commit-msg';
-const line = 'node .ai-factory/extensions/aif-workflow/scripts/commits.mjs --file "$1"';
+const line = 'node .ai-factory/extensions/aif-ext-flow/scripts/commits.mjs --file "$1"';
+const oldScript = '.ai-factory/extensions/aif-workflow/scripts/commits.mjs';
 const setFlow = (project, settings) => writeFiles(project, { '.ai-factory/flow.yaml': JSON.stringify({ git: { flow: 'simple', ...settings } }) });
 
 test('each known hook manager is found', t => {
@@ -30,7 +31,7 @@ test('each known hook manager is found', t => {
 
   writeFiles(folder, { 'package.json': { 'simple-git-hooks': { 'pre-commit': 'x' } } });
   assert.equal(findHookManager(folder), 'simple-git-hooks');
-  writeFiles(folder, { 'package.json': {}, 'lefthook.yml': '# aif-workflow:start\nextends: []\n# aif-workflow:end\n' });
+  writeFiles(folder, { 'package.json': {}, 'lefthook.yml': '# aif-ext-flow:start\nextends: []\n# aif-ext-flow:end\n' });
   assert.equal(findHookManager(folder), null);
 });
 
@@ -65,6 +66,20 @@ test('with a different manager, the script only looks for its command', t => {
   assert.equal(existsSync(path.join(project, hook)), false);
 });
 
+test('install replaces a hook with the old name of the extension', t => {
+  const project = createProject(t, { flow: 'simple', tools: 'builtin' });
+  // Version 0.9.0 wrote this hook. Its script does not exist now, so the hook accepts each message.
+  const oldHook = `#!/bin/sh\n# aif-workflow hook.\n[ -f ${oldScript} ] || exit 0\nexec node ${oldScript} --file "$1"\n`;
+
+  writeFiles(project, { [hook]: oldHook });
+  assert.match(runScript(project, 'tools', 'install'), /Installed the Git hook/);
+  assert.match(readFileSync(path.join(project, hook), 'utf8'), /# aif-ext-flow hook/);
+
+  writeFiles(project, { [hook]: oldHook });
+  setFlow(project, { tools: 'none' });
+  assert.match(runScript(project, 'tools', 'install'), /Deleted the Git hook/);
+});
+
 test('install deletes the hook when flow.yaml does not use it now', t => {
   const project = createProject(t, { flow: 'simple', tools: 'builtin' });
 
@@ -84,7 +99,7 @@ test('install replaces a lefthook hook only when lefthook has no settings', t =>
   assert.equal(tryScript(project, 'tools', 'install').code, 1);
   rmSync(path.join(project, 'lefthook.toml'));
   runScript(project, 'tools', 'install');
-  assert.match(readFileSync(path.join(project, hook), 'utf8'), /# aif-workflow hook/);
+  assert.match(readFileSync(path.join(project, hook), 'utf8'), /# aif-ext-flow hook/);
 
   writeFiles(project, { '.ai-factory/tools/node_modules/a/index.js': 'x' });
   assert.match(runScript(project, 'tools', 'install'), /Deleted the packages/);
@@ -95,7 +110,7 @@ test('install refuses a project in a subfolder of the repository', t => {
   const folder = path.join(project, 'apps/web');
 
   writeFiles(folder, { '.ai-factory/flow.yaml': 'git: { flow: simple, tools: builtin }\n' });
-  const script = path.join(project, '.ai-factory/extensions/aif-workflow/scripts/tools.mjs');
+  const script = path.join(project, '.ai-factory/extensions/aif-ext-flow/scripts/tools.mjs');
 
   commit(project, 'feat: web');
   const { code, output } = tryNode(folder, [script, 'install']);

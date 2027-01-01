@@ -136,7 +136,7 @@ function readRecord(project) {
 
 const formatPartName = id => id
   .replace(HOOK_ID, `the hook for open work in ${HOOKS_FILE}`)
-  .replace(BLOCK_ID, 'the aif-workflow block in $1')
+  .replace(BLOCK_ID, 'the aif-ext-flow block in $1')
   .replace(SERVER_ID, 'the MCP server "$2" in $1');
 
 // Returns "none" when the part is correct, "replace", or "keep" for the version of the user.

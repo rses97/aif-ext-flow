@@ -8,7 +8,7 @@ import { readEpicPlan } from '../src/epic-plan.mjs';
 import { UPSTREAM_SKILLS } from './support/flow.mjs';
 import { createTempDir, repoRoot, writeFiles } from './support/sandbox.mjs';
 
-const EXTENSION_FOLDER = '.ai-factory/extensions/aif-workflow/';
+const EXTENSION_FOLDER = '.ai-factory/extensions/aif-ext-flow/';
 const read = file => readFileSync(path.join(repoRoot, file), 'utf8');
 const readUpstream = file => read(`node_modules/ai-factory/skills/${file}`).replace(/\s+/g, ' ');
 const guides = readdirSync(path.join(repoRoot, 'guides/flow')).map(file => `guides/flow/${file}`);
@@ -40,16 +40,16 @@ test('each added text belongs to one upstream skill, and names only files and sk
     assert.ok(text.length <= 3500, `${file}: ${text.length}`);
 
     if (target !== 'aif-review') {
-      assert.ok(text.startsWith('## Rules of the aif-workflow extension for this skill\n'), file);
+      assert.ok(text.startsWith('## Rules of the aif-ext-flow extension for this skill\n'), file);
       assert.ok(text.includes(`.ai-factory/skill-context/${target}/SKILL.md`), file);
     }
 
-    for (const [, name] of text.matchAll(/\.ai-factory\/extensions\/aif-workflow\/([\w./-]+\.(?:mjs|md))/g)) {
+    for (const [, name] of text.matchAll(/\.ai-factory\/extensions\/aif-ext-flow\/([\w./-]+\.(?:mjs|md))/g)) {
       assert.ok(existsSync(path.join(repoRoot, name)), `${file}: ${name}`);
     }
 
     for (const [, skill] of text.matchAll(/`(aif-[a-z-]+)`/g)) {
-      assert.ok(['aif-flow', 'aif-workflow', ...UPSTREAM_SKILLS].includes(skill), `${file}: ${skill}`);
+      assert.ok(['aif-flow', 'aif-ext-flow', ...UPSTREAM_SKILLS].includes(skill), `${file}: ${skill}`);
     }
   }
 });

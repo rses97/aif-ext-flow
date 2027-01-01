@@ -20,7 +20,7 @@ function assertInstalled(project, repository, expectedVersion) {
   const { extensions } = readJson(path.join(project, '.ai-factory.json'));
 
   assert.deepEqual(extensions.map(({ name, version }) => ({ name, version })), [
-    { name: 'aif-workflow', version: expectedVersion },
+    { name: 'aif-ext-flow', version: expectedVersion },
   ]);
   const skill = readFileSync(path.join(repository.dir, 'skills/aif-flow/SKILL.md'), 'utf8');
 
@@ -31,7 +31,7 @@ function assertInstalled(project, repository, expectedVersion) {
 
   const output = aiFactory(project, ['flow']);
 
-  assert.match(output, new RegExp(`^aif-workflow ${expectedVersion.replaceAll('.', '\\.')}$`, 'm'));
+  assert.match(output, new RegExp(`^aif-ext-flow ${expectedVersion.replaceAll('.', '\\.')}$`, 'm'));
   assert.doesNotMatch(output, /warning/i);
 }
 
@@ -79,13 +79,13 @@ for (const name of PROJECT_NAMES) {
     appendFileSync(path.join(repository.dir, 'skills/aif-flow/SKILL.md'), '\nA line from the next version.\n');
     repository.publish();
     // ai-factory reads the version of a remote repository only on github.com. Other sources need --force.
-    aiFactory(project, ['extension', 'update', 'aif-workflow', '--force']);
+    aiFactory(project, ['extension', 'update', 'aif-ext-flow', '--force']);
     assertInstalled(project, repository, nextVersion);
     assertKept(beforeAdd, projectFiles(project));
 
     const skills = installedSkills(project);
 
-    aiFactory(project, ['extension', 'remove', 'aif-workflow']);
+    aiFactory(project, ['extension', 'remove', 'aif-ext-flow']);
 
     for (const file of skills) {
       assert.equal(existsSync(path.dirname(file)), false, `${file} still exists`);

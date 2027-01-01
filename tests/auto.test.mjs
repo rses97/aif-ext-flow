@@ -319,7 +319,7 @@ test('a change of flow.yaml during the run is refused', t => {
 
 test('the start script does not permit the decisions of the user', t => {
   const project = startWork(t, {}, 'x');
-  const tryInRun = (...args) => tryNode(project, ['.ai-factory/extensions/aif-workflow/scripts/flow.mjs', ...args], { variables: { AIF_WORKFLOW_AUTO: '1' } });
+  const tryInRun = (...args) => tryNode(project, ['.ai-factory/extensions/aif-ext-flow/scripts/flow.mjs', ...args], { variables: { AIF_WORKFLOW_AUTO: '1' } });
 
   for (const args of [['auto', 'end', '--unfinished'], ['--unfinished', 'close'], ['--', 'unblock']]) {
     assert.match(tryInRun(...args).output, /Only the user decides this/);
@@ -380,7 +380,7 @@ test('the permission list contains the checks, and no push without a permission'
 test('the start command gives the prompt, the permission list and the budget', { skip: process.platform === 'win32' }, t => {
   const programs = createTempDir(t);
   const project = createProject(t, { flow: 'simple' }, { origin: false, checks: [TEST_CHECK, { name: 'units', run: 'run-tests tests/*.txt', proves: 'behaviour' }], auto: { budget: 2.5 } });
-  const auto = (...args) => tryNode(project, ['.ai-factory/extensions/aif-workflow/scripts/auto.mjs', ...args], { variables: { PATH: `${programs}:${process.env.PATH}`, OUTPUT: path.join(programs, 'args.json') } });
+  const auto = (...args) => tryNode(project, ['.ai-factory/extensions/aif-ext-flow/scripts/auto.mjs', ...args], { variables: { PATH: `${programs}:${process.env.PATH}`, OUTPUT: path.join(programs, 'args.json') } });
 
   writeFiles(programs, { claude: `#!${process.execPath}\nrequire('node:fs').writeFileSync(process.env.OUTPUT, JSON.stringify(process.argv.slice(2).concat(process.env.AIF_WORKFLOW_AUTO)));\nprocess.exit(process.argv[3].includes('next') ? 1 : 0);\n` });
   chmodSync(path.join(programs, 'claude'), 0o755);

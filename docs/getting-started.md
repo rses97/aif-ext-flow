@@ -10,7 +10,7 @@ Run these commands in the root folder of the project:
 ```sh
 npm install --global ai-factory@2.25.0
 ai-factory init --agents claude --config
-ai-factory extension add "https://github.com/rses97/aif-workflow.git#dist"
+ai-factory extension add "https://github.com/rses97/aif-ext-flow.git#dist"
 ```
 
 - `ai-factory init` installs all skills of ai-factory. The flow calls only some of them, and you can start each one alone.
@@ -97,7 +97,7 @@ if the project does not have all upstream skills, it installs all of them again,
 If you selected `packages` or `built-in script`, each developer runs this command one time on the computer:
 
 ```sh
-node .ai-factory/extensions/aif-workflow/scripts/tools.mjs install
+node .ai-factory/extensions/aif-ext-flow/scripts/tools.mjs install
 ```
 
 It installs the packages and the Git hook that examines the commit messages. [Git flow](git-flow.md#git-tools) describes
@@ -153,7 +153,7 @@ write rules, and how to add areas, skills and MCP servers.
 | `.ai-factory/tools/` | the extension | replaced |
 | The hook for open work in `.claude/settings.json` | the extension | only the hook is replaced |
 | `.ai-factory/flow-state.json` | this computer | not changed, and not in Git |
-| The block between the `aif-workflow` marks in `AGENTS.md`, `.gitignore` and `lefthook.yml` | the extension | only the block is replaced |
+| The block between the `aif-ext-flow` marks in `AGENTS.md`, `.gitignore` and `lefthook.yml` | the extension | only the block is replaced |
 | `CLAUDE.md` | the project | not changed. Only `flow init` adds the line `@AGENTS.md`, if it is not there |
 | `.ai-factory/flow-files.json` | the extension | replaced. It lets an update find your changes |
 
@@ -166,10 +166,46 @@ ai-factory flow update
 If the update changes the packages in `.ai-factory/tools/`, each developer must install the Git tools again. The command
 shows this.
 
-**From version 0.9.0:**
+**From version 0.9.0 or older:** the extension had the name `aif-workflow`, and ai-factory cannot change the name of an installed
+extension. `ai-factory flow update` stops with the text "Extension identity mismatch". It can leave the folder
+`.ai-factory/skill-migrations/` with only the file `lock.json`. Delete this folder. Then do these steps one time, on a branch without
+uncommitted changes. They were tested from version 0.9.0. Your settings and rules stay.
+
+1. Remove the old extension:
+
+   ```sh
+   ai-factory extension remove aif-workflow
+   ```
+
+2. Write the new name into the marks of the blocks, and into the hook of Claude Code. Leave out a file that the project does not have.
+   Do not change the other text of the blocks, because the next step then keeps the old text:
+
+   ```sh
+   perl -pi -e 's/aif-workflow:(start|end)/aif-ext-flow:$1/' AGENTS.md .gitignore lefthook.yml
+   perl -pi -e 's/aif-workflow/aif-ext-flow/' .claude/settings.json .ai-factory/flow.yaml
+   ```
+
+3. Install the extension with its new name, and update the files of the project:
+
+   ```sh
+   ai-factory extension add "https://github.com/rses97/aif-ext-flow.git#dist"
+   ai-factory flow init
+   ```
+
+4. Run `git grep aif-workflow`. Write the new name into each file that it shows, for example the CI file or the settings of your hook
+   manager. Git does not show your own hooks in `.git/hooks/`, so examine them too.
+5. Examine the changes, and commit them.
+6. With `git.tools: packages` or `builtin`, each developer gets the commit, and then runs this command one time. Before that, an old
+   hook can accept each commit message without a warning:
+
+   ```sh
+   node .ai-factory/extensions/aif-ext-flow/scripts/tools.mjs install
+   ```
+
+The update also changes these things:
 
 - If `.ai-factory/DESCRIPTION.md` or `.ai-factory/ARCHITECTURE.md` does not exist, start `/aif` one time.
-- Run `node .ai-factory/extensions/aif-workflow/scripts/rules.mjs --check`. It now examines the size of each file that the agents
+- Run `node .ai-factory/extensions/aif-ext-flow/scripts/rules.mjs --check`. It now examines the size of each file that the agents
   read, and reports old files that are too large. [Customization](customization.md#size-limits) describes what to do. If CI runs
   this command, it can fail after the update. Correct the files, or increase the limit for now, in the same pull request.
 - If you have the folder `.ai-factory/architecture/`, the rule script now lists its files. Each one needs a header with `when`.
@@ -206,13 +242,10 @@ The command installs the newest version, shows the changes in the files of the p
 If you stop after the download, the extension is new but the files of the project are old. Run
 `ai-factory flow update --no-download` to continue.
 
-**From version 0.1.0:** that version does not have this command. Run `ai-factory extension update aif-workflow --force`,
-and then `ai-factory flow init`.
-
 ## Remove
 
 ```sh
-ai-factory extension remove aif-workflow
+ai-factory extension remove aif-ext-flow
 ```
 
 This deletes the extension, its skills `aif-flow`, `lplan` and `grilling`, and its text in the upstream skills. Delete these

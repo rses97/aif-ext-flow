@@ -50,14 +50,14 @@ The run ends with a report. It starts with the decisions, because nobody examine
 complete branches with their commits and the results of their gates, and a warning if a shared branch changed on this computer. To see it again:
 
 ```sh
-node .ai-factory/extensions/aif-workflow/scripts/flow.mjs report
+node .ai-factory/extensions/aif-ext-flow/scripts/flow.mjs report
 ```
 
 The report stays until the next run starts. To continue blocked work:
 
 1. Solve the problem, for example supply the access or answer the question.
 2. Select the branch: `git switch <branch>`.
-3. Run `node .ai-factory/extensions/aif-workflow/scripts/flow.mjs unblock`.
+3. Run `node .ai-factory/extensions/aif-ext-flow/scripts/flow.mjs unblock`.
 4. Start `/aif-flow next`. The agent asks questions again. It completes the blocked tasks, and then the checks and the review.
 
 ## Start it in Claude Code
@@ -66,7 +66,7 @@ Claude Code asks for a permission before it changes files or runs commands. With
 This script starts Claude Code with a list of permissions:
 
 ```sh
-auto=".ai-factory/extensions/aif-workflow/scripts/auto.mjs"
+auto=".ai-factory/extensions/aif-ext-flow/scripts/auto.mjs"
 node $auto start "Add an export of the orders as CSV"
 ```
 

@@ -67,7 +67,7 @@ export function git(project, args) {
 }
 
 export function createTempDir(t) {
-  const dir = mkdtempSync(path.join(tmpdir(), 'aif-workflow-'));
+  const dir = mkdtempSync(path.join(tmpdir(), 'aif-ext-flow-'));
 
   // Git can still write into the folder in the background, so a delete can fail the first time.
   t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));

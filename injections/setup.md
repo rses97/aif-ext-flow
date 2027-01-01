@@ -1,9 +1,9 @@
-## Rules of the aif-workflow extension for this skill
+## Rules of the aif-ext-flow extension for this skill
 
 These rules are stronger than the other text of this skill. A rule of the project in
 `.ai-factory/skill-context/aif/SKILL.md` is stronger than these rules.
 
-- **AGENTS.md.** Keep the text between the `aif-workflow` marks without a change. Write only a short description of the project, and
+- **AGENTS.md.** Keep the text between the `aif-ext-flow` marks without a change. Write only a short description of the project, and
   one line for each important file with the condition when to read it. Do not write a folder tree, a list of components or a list
   of documents, also when the template of this skill contains them. The limit is 6,000 characters for the complete file.
 - **MCP servers.** Do not write them into the settings files. The extension owns the servers of its sets, and `flow.yaml` lists

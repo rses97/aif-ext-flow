@@ -7,6 +7,9 @@ import { SCRIPTS_FOLDER } from './script.mjs';
 /** The command that the hook "commit-msg" runs. */
 export const MESSAGE_COMMAND = `node ${SCRIPTS_FOLDER}/commits.mjs --file "$1"`;
 
+// Until version 0.9.0, the extension had the name "aif-workflow". The script in such a hook does not exist now.
+const OLD_HOOK_MARK = '# aif-workflow hook';
+
 const LEFTHOOK_FILES = ['', '.', '.config/'].flatMap(prefix => (
   ['yml', 'yaml', 'toml', 'json', 'jsonc'].map(extension => `${prefix}lefthook.${extension}`)
 ));
@@ -28,7 +31,7 @@ export const HOOK_FILES = [
 
 const readIfExists = (project, file) => (existsSync(path.join(project, file)) ? readFileSync(path.join(project, file), 'utf8') : '');
 
-const isOwnLefthookFile = (project, file) => file === 'lefthook.yml' && readIfExists(project, file).includes('# aif-workflow:start');
+const isOwnLefthookFile = (project, file) => file === 'lefthook.yml' && readIfExists(project, file).includes('# aif-ext-flow:start');
 
 const readHooksPath = project => readGit(project, ['config', '--get', 'core.hooksPath'])?.trim() || null;
 
@@ -51,7 +54,8 @@ export function findLefthookFile(project) {
  * Reads the hook "commit-msg", and finds who wrote it.
  * @param {string} project - The root folder of the project.
  * @returns {{ file: string | null, owner: "extension" | "lefthook" | "orphan" | "project" | null, text: string }} The owner
- * "orphan" means that lefthook wrote the hook, but its settings do not exist now. "file" is null without a repository.
+ * "orphan" means that the hook does not work now: lefthook wrote it and its settings do not exist, or it has the old name of
+ * the extension. "file" is null without a repository.
  */
 export function readHook(project) {
   const file = findHookFile(project);
@@ -61,8 +65,12 @@ export function readHook(project) {
     return { file, owner: null, text: '' };
   }
 
-  if (text.includes('# aif-workflow hook')) {
+  if (text.includes('# aif-ext-flow hook')) {
     return { file, owner: 'extension', text };
+  }
+
+  if (text.includes(OLD_HOOK_MARK)) {
+    return { file, owner: 'orphan', text };
   }
 
   if (!text.includes('call_lefthook')) {

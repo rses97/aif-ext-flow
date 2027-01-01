@@ -7,7 +7,7 @@ import { Repository } from '../src/repository.mjs';
 import { createProject, hashOf, runScript, tryScriptWithInput } from './support/repository.mjs';
 import { createTempDir, git, readJson, tryNode, writeFiles } from './support/sandbox.mjs';
 
-const SCRIPT = '.ai-factory/extensions/aif-workflow/scripts/branch.mjs';
+const SCRIPT = '.ai-factory/extensions/aif-ext-flow/scripts/branch.mjs';
 const MESSAGE = 'feat: add a file\n\nThe reason.\n';
 
 function stageFile(project) {

@@ -1,4 +1,4 @@
-## Rules of the aif-workflow extension for this skill
+## Rules of the aif-ext-flow extension for this skill
 
 These rules are stronger than the other text of this skill. A rule of the project in
 `.ai-factory/skill-context/aif-architecture/SKILL.md` is stronger than these rules.
@@ -26,5 +26,5 @@ paths: ['src/modules/**']
 - On a new run, read the topics that exist. Keep them, and change only what is different now. Delete a topic only after the user
   agrees.
 - The checks of this skill for required parts also accept a part that is in a topic.
-- At the end, if `.ai-factory/flow.yaml` exists, run `node .ai-factory/extensions/aif-workflow/scripts/rules.mjs --check`. If a file
-  is too large, follow `.ai-factory/extensions/aif-workflow/guides/size-limits.md`.
+- At the end, if `.ai-factory/flow.yaml` exists, run `node .ai-factory/extensions/aif-ext-flow/scripts/rules.mjs --check`. If a file
+  is too large, follow `.ai-factory/extensions/aif-ext-flow/guides/size-limits.md`.

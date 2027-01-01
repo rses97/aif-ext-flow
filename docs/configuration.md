@@ -10,12 +10,10 @@ extension does not change it. Commit it, so all developers and agents use the sa
 - `.ai-factory/config.yaml` is a different file. It contains the settings of ai-factory, for example the language and the
   folders for plans.
 
-**Version 0.7.0 only records some settings.** The scripts that use them come in later versions. The column "Used" shows
-this:
+The column "Used" shows who uses a setting:
 
 - "yes": a command or a script uses the setting.
 - "agents": an agent reads the setting as an instruction, and no script makes sure that the agent obeys it.
-- "later": this version only records the setting.
 
 ## Example
 
@@ -92,7 +90,7 @@ Git already contains a plan file, `.gitignore` has no effect on it, and you must
 | `checks[].run` | The command. It starts in the root folder of the project. It is necessary. | | agents |
 | `checks[].proves` | `behaviour` for a check that shows that the code works: tests, types or a build. `style` for a check of the format. It is necessary. | | agents |
 
-A `style` check alone does not prove a task. The mode `auto` will not start in a project without a `behaviour` check.
+A `style` check alone does not prove a task. The mode `auto` does not start in a project without a `behaviour` check.
 
 ## `areas`
 
@@ -153,6 +151,6 @@ Each step contains `run` or `instruction`, but not both.
 
 | Key | Description | Default | Used |
 | --- | --- | --- | --- |
-| `auto` | The limits of the mode without questions. `auto: off` forbids the mode in this project. | | later |
-| `auto.fix_rounds` | The maximum number of fix rounds for each feature. | `3` | later |
-| `auto.budget` | The maximum cost of one run in US dollars. `null` means no limit. | `null` | later |
+| `auto` | The limits of the mode without questions. `auto: off` forbids the mode in this project. [Modes](modes.md) describes it. | | yes |
+| `auto.fix_rounds` | The maximum number of corrections after a blocked gate, for each feature. | `3` | yes |
+| `auto.budget` | The maximum cost of one run in US dollars. `null` means no limit. Only the start script for Claude Code uses it. | `null` | yes |

@@ -51,8 +51,8 @@ stop before that, no file changes.
 | Limits for "auto" | The limits of the mode without questions. | only `flow.yaml` |
 | Push | If an agent can push a work branch. | only `flow.yaml` |
 
-An asterisk (`*`) marks an answer that this version only records. [Configuration](configuration.md) describes each
-value.
+[Configuration](configuration.md) describes each value. The wizard also writes the files with the version of your product into
+`release.version_files`, and asks nothing about them. Examine this list before the first release.
 
 The wizard finds commands only in `package.json` and `composer.json`. For other projects, type them in the question
 "Checks", for example `make test`.
@@ -76,16 +76,20 @@ node .ai-factory/extensions/aif-workflow/scripts/tools.mjs install
 It installs the packages and the Git hook that examines the commit messages. [Git flow](git-flow.md#git-tools) describes
 the tools, the CI examples, and a project with its own hook manager.
 
-In the flow `staged`, the integration branch must exist. If it does not, create it and push it, for example with
-`git branch integration main` and `git push origin integration`.
-
 ## 4. Commit
 
-Commit `.ai-factory.json`, `.ai-factory/`, `AGENTS.md`, `CLAUDE.md`, `.gitignore`, `lefthook.yml` if it exists, `.claude/settings.json` if it exists, the skill folders of your agents, and
-the MCP settings files, if you selected a server.
+Commit these files in the main branch, for example with the message `chore: set up the workflow`:
+
+- `.ai-factory.json`, `.ai-factory/`, `AGENTS.md`, `CLAUDE.md` and `.gitignore`;
+- `lefthook.yml` and `.claude/settings.json`, if they exist;
+- the skill folders of your agents, and the MCP settings files, if you selected a server.
+
 Then other developers and CI get the same setup, and they do not need access to this repository.
 
 Make sure that your `.gitignore` does not exclude `.ai-factory/extensions/`.
+
+In the flow `staged`, the integration branch must exist, and it must contain this commit. If the branch does not exist, create it
+now: `git branch integration main` and `git push origin integration`. If it exists, merge the commit into it.
 
 ## 5. Start to work
 
@@ -129,6 +133,8 @@ ai-factory flow update
 
 If the update changes the packages in `.ai-factory/tools/`, each developer must install the Git tools again. The command
 shows this.
+
+**From version 0.7.0:** nothing changes until you start `/aif-flow auto`. [Modes](modes.md) describes its conditions.
 
 **From version 0.6.0:** with `git.tools: packages`, the update adds release-it to `.ai-factory/tools/`. Before the first release,
 write `release.version_files` into `flow.yaml`. [Releasing](releasing.md#before-the-first-release) describes this.

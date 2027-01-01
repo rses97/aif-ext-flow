@@ -12,9 +12,10 @@ the work of each step. A script keeps the state, so you can stop at any time and
 | `/aif-flow epic <request>` | the same, but you decided that it is an epic |
 | `/aif-flow next` | continues the open work of the selected branch |
 | `/aif-flow` | shows the open work |
+| `/aif-flow auto <request>` | does the request without questions. [Modes](modes.md) describes the limits |
 | `/aif-flow release`, `/aif-flow hotfix <request>` | guides you through a [release](releasing.md) |
 
-The word `auto` comes in a later version. Codex uses `$aif-flow`.
+Codex uses `$aif-flow`.
 
 Only you can start the skill. An agent does not start it itself, because the flow is larger than a small question needs.
 
@@ -80,7 +81,7 @@ alone. It then has the same steps as each other request, with its own plan.
 
 | | `staged` | `simple` |
 | --- | --- | --- |
-| Branch of the epic | `epic/<text>` | none, the epic is only a plan |
+| Branch of the epic | `epic/<text>` | none, the epic is only a plan. In the mode `auto`, as in `staged` |
 | A feature starts from | the epic branch | the main branch |
 | Merge of a feature | the agent does it on your computer, as one commit, after your agreement | you do it, for example with a pull request |
 | At the end | you merge the epic branch into the integration branch | nothing, all features are in the main branch |
@@ -118,6 +119,10 @@ node .ai-factory/extensions/aif-workflow/scripts/flow.mjs next
 | `close` | ends the complete work |
 | `epic <file>` | records the plan of an epic, also after a change of the plan |
 | `feature`, `feature <number>` | creates the branch of a feature, and records its work |
+| `auto start`, `auto end` | starts and ends an autonomous run |
+| `decision`, `block`, `unblock` | records a decision or a problem of an autonomous run, and deletes the problem |
+| `remove <file>` | deletes one file of the project that is in a commit |
+| `report` | shows the report of the last autonomous run |
 | `merged <number>` | records a merge that the script did not find |
 | `close --epic <file>` | ends the epic. The plan, the branches and the commits stay |
 | `close --unfinished` | deletes the record of work that you do not want to continue. The branch and its commits stay |

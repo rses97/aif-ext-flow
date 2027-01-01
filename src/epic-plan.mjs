@@ -73,6 +73,7 @@ function assertFeature(feature, index, features, settings) {
   }
 }
 
+// In the flow "simple", only an autonomous run uses a branch for the epic, because nobody merges the features during the run.
 function readEpicBranch(header, { flow }) {
   const branch = findField(header, 'Branch');
 
@@ -80,11 +81,11 @@ function readEpicBranch(header, { flow }) {
     throw new UserError('The plan does not name the branch of the epic. Add a line above the features, for example "- Branch: epic/orders".');
   }
 
-  if (flow !== 'staged' && isEpic(branch)) {
+  if (flow === 'own' && isEpic(branch)) {
     throw new UserError(`In the flow "${flow}", an epic is only a plan and has no branch. Write "- Branch: none" above the features.`);
   }
 
-  return flow === 'staged' ? branch : null;
+  return isEpic(branch) ? branch : null;
 }
 
 /**

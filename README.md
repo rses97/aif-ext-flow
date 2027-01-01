@@ -4,17 +4,18 @@ One workflow for AI agents: request → plan → code → check → review → c
 extension of [ai-factory](https://github.com/lee-to/ai-factory) and does not depend on a language, a framework or a
 product.
 
-**Status: 0.7.0, phase 7 of 9.** The extension installs, updates and uninstalls, and a wizard sets up a project. The
+**Status: 0.8.0, phase 8 of 9.** The extension installs, updates and uninstalls, and a wizard sets up a project. The
 agents get the rules, the skills and the checks for the files that they change. Scripts create
 correct branches and examine commit messages. The skill `aif-flow` guides one request from the plan to the commits. A large
 request becomes an epic with several features. Release commands write the version, the changelog, the tag and the release
-page. The mode without questions comes in a later version.
+page. The mode `auto` does a request without questions, and ends with a report.
 The design is in [docs/design.md](docs/design.md) and the work order is in [docs/plan.md](docs/plan.md).
 
 | Page | Content |
 | --- | --- |
 | [Getting started](docs/getting-started.md) | install, set up, update and remove |
 | [How it works](docs/how-it-works.md) | the skill `aif-flow`: its steps, the gates, and how to continue after a stop |
+| [Modes](docs/modes.md) | the normal mode, and the mode `auto` without questions |
 | [Customization](docs/customization.md) | rules, areas, skills, lessons, MCP servers and hooks |
 | [Git flow](docs/git-flow.md) | branches, epics, commit messages, Git tools and CI |
 | [Releasing](docs/releasing.md) | releases and hotfixes, and what to do after a stop |
@@ -100,6 +101,7 @@ npm test
 - `epic.test.mjs` tests an epic with three features in the flows `staged` and `simple`.
 - `release-builtin.test.mjs` and `release-packages.test.mjs` run the same releases and hotfixes with both tools, and
   `release-steps.test.mjs` tests the recovery after a stop. The remote is local, and the host is a small program.
+- `auto.test.mjs` tests the limits, the blocked work and the report of an autonomous run. A small program replaces Claude Code.
 - `flow-skill.test.mjs` fails when an upstream skill loses a function that the guides use.
 - `agent-hook.test.mjs` tests the hook in the settings of Claude Code.
 - `config.test.mjs` tests the reader and the writer of `flow.yaml`.

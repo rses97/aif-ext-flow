@@ -1,11 +1,14 @@
 // Keeps the state of "aif-flow" for the selected branch, and tells an agent the next step. It needs only Node and Git.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { AutoMode } from '../src/auto-mode.mjs';
+import { AUTO_VARIABLE } from '../src/auto-permissions.mjs';
 import { readConfig } from '../src/config.mjs';
 import { EpicWork } from '../src/epic-work.mjs';
-import { formatEpic, formatWork } from '../src/flow-report.mjs';
+import { AUTO_TEXT, formatAutoReport, formatEpic, formatWork } from '../src/flow-report.mjs';
 import { FlowRun } from '../src/flow-run.mjs';
 import { GATES } from '../src/gate-result.mjs';
+import { removeFile } from '../src/remove-file.mjs';
 import { findProject, readArguments, runScript } from '../src/script.mjs';
 import { findToolProblems } from '../src/tools.mjs';
 import { UserError } from '../src/user-error.mjs';
@@ -28,6 +31,15 @@ const USAGE = `Usage: node flow.mjs <command> [options]
   merged <number>          record a merge that the script did not find
   close --epic <file>      end the epic. The plan, the branches and the commits stay
 
+  auto start               start an autonomous run. The standard input is the request of the user
+  auto end                 end the run, and show its report
+    --unfinished           also when more work is possible
+  report                   show the report of the last autonomous run
+  decision                 record a decision of the agent. The standard input has "Decision:", "Reason:" and "If incorrect:"
+  block [<task number>]    record why a task, or the complete work, cannot continue. The standard input is the reason
+  remove <file>            delete one file that is in a commit
+  unblock                  the user solved the problem, so continue the work
+
   --epic <file>            the epic for "next", "feature" and "merged", when more than one is open
   --offline                use the last known state of "origin"
   --help                   show this text`;
@@ -44,19 +56,74 @@ const HOOK_TEXT = 'This project has open work of "aif-flow". If you worked on it
 
 const formatList = (title, names, advice) => (names.length > 0 ? [title, ...names.map(name => `- ${name}`), advice] : []);
 
-// The work of the selected branch is first. An epic is next, because it says which branch comes now.
-function findOpenWork({ project, config, run, epics }, wantedEpic) {
-  if (run.isOpen && !wantedEpic) {
-    return formatWork(project, config, run.describe());
+// An autonomous run must not continue a different epic of the user.
+function findEpicFile({ auto, epics }, wanted) {
+  if (wanted || !auto.isOpen) {
+    return epics.findFile(wanted);
   }
 
-  const file = epics.findFile(wantedEpic);
+  return epics.listFiles().includes(auto.epicFile) ? auto.epicFile : null;
+}
 
-  return file ? formatEpic(config, epics.describe(file)) : null;
+// The work of the selected branch is first. An epic is next, because it says which branch comes now.
+function findOpenWork(context, wantedEpic) {
+  const { project, config, auto, run, epics } = context;
+  const work = run.isOpen && !wantedEpic ? run.describe() : null;
+
+  // A blocked feature does not stop the other features of its epic.
+  if (work && !(work.step.name === 'blocked' && work.epic)) {
+    return formatWork(project, config, work);
+  }
+
+  const file = findEpicFile(context, wantedEpic);
+
+  return file ? formatEpic(config, epics.describe(file), { isAuto: auto.isOpen }) : null;
+}
+
+const AUTO_START_TEXT = `${AUTO_TEXT}\nThe run has no branch. Continue with part 2 of the skill "aif-flow".`;
+const AUTO_END_TEXT = 'The work of the autonomous run is complete. Next step: run "flow.mjs auto end".';
+
+// The text when neither the selected branch nor an epic has open work.
+function findAutoText({ auto }) {
+  if (!auto.isOpen) {
+    return null;
+  }
+
+  const { works, problem } = auto.describe();
+  const openWork = works.find(work => !work.commit);
+
+  if (openWork) {
+    return `The autonomous run works on the branch "${openWork.branch}". Select it with "git switch ${openWork.branch}", and run this command again.`;
+  }
+
+  return works.length > 0 || problem ? AUTO_END_TEXT : AUTO_START_TEXT;
+}
+
+// True when the agent can do more work without the user.
+function hasNextStep({ auto, run, epics }) {
+  const { epicFile: file } = auto;
+
+  if (file && epics.listFiles().includes(file)) {
+    return epics.describe(file).step.name !== 'stop';
+  }
+
+  return run.isOpen ? run.describe().step.name !== 'blocked' : findAutoText({ auto }) !== AUTO_END_TEXT;
+}
+
+function showReport({ auto, epics }) {
+  const report = auto.describe();
+
+  if (!report) {
+    throw new UserError('This computer has no autonomous run.');
+  }
+
+  const { epicFile: file } = auto;
+
+  return formatAutoReport(report, file && epics.listFiles().includes(file) ? epics.describe(file) : null);
 }
 
 function showNext(context, { hook, epic }) {
-  const text = findOpenWork(context, epic);
+  const text = findOpenWork(context, epic) ?? findAutoText(context);
 
   if (text) {
     return hook ? `${HOOK_TEXT}\n\n${text}` : text;
@@ -69,11 +136,12 @@ function showNext(context, { hook, epic }) {
   ].join('\n');
 }
 
-function getEpicFile({ epics }, wanted) {
-  const file = epics.findFile(wanted);
+function getEpicFile(context, wanted) {
+  const { epics } = context;
+  const file = findEpicFile(context, wanted);
 
   if (!file) {
-    throw new UserError(epics.listFiles().length > 0 ? 'More than one epic is open. Add "--epic <file>".' : 'No epic is open. Record its plan with "flow.mjs epic <file>".');
+    throw new UserError(epics.listFiles().length > 0 ? 'More than one epic is open, or the autonomous run does not include it. Add "--epic <file>".' : 'No epic is open. Record its plan with "flow.mjs epic <file>".');
   }
 
   return file;
@@ -122,14 +190,14 @@ const COMMANDS = {
       if (epic) {
         context.epics.close(getEpicFile(context, epic), { unfinished });
 
-        return 'The epic is closed. Its plan, the branches and the commits stay.';
+        return ['The epic is closed. Its plan, the branches and the commits stay.', findAutoText(context)].filter(Boolean).join('\n\n');
       }
 
       context.run.close({ unfinished });
       // The work is already closed, so a problem with the network must not look like a failure.
       const text = 'The work is closed. The branch and its commits stay.';
 
-      return context.epics.listFiles().length > 0 ? `${text}\n\n${showNext(createContext({ ...context, offline: true }), {})}` : text;
+      return context.epics.listFiles().length > 0 || context.auto.isOpen ? `${text}\n\n${showNext(createContext({ ...context, offline: true }), {})}` : text;
     },
   },
   epic: {
@@ -155,6 +223,55 @@ const COMMANDS = {
       return [result, ...notes, '', showNext(createContext(context), {})].join('\n');
     },
   },
+  auto: {
+    argument: value => ['start', 'end'].includes(value),
+    options: ['unfinished', 'offline'],
+    run(context, action, { unfinished }) {
+      if (action === 'start') {
+        if (context.run.isOpen) {
+          throw new UserError('The selected branch has open work. Complete it first, or select a shared branch.');
+        }
+
+        context.auto.start(readInput());
+
+        return `The request is recorded, and the autonomous run is open.\n${AUTO_START_TEXT}`;
+      }
+
+      context.auto.end({ hasNextStep: hasNextStep(context), unfinished });
+
+      return showReport(context);
+    },
+  },
+  report: { options: ['offline'], run: context => showReport(context) },
+  decision: {
+    run(context) {
+      context.auto.addDecision(readInput());
+
+      return 'The decision is in the report.';
+    },
+  },
+  block: {
+    argument: value => value === undefined || isNumber(value),
+    run(context, task) {
+      const reason = readInput();
+
+      if (context.run.isOpen || task) {
+        context.run.block(reason, task ? Number(task) : null);
+      } else {
+        context.auto.setProblem(reason);
+      }
+
+      return showNext(createContext(context), {});
+    },
+  },
+  remove: { argument: value => value !== undefined, run: ({ project }, file) => removeFile(project, file) },
+  unblock: {
+    run(context) {
+      context.run.unblock();
+
+      return showNext(createContext(context), {});
+    },
+  },
   merged: {
     argument: value => isNumber(value),
     options: ['epic', 'offline'],
@@ -170,7 +287,7 @@ const COMMANDS = {
 
 // A command can change the selected branch and the records, and then the objects are old.
 function createContext({ project, config, offline }) {
-  return { project, config, offline, run: new FlowRun(project, config), epics: new EpicWork(project, config, { offline }) };
+  return { project, config, offline, auto: new AutoMode(project, config), run: new FlowRun(project, config), epics: new EpicWork(project, config, { offline }) };
 }
 
 function findCommand([name, argument, ...rest], values) {
@@ -197,9 +314,20 @@ function run() {
   }
 
   const command = findCommand(positionals, values);
+
+  if (process.env[AUTO_VARIABLE] && (values.unfinished || positionals[0] === 'unblock')) {
+    throw new UserError('Only the user decides this, after the autonomous run. Use "flow.mjs block" to record a problem, and "flow.mjs auto end" to end the run.');
+  }
+
   const project = findProject();
   const { config } = readConfig(project);
   const context = createContext({ project, config, offline: values.offline || values.hook });
+
+  // The user must still be able to end the run and to read its report.
+  if (!['auto', 'report'].includes(positionals[0])) {
+    context.auto.assertSameSettings();
+  }
+
   const text = command.run(context, positionals[1], { ...values, ...(values.epic && { epic: toProjectPath(project, values.epic) }) });
 
   return text === null ? undefined : console.log(text);

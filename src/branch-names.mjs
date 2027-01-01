@@ -21,15 +21,25 @@ export function correctTicketCase(name, { branch_names: pattern, ticket_case: ti
 
 export function findNameProblem(name, { branch_names: pattern, ticket_case: ticketCase }) {
   const problem = branchProblem(name);
-  if (problem) return `The name "${name}" ${problem}.`;
+
+  if (problem) {
+    return `The name "${name}" ${problem}.`;
+  }
+
   if (pattern !== 'conventional') {
     return new RegExp(pattern).test(name) ? null : `The name "${name}" does not match "git.branch_names": ${pattern}`;
   }
+
   const [type, ...rest] = (ticketCase === 'keep' ? lowerTicket(name) : name).split('/');
+
   if (rest.length === 0 || !allTypes.includes(type)) {
     return `The name "${name}" must start with a type and "/", for example "feature/export-orders". The types are: ${allTypes.join(', ')}.`;
   }
-  if (descriptionPattern.test(rest.join('/'))) return null;
+
+  if (descriptionPattern.test(rest.join('/'))) {
+    return null;
+  }
+
   return `The text after "${type}/" in "${name}" must contain only lowercase letters, digits, and single "-" or "." between them.`;
 }
 

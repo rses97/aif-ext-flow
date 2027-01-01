@@ -29,6 +29,7 @@ export function register(program) {
 
 function makeProbe(t) {
   const dir = makeTempDir(t);
+
   writeFiles(dir, {
     'extension.json': manifest,
     'commands/probe.mjs': command,
@@ -36,11 +37,13 @@ function makeProbe(t) {
     'injections/review.md': 'Injected text 1\n',
     'old-file.txt': 'old',
   });
+
   return dir;
 }
 
 function readInstalled(project) {
   const read = file => readFileSync(path.join(project, file), 'utf8');
+
   return {
     skill: read('.claude/skills/probe-skill/SKILL.md'),
     review: read('.claude/skills/aif-review/SKILL.md'),
@@ -50,9 +53,11 @@ function readInstalled(project) {
 
 test('an extension installs a skill, an injection, an MCP server and a command', t => {
   const project = initProject(t, 'empty');
+
   aiFactory(project, ['extension', 'add', makeProbe(t)]);
 
   const installed = readInstalled(project);
+
   assert.match(installed.skill, /Skill text 1/);
   assert.match(installed.review, /Injected text 1/);
   assert.deepEqual(installed.server.args, ['server-1.mjs']);
@@ -62,6 +67,7 @@ test('an extension installs a skill, an injection, an MCP server and a command',
 test('an update replaces each part of an extension', t => {
   const project = initProject(t, 'empty');
   const probe = makeProbe(t);
+
   aiFactory(project, ['extension', 'add', probe]);
 
   writeFiles(probe, {
@@ -76,6 +82,7 @@ test('an update replaces each part of an extension', t => {
   aiFactory(project, ['extension', 'update', 'probe', '--force']);
 
   const installed = readInstalled(project);
+
   assert.match(installed.skill, /Skill text 2/);
   assert.match(installed.review, /Injected text 2/);
   assert.doesNotMatch(installed.review, /Injected text 1/);
@@ -87,6 +94,7 @@ test('an update replaces each part of an extension', t => {
 test('an update keeps a file that the new version does not have', t => {
   const project = initProject(t, 'empty');
   const probe = makeProbe(t);
+
   aiFactory(project, ['extension', 'add', probe]);
   rmSync(path.join(probe, 'old-file.txt'));
   aiFactory(project, ['extension', 'update', 'probe', '--force']);

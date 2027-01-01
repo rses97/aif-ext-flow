@@ -14,5 +14,6 @@ const defaults = {
 export function readUpstreamPaths(project) {
   const document = parseDocument(readText(project, '.ai-factory/config.yaml') ?? '');
   const own = document.errors.length === 0 && isMap(document.contents) ? document.toJS().paths : null;
+
   return Object.fromEntries(Object.entries(defaults).map(([key, value]) => [key, String(own?.[key] ?? value).replace(/^\.\//, '')]));
 }

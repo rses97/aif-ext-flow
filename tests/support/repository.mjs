@@ -10,6 +10,7 @@ const extension = '.ai-factory/extensions/aif-workflow';
 
 export function makeProject(t, settings = {}, { origin = true } = {}) {
   const project = makeTempDir(t);
+
   git(project, ['init', '--quiet', '--initial-branch', 'main']);
   writeFiles(project, {
     '.ai-factory/flow.yaml': String(new Document({ git: { tools: 'none', ...settings } })),
@@ -20,21 +21,29 @@ export function makeProject(t, settings = {}, { origin = true } = {}) {
   mkdirSync(path.join(project, '.ai-factory/extensions'));
   symlinkSync(repoRoot, path.join(project, extension));
   commit(project, 'feat: start');
-  if (settings.flow !== 'simple') git(project, ['branch', 'integration']);
+
+  if (settings.flow !== 'simple') {
+    git(project, ['branch', 'integration']);
+  }
+
   if (origin) {
     const remote = makeTempDir(t);
+
     git(remote, ['init', '--quiet', '--bare', '--initial-branch', 'main']);
     git(project, ['remote', 'add', 'origin', remote]);
     git(project, ['push', '--quiet', '--all', 'origin']);
     git(project, ['fetch', '--quiet', 'origin']);
   }
+
   return project;
 }
 
 // Another developer, with a separate copy of the repository.
 export function cloneProject(t, project) {
   const other = makeTempDir(t);
+
   git(other, ['clone', '--quiet', git(project, ['remote', 'get-url', 'origin']).trim(), '.']);
+
   return other;
 }
 
@@ -42,6 +51,7 @@ export function commit(project, message, files = {}) {
   writeFiles(project, files);
   git(project, ['add', '--all']);
   git(project, ['commit', '--quiet', '--allow-empty', '--message', message]);
+
   return git(project, ['rev-parse', 'HEAD']).trim();
 }
 
@@ -49,6 +59,7 @@ export function commit(project, message, files = {}) {
 export function addPackageFiles(project) {
   cpSync(path.join(repoRoot, 'templates/tools'), path.join(project, '.ai-factory/tools'), { recursive: true });
   const block = readFileSync(path.join(repoRoot, 'templates/lefthook-block.yml'), 'utf8');
+
   writeFiles(project, { 'lefthook.yml': `# aif-workflow:start\n${block}# aif-workflow:end\n` });
 }
 
@@ -62,7 +73,9 @@ export const startScript = (project, name, ...args) => new Promise((resolve, rej
 
 export function runScript(project, name, ...args) {
   const { code, output } = tryScript(project, name, ...args);
+
   assert.equal(code, 0, output);
+
   return output;
 }
 
@@ -79,6 +92,7 @@ export const readState = project => [
 export function assertRefused(project, args, message) {
   const before = readState(project);
   const { code, output } = tryScript(project, 'branch', ...args);
+
   assert.equal(code, 1, output);
   assert.match(output, message);
   assert.doesNotMatch(output, /\n\s+at /);

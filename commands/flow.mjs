@@ -7,8 +7,12 @@ import { UserError } from '../src/user-error.mjs';
 function showState(project) {
   console.log(`aif-workflow ${version}`);
   const found = readConfig(project);
+
   console.log(found ? `${configFile} is correct.` : 'The project is not set up. Run "ai-factory flow init".');
-  if (found) printToolProblems(console.log, project, found.config);
+
+  if (found) {
+    printToolProblems(console.log, project, found.config);
+  }
 }
 
 // Shows an error that the user can correct without a stack trace.
@@ -17,7 +21,10 @@ function action(run) {
     try {
       await run(process.cwd(), options);
     } catch (error) {
-      if (!(error instanceof UserError)) throw error;
+      if (!(error instanceof UserError)) {
+        throw error;
+      }
+
       console.error(`\n${error.message}`);
       process.exitCode = 1;
     }
@@ -31,6 +38,7 @@ export function register(program) {
     .description('Set up and manage the aif-workflow extension')
     .allowExcessArguments(false)
     .action(action(showState));
+
   flow
     .command('init')
     .description('Select what the project uses, and write the settings')

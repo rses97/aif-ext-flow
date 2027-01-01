@@ -10,22 +10,27 @@ const { version } = readJson(path.join(repoRoot, 'extension.json'));
 
 function installedSkills(project) {
   const { agents } = readJson(path.join(project, '.ai-factory.json'));
+
   assert.deepEqual(agents.map(agent => agent.id), agentIds);
+
   return agents.map(agent => path.join(project, agent.skillsDir, 'aif-flow/SKILL.md'));
 }
 
 function assertInstalled(project, repository, expectedVersion) {
   const { extensions } = readJson(path.join(project, '.ai-factory.json'));
+
   assert.deepEqual(extensions.map(({ name, version }) => ({ name, version })), [
     { name: 'aif-workflow', version: expectedVersion },
   ]);
   const skill = readFileSync(path.join(repository.dir, 'skills/aif-flow/SKILL.md'), 'utf8');
+
   for (const file of installedSkills(project)) {
     // ai-factory writes "$aif-flow" for Codex, because Codex starts a skill with "$".
     assert.equal(readFileSync(file, 'utf8').replaceAll('$aif-', '/aif-'), skill, file);
   }
 
   const output = aiFactory(project, ['flow']);
+
   assert.match(output, new RegExp(`^aif-workflow ${expectedVersion.replaceAll('.', '\\.')}$`, 'm'));
   assert.doesNotMatch(output, /warning/i);
 }
@@ -33,25 +38,31 @@ function assertInstalled(project, repository, expectedVersion) {
 // The extension adds a block to "aif-review", and no other file changes.
 function assertKept(before, after) {
   for (const [file, hash] of Object.entries(before)) {
-    if (file.endsWith('/aif-review/SKILL.md')) assert.notEqual(after[file], hash, `${file} did not change`);
-    else assert.equal(after[file], hash, `${file} changed`);
+    if (file.endsWith('/aif-review/SKILL.md')) {
+      assert.notEqual(after[file], hash, `${file} did not change`);
+    } else {
+      assert.equal(after[file], hash, `${file} changed`);
+    }
   }
 }
 
 // ai-factory writes its state file again with a different key order, so a hash cannot compare it.
 function projectFiles(project) {
   const { '.ai-factory.json': _state, ...files } = snapshot(project);
+
   return files;
 }
 
 function readState(project) {
   const { agents, extensions = [] } = readJson(path.join(project, '.ai-factory.json'));
+
   return { extensions, skills: agents.map(({ id, installedSkills }) => ({ id, installedSkills })) };
 }
 
 for (const name of projectNames) {
   test(`${name}: init, add, update and remove`, t => {
     const repository = makeRepository(t);
+
     repository.publish();
     const project = initProject(t, name);
     const beforeAdd = projectFiles(project);
@@ -63,6 +74,7 @@ for (const name of projectNames) {
 
     const nextVersion = '99.0.0';
     const manifestFile = path.join(repository.dir, 'extension.json');
+
     writeFileSync(manifestFile, JSON.stringify({ ...readJson(manifestFile), version: nextVersion }));
     appendFileSync(path.join(repository.dir, 'skills/aif-flow/SKILL.md'), '\nA line from the next version.\n');
     repository.publish();
@@ -72,8 +84,13 @@ for (const name of projectNames) {
     assertKept(beforeAdd, projectFiles(project));
 
     const skills = installedSkills(project);
+
     aiFactory(project, ['extension', 'remove', 'aif-workflow']);
-    for (const file of skills) assert.equal(existsSync(path.dirname(file)), false, `${file} still exists`);
+
+    for (const file of skills) {
+      assert.equal(existsSync(path.dirname(file)), false, `${file} still exists`);
+    }
+
     assert.deepEqual(projectFiles(project), beforeAdd);
     assert.deepEqual(readState(project), stateBeforeAdd);
     assert.notEqual(tryAiFactory(project, ['flow']).code, 0);
@@ -82,8 +99,10 @@ for (const name of projectNames) {
 
 test('flow refuses an unknown subcommand', t => {
   const repository = makeRepository(t);
+
   repository.publish();
   const project = initProject(t, 'empty');
+
   aiFactory(project, ['extension', 'add', repository.url]);
   assert.notEqual(tryAiFactory(project, ['flow', 'unknown']).code, 0);
 });

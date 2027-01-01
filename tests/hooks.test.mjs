@@ -15,15 +15,19 @@ test('each known hook manager is found', t => {
     lefthook: 'lefthook.yml', husky: '.husky/pre-commit', 'pre-commit': '.pre-commit-config.yaml', overcommit: '.overcommit.yml',
     captainhook: 'captainhook.json', 'simple-git-hooks': '.simple-git-hooks.json',
   };
+
   for (const [name, file] of Object.entries(files)) {
     const folder = makeTempDir(t);
+
     assert.equal(findHookManager(folder), null);
     writeFiles(folder, { [file]: 'x\n' });
     assert.equal(findHookManager(folder), name);
     assert.equal(isHookOfExtension(folder, { hook_manager: 'auto' }), false);
     assert.equal(isHookOfExtension(folder, { hook_manager: 'extension' }), true);
   }
+
   const folder = makeTempDir(t);
+
   writeFiles(folder, { 'package.json': { 'simple-git-hooks': { 'pre-commit': 'x' } } });
   assert.equal(findHookManager(folder), 'simple-git-hooks');
   writeFiles(folder, { 'package.json': {}, 'lefthook.yml': '# aif-workflow:start\nextends: []\n# aif-workflow:end\n' });
@@ -33,8 +37,10 @@ test('each known hook manager is found', t => {
 test('install does not replace a hook of the project', t => {
   const project = makeProject(t, { flow: 'simple', tools: 'builtin' });
   const text = '#!/bin/sh\necho mine\n';
+
   writeFiles(project, { [hook]: text });
   const refused = tryScript(project, 'tools', 'install');
+
   assert.equal(refused.code, 1);
   assert.match(refused.output, /already uses the file "commit-msg"[\s\S]*hook_manager: project/);
   assert.equal(readFileSync(path.join(project, hook), 'utf8'), text);
@@ -47,8 +53,10 @@ test('install does not replace a hook of the project', t => {
 
 test('with a different manager, the script only looks for its command', t => {
   const project = makeProject(t, { flow: 'simple', tools: 'builtin' });
+
   writeFiles(project, { '.husky/commit-msg': 'echo mine\n' });
   const missing = tryScript(project, 'tools', 'install');
+
   assert.equal(missing.code, 1);
   assert.ok(missing.output.includes(`Add this command to its hook "commit-msg": ${line}`));
   assert.equal(existsSync(path.join(project, hook)), false);
@@ -59,6 +67,7 @@ test('with a different manager, the script only looks for its command', t => {
 
 test('install deletes the hook when flow.yaml does not use it now', t => {
   const project = makeProject(t, { flow: 'simple', tools: 'builtin' });
+
   runScript(project, 'tools', 'install');
   assert.ok(existsSync(path.join(project, hook)));
   setFlow(project, { tools: 'none' });
@@ -69,6 +78,7 @@ test('install deletes the hook when flow.yaml does not use it now', t => {
 
 test('install replaces a lefthook hook only when lefthook has no settings', t => {
   const project = makeProject(t, { flow: 'simple', tools: 'builtin' });
+
   writeFiles(project, { [hook]: '#!/bin/sh\ncall_lefthook\n', 'lefthook.toml': '' });
   setFlow(project, { tools: 'builtin', hook_manager: 'extension' });
   assert.equal(tryScript(project, 'tools', 'install').code, 1);
@@ -83,10 +93,13 @@ test('install replaces a lefthook hook only when lefthook has no settings', t =>
 test('install refuses a project in a subfolder of the repository', t => {
   const project = makeProject(t, { flow: 'simple', tools: 'builtin' });
   const folder = path.join(project, 'apps/web');
+
   writeFiles(folder, { '.ai-factory/flow.yaml': 'git: { flow: simple, tools: builtin }\n' });
   const script = path.join(project, '.ai-factory/extensions/aif-workflow/scripts/tools.mjs');
+
   commit(project, 'feat: web');
   const { code, output } = tryNode(folder, [script, 'install']);
+
   assert.equal(code, 1);
   assert.match(output, /is not the root folder of the repository/);
 

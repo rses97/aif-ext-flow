@@ -22,6 +22,7 @@ const commonWords = new Set(['Angular', 'Flask', 'Flutter', 'Linear', 'React', '
 
 const patterns = Object.entries(names).flatMap(([kind, list]) => list.map(name => {
   const text = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
   return { kind, name, pattern: new RegExp(`(?<![A-Za-z0-9])${text}(?![A-Za-z0-9])`, commonWords.has(name) ? '' : 'i') };
 }));
 

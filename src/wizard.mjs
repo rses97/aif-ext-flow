@@ -39,16 +39,26 @@ const serverOptions = [
 const hasTools = git => ['packages', 'builtin'].includes(git.tools);
 
 function findOtherManager(project, git) {
-  if (git.hook_manager === 'extension') return null;
+  if (git.hook_manager === 'extension') {
+    return null;
+  }
+
   return findHookManager(project) ?? (git.hook_manager === 'project' ? 'its own' : null);
 }
 
 const labelOf = (options, value) => options.find(option => option.value === value)?.label ?? value;
 
 function folderProblem(project, folder) {
-  if (folder === '.') return 'An area is a part of the project, so it cannot be the root folder.';
-  if (pathProblem(folder)) return `"${folder}" ${pathProblem(folder)}.`;
+  if (folder === '.') {
+    return 'An area is a part of the project, so it cannot be the root folder.';
+  }
+
+  if (pathProblem(folder)) {
+    return `"${folder}" ${pathProblem(folder)}.`;
+  }
+
   const isFolder = statSync(path.join(project, folder), { throwIfNoEntry: false })?.isDirectory();
+
   return isFolder ? null : `The folder "${folder}" does not exist.`;
 }
 
@@ -56,15 +66,25 @@ function folderProblem(project, folder) {
 async function editChecks(terminal, checks, folder) {
   const result = [];
   const nameProblem = name => (result.some(check => check.name === name) ? `The name "${name}" is already in the list.` : null);
+
   for (const check of checks) {
     const run = await terminal.askText(`${check.name}: Enter keeps the command, "-" removes it, or type a new one`, check.run);
-    if (run !== '-') result.push({ ...check, run });
+
+    if (run !== '-') {
+      result.push({ ...check, run });
+    }
   }
+
   for (;;) {
     const run = await terminal.askUntilCorrect('One more command, or Enter to stop: ', answer => ({ value: answer }));
-    if (!run) return result;
+
+    if (!run) {
+      return result;
+    }
+
     const name = await terminal.askText('A short name for it, for example "test"', null, nameProblem);
     const proves = await terminal.askYesNo('Does it show that the code works (tests, types or a build)?', provesOf(name) === 'behaviour');
+
     result.push({ name, run: runIn(folder, run), proves: proves ? 'behaviour' : 'style' });
   }
 }
@@ -72,9 +92,14 @@ async function editChecks(terminal, checks, folder) {
 async function askChecks(terminal, project, current, folder = '.') {
   const found = findChecks(project, folder);
   const place = folder === '.' ? '' : ` in ${folder}`;
+
   terminal.print(`  Found commands${place}: ${listChecks(found)}`);
   const files = findTaskFiles(project, folder);
-  if (files.length > 0) terminal.print(`  ${files.join(', ')} can have more commands, but the wizard cannot read them.`);
+
+  if (files.length > 0) {
+    terminal.print(`  ${files.join(', ')} can have more commands, but the wizard cannot read them.`);
+  }
+
   const options = [
     ...(current.length > 0 ? [{ value: 'current', label: `current commands: ${listChecks(current)}` }] : []),
     ...(found.length > 0 && !isDeepStrictEqual(found, current) ? [{ value: 'found', label: 'found commands' }] : []),
@@ -82,32 +107,55 @@ async function askChecks(terminal, project, current, folder = '.') {
     { value: 'none', label: 'none yet', about: 'The agent proposes commands later. The mode "auto" does not start without a check of behaviour.' },
   ];
   const answer = await terminal.choose(options, options[0].value);
-  if (answer === 'current') return current;
-  if (answer === 'found') return found;
-  if (answer === 'none') return [];
+
+  if (answer === 'current') {
+    return current;
+  }
+
+  if (answer === 'found') {
+    return found;
+  }
+
+  if (answer === 'none') {
+    return [];
+  }
+
   return editChecks(terminal, current.length > 0 ? current : found, folder);
 }
 
 function nameArea(folder, used) {
   const parts = folder.split('/');
   const short = parts.at(-1);
+
   return used.has(short) ? parts.join('-') : short;
 }
 
 async function askBranches(terminal, git) {
   const { production, integration, qa } = gitKeys.branches.keys;
+
   const problemOf = (rule, used = []) => value => {
-    if (used.includes(value)) return `The branch "${value}" already has a different role.`;
+    if (used.includes(value)) {
+      return `The branch "${value}" already has a different role.`;
+    }
+
     const problem = rule.problem(value);
+
     return problem && `The name ${problem}.`;
   };
+
   const { branches } = git;
+
   branches.production = await terminal.askText('Branch with the released work', branches.production, problemOf(production));
-  if (git.flow === 'simple') return;
+
+  if (git.flow === 'simple') {
+    return;
+  }
+
   branches.integration = await terminal.askText('Branch with the accepted work', branches.integration, problemOf(integration, [branches.production]));
   const answer = await terminal.askText('Branch for tests, or "-" for none', branches.qa ?? '-', value => (
     value === '-' ? null : problemOf(qa, [branches.production, branches.integration])(value)
   ));
+
   branches.qa = answer === '-' ? null : answer;
 }
 
@@ -121,6 +169,7 @@ export const items = [
       // The project can already use an agent that this extension does not test.
       const others = state.agents.filter(id => !supportedAgents.some(agent => agent.value === id));
       const options = [...supportedAgents, ...others.map(id => ({ value: id, label: `${id} (not tested with this extension)` }))];
+
       state.agents = await terminal.chooseSeveral(options, state.agents);
     },
   },
@@ -129,6 +178,7 @@ export const items = [
     about: `The instructions for the agents, from ai-factory. The flow needs ${minimumSkills.length} of them. An agent reads the description of each installed skill, so a small set uses less context.`,
     show: ({ skills }) => {
       const optional = skills.filter(skill => !minimumSkills.includes(skill));
+
       return optional.length === 0 ? `minimum for the flow (${skills.length})` : `minimum for the flow and ${optional.length} more`;
     },
     async ask(terminal, state) {
@@ -141,17 +191,30 @@ export const items = [
         { value: 'all', label: `all (${available.length})`, about: 'Adds skills for documentation, CI, security, roadmaps and more.' },
         { value: 'own', label: 'own list', about: 'The minimum, and the skills that you name.' },
       ], current);
-      if (answer === 'minimum') state.skills = [...minimumSkills];
-      if (answer === 'all') state.skills = available;
-      if (answer !== 'own') return;
+
+      if (answer === 'minimum') {
+        state.skills = [...minimumSkills];
+      }
+
+      if (answer === 'all') {
+        state.skills = available;
+      }
+
+      if (answer !== 'own') {
+        return;
+      }
+
       const optional = available.filter(skill => !minimumSkills.includes(skill));
+
       terminal.print(`  Optional skills: ${optional.join(', ')}`);
       const selected = own.filter(skill => !minimumSkills.includes(skill)).join(',');
       const read = text => text.split(',').map(name => name.trim()).filter(Boolean);
       const text = await terminal.askText('Skills with commas between them', selected, value => {
         const unknown = read(value).filter(name => !available.includes(name));
+
         return unknown.length > 0 ? `Unknown skills: ${unknown.join(', ')}.` : null;
       });
+
       state.skills = [...new Set([...minimumSkills, ...read(text)])];
     },
   },
@@ -160,13 +223,17 @@ export const items = [
     about: 'The branches that work goes through. It adds no files.',
     show: ({ config: { git } }) => {
       const { production, integration, qa } = git.branches;
+
       return `${git.flow} (${(git.flow === 'simple' ? [production] : [production, integration, qa]).filter(Boolean).join(', ')})`;
     },
     async ask(terminal, { project, config: { git } }) {
       git.flow = await terminal.choose(flowOptions, git.flow);
       await askBranches(terminal, git);
       git.rules = git.flow !== 'own' ? null : await terminal.askText('File with your branch rules', git.rules, value => {
-        if (pathProblem(value)) return `The value ${pathProblem(value)}.`;
+        if (pathProblem(value)) {
+          return `The value ${pathProblem(value)}.`;
+        }
+
         return statSync(path.join(project, value), { throwIfNoEntry: false })?.isFile() ? null : `The file "${value}" does not exist.`;
       });
     },
@@ -181,8 +248,10 @@ export const items = [
         { value: 'conventional', label: 'Conventional Branch' },
         { value: 'own', label: 'own pattern', about: 'A regular expression that each new name must match.' },
       ], own ? 'own' : 'conventional');
+
       git.branch_names = answer === 'conventional' ? answer : await terminal.askText('Regular expression', own, value => {
         const problem = gitKeys.branch_names.problem(value);
+
         return problem && `The value ${problem}.`;
       });
     },
@@ -192,14 +261,20 @@ export const items = [
     about: 'Tools that examine each commit message. In a later version they also make the version and the changelog.',
     show({ project, config: { git } }) {
       const manager = hasTools(git) && findOtherManager(project, git);
+
       return `${labelOf(toolOptions, git.tools)}${manager ? `. The project keeps its hook manager: ${manager}` : ''}`;
     },
     async ask(terminal, { project, config: { git } }) {
       git.tools = await terminal.choose(toolOptions, git.tools);
       const manager = findHookManager(project);
-      if (!hasTools(git) || (!manager && git.hook_manager !== 'project')) return;
+
+      if (!hasTools(git) || (!manager && git.hook_manager !== 'project')) {
+        return;
+      }
+
       terminal.print(manager ? `  The project already uses ${manager} for Git hooks.` : '  In flow.yaml, the project has its own hook manager.');
       const keep = await terminal.askYesNo('Keep it? Then you add one command to its hook "commit-msg" yourself.', git.hook_manager !== 'extension');
+
       git.hook_manager = keep ? 'project' : 'extension';
     },
   },
@@ -231,18 +306,25 @@ export const items = [
         { value: 'none', label: 'none' },
         { value: 'folders', label: 'list of folders' },
       ], current.length > 0 ? 'current' : 'none');
-      if (answer === 'current') return;
+
+      if (answer === 'current') {
+        return;
+      }
+
       const read = text => [...new Set(text.split(',').map(part => part.trim().replaceAll('\\', '/').replace(/^\.\/|\/+$/g, '')).filter(Boolean))];
       const text = answer === 'none' ? '' : await terminal.askText('Folders with commas between them, for example "apps/web, apps/api"', null, value => (
         read(value).map(folder => folderProblem(project, folder)).find(Boolean) ?? (read(value).length > 0 ? null : 'Type one folder or more.')
       ));
       const areas = {};
+
       for (const folder of read(text)) {
         const paths = [`${folder}/**`];
         // An area that exists keeps its name, its skills and its checks.
         const [name, area] = current.find(([, { paths: [first] }]) => first === paths[0]) ?? [nameArea(folder, new Set(Object.keys(areas))), null];
+
         areas[name] = { paths, skills: area?.skills ?? [], checks: await askChecks(terminal, project, area?.checks ?? [], folder) };
       }
+
       config.areas = areas;
     },
   },
@@ -269,13 +351,17 @@ export const items = [
     show: ({ config: { auto } }) => (auto === 'off' ? 'the mode is not permitted' : `${auto.fix_rounds} fix rounds, ${auto.budget ? `${auto.budget} US dollars` : 'no budget'}`),
     async ask(terminal, { config }) {
       const { auto } = config;
+
       if (!await terminal.askYesNo('Permit the mode "auto" in this project?', auto !== 'off')) {
         config.auto = 'off';
+
         return;
       }
+
       const old = auto === 'off' ? { fix_rounds: 3, budget: null } : auto;
       const rounds = await terminal.askText('Maximum number of fix rounds for each feature', String(old.fix_rounds), value => (/^[1-9]\d*$/.test(value) ? null : 'Type a whole number that is more than 0.'));
       const budget = await terminal.askText('Maximum cost of one run in US dollars, or "-" for no limit', String(old.budget ?? '-'), value => (value === '-' || Number(value) > 0 && Number.isFinite(Number(value)) ? null : 'Type a number that is more than 0, or "-".'));
+
       config.auto = { fix_rounds: Number(rounds), budget: budget === '-' ? null : Number(budget) };
     },
   },
@@ -302,12 +388,25 @@ export async function runWizard(terminal, state) {
     items.forEach((item, index) => terminal.print(`${String(index + 1).padStart(3)}. ${item.title}${item.later ? '*' : ''}: ${item.show(state)}`));
     terminal.print('\n  * This version only records the answer. A later version uses it.');
     const answer = await terminal.askUntilCorrect('\nEnter accepts all values. A number changes one item, "d" asks each item, "q" stops: ', text => {
-      if (['', 'd', 'q'].includes(text.toLowerCase())) return { value: text.toLowerCase() };
+      if (['', 'd', 'q'].includes(text.toLowerCase())) {
+        return { value: text.toLowerCase() };
+      }
+
       const item = /^\d+$/.test(text) && items[Number(text) - 1];
+
       return item ? { value: item } : { problem: `Type Enter, a number from 1 to ${items.length}, "d" or "q".` };
     });
-    if (answer === '') return true;
-    if (answer === 'q') return false;
-    for (const item of answer === 'd' ? items : [answer]) await askItem(terminal, item, state);
+
+    if (answer === '') {
+      return true;
+    }
+
+    if (answer === 'q') {
+      return false;
+    }
+
+    for (const item of answer === 'd' ? items : [answer]) {
+      await askItem(terminal, item, state);
+    }
   }
 }

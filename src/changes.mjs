@@ -13,9 +13,14 @@ import { UserError } from './user-error.mjs';
 function assertInside(project, file) {
   const root = realpathSync(project);
   let place = path.join(root, file);
-  while (!lstatSync(place, { throwIfNoEntry: false })) place = path.dirname(place);
+
+  while (!lstatSync(place, { throwIfNoEntry: false })) {
+    place = path.dirname(place);
+  }
+
   // A broken link has no real path, but a write creates its target.
   const real = existsSync(place) ? realpathSync(place) : null;
+
   if (real !== root && !real?.startsWith(root + path.sep)) {
     throw new UserError(`${file} is a link to a place outside the project, or a broken link. Replace the link, and run the command again.`);
   }
@@ -24,6 +29,7 @@ function assertInside(project, file) {
 export function readText(project, file) {
   assertInside(project, file);
   const target = path.join(project, file);
+
   return existsSync(target) ? readFileSync(target, 'utf8') : null;
 }
 
@@ -45,27 +51,42 @@ const keepLineEnds = (before, after) => (
 // "after: null" deletes the file. A change with a "note" shows this text and not its lines.
 export function makeChange(project, file, after, note) {
   const before = readText(project, file);
+
   after = keepLineEnds(before, after);
+
   return isSameText(before, after) ? null : { file, before, after, note };
 }
 
 export function describeChange({ file, before, after, note }) {
   const action = before === null ? 'Create' : after === null ? 'Delete' : 'Change';
-  if (note) return `${action} ${file}\n  ${note}\n`;
+
+  if (note) {
+    return `${action} ${file}\n  ${note}\n`;
+  }
+
   return `${action} ${file}\n${after === null ? '' : diffTexts(before ?? '', after)}`;
 }
 
 export function diffTexts(before, after) {
   const folder = mkdtempSync(path.join(tmpdir(), 'aif-workflow-diff-'));
+
   try {
     writeFileSync(path.join(folder, 'before'), toUnixLines(before));
     writeFileSync(path.join(folder, 'after'), toUnixLines(after));
     const color = process.stdout.isTTY && !process.env.NO_COLOR ? 'always' : 'never';
     const result = spawnSync('git', ['diff', '--no-index', '--no-ext-diff', `--color=${color}`, 'before', 'after'], { cwd: folder, encoding: 'utf8' });
-    if (result.error) throw result.error;
+
+    if (result.error) {
+      throw result.error;
+    }
+
     // Exit code 1 means that the files are different.
-    if (result.status > 1) throw new Error(`"git diff" failed.\n${result.stderr}`);
+    if (result.status > 1) {
+      throw new Error(`"git diff" failed.\n${result.stderr}`);
+    }
+
     const lines = result.stdout.trimEnd().split('\n');
+
     return lines.slice(lines.findIndex(line => line.includes('@@'))).map(line => `  ${line}\n`).join('');
   } finally {
     rmSync(folder, { recursive: true, force: true });
@@ -77,9 +98,11 @@ export function writeChanges(project, changes) {
     // "ai-factory init" runs before this, and it can change the same file. Then the edit starts from the new text.
     const current = edit ? readText(project, file) : before;
     const after = isSameText(current, before) ? planned : keepLineEnds(current, edit(current));
+
     // To delete a link does not change its target, so only the folder is important.
     assertInside(project, after === null ? path.dirname(file) : file);
     const target = path.join(project, file);
+
     if (after === null) {
       rmSync(target, { force: true });
     } else {

@@ -18,7 +18,11 @@ const usage = `Usage: node commits.mjs <option>
 function readMessage(project, file) {
   const root = readGit(project, ['rev-parse', '--show-toplevel'])?.trim() ?? project;
   const found = [path.resolve(file), path.resolve(root, file)].find(place => existsSync(place));
-  if (!found) throw new UserError(`The file "${file}" does not exist.`);
+
+  if (!found) {
+    throw new UserError(`The file "${file}" does not exist.`);
+  }
+
   return cleanMessage(project, readFileSync(found, 'utf8'));
 }
 
@@ -26,21 +30,41 @@ function run() {
   const { values, positionals } = readArguments({
     file: { type: 'string' }, from: { type: 'string' }, message: { type: 'string' },
   }, usage);
-  if (values.help) return console.log(usage);
+
+  if (values.help) {
+    return console.log(usage);
+  }
+
   const modes = ['file', 'from', 'message'].filter(name => values[name] !== undefined);
-  if (modes.length !== 1 || positionals.length > 0) throw new UserError(`The arguments are incorrect.\n\n${usage}`);
+
+  if (modes.length !== 1 || positionals.length > 0) {
+    throw new UserError(`The arguments are incorrect.\n\n${usage}`);
+  }
+
   const project = findProject();
   const settings = readConfig(project).config.git;
-  if (!examinesMessages(settings)) return console.log(`"git.tools" in flow.yaml is "${settings.tools}", so nothing examined the messages.`);
+
+  if (!examinesMessages(settings)) {
+    return console.log(`"git.tools" in flow.yaml is "${settings.tools}", so nothing examined the messages.`);
+  }
 
   if (modes[0] === 'from') {
     const { count, problems } = findRangeProblems(project, settings, values.from);
-    if (problems) throw new UserError(`Incorrect commit messages:\n\n${problems}`);
+
+    if (problems) {
+      throw new UserError(`Incorrect commit messages:\n\n${problems}`);
+    }
+
     return console.log(`The messages are correct. Number of commits: ${count}.`);
   }
+
   const message = modes[0] === 'file' ? readMessage(project, values.file) : values.message;
   const problems = findMessageProblems(project, settings, message);
-  if (problems) throw new UserError(`The commit message is incorrect:\n${problems}`);
+
+  if (problems) {
+    throw new UserError(`The commit message is incorrect:\n${problems}`);
+  }
+
   return undefined;
 }
 

@@ -8,13 +8,16 @@ test('the wizard shows all changes, and writes nothing without an agreement', t 
   const { project } = installExtension(t, 'python');
   const before = snapshot(project);
   const refused = aiFactory(project, ['flow', 'init'], answer('', 'n'));
+
   for (const file of ['.ai-factory/flow.yaml', 'AGENTS.md', 'CLAUDE.md', '.gitignore', contextFile, '.ai-factory/flow-files.json']) {
     assert.ok(refused.includes(`Create ${file}\n`), file);
   }
+
   assert.match(refused, /Run "ai-factory init --agents .* --skills aif-plan,/);
   assert.match(refused, /No file was changed/);
   assert.match(aiFactory(project, ['flow', 'init'], answer('q')), /No file was changed/);
   const stopped = tryAiFactory(project, ['flow', 'init'], answer('7'));
+
   assert.equal(stopped.code, 1);
   assert.match(stopped.output, /The input ended before all questions had an answer\. No file was changed\./);
   assert.deepEqual(snapshot(project), before);
@@ -22,6 +25,7 @@ test('the wizard shows all changes, and writes nothing without an agreement', t 
 
 test('the wizard asks each item, and repeats a question after an incorrect answer', t => {
   const { project } = installExtension(t, 'monorepo');
+
   writeFiles(project, { 'docs/branches.md': 'Our rules.\n' });
   aiFactory(project, ['flow', 'init'], answer(
     'x', 'd',
@@ -40,6 +44,7 @@ test('the wizard asks each item, and repeats a question after an incorrect answe
     '', 'y',
   ));
   const config = readFlow(project);
+
   assert.deepEqual(config.git, {
     flow: 'own', branches: { production: 'release-line', integration: 'work', qa: null }, rules: 'docs/branches.md',
     branch_names: '^task/\\d+$', ticket_case: 'lower', tools: 'builtin', hook_manager: 'auto', host: 'github', push: true, draft_request: true,
@@ -59,6 +64,7 @@ test('the wizard asks each item, and repeats a question after an incorrect answe
   assert.equal(hasFile(project, '.gitignore'), false);
 
   const { agents } = readJson(path.join(project, '.ai-factory.json'));
+
   assert.deepEqual(agents.map(agent => agent.id).toSorted(), ['claude', 'opencode']);
   assert.ok(agents.every(agent => agent.installedSkills.includes('aif-docs') && agent.installedSkills.includes('aif-improve')));
   assert.equal(hasFile(project, '.cursor/skills/aif-plan'), false);
@@ -66,10 +72,13 @@ test('the wizard asks each item, and repeats a question after an incorrect answe
 
 test('a second run changes one item, and keeps the comments and the other parts', t => {
   const { project } = installExtension(t, 'typescript');
+
   aiFactory(project, ['flow', 'init', '--defaults']);
   const own = readProject(project, '.ai-factory/flow.yaml').replace('checks:', '# Our checks\nchecks:');
+
   writeFiles(project, { '.ai-factory/flow.yaml': own, '.gitignore': `own/\n\n${readProject(project, '.gitignore')}` });
   const output = aiFactory(project, ['flow', 'init'], answer('10', 'y', '', 'y'));
+
   assert.doesNotMatch(output, /Run "ai-factory init/);
   assert.equal(readProject(project, '.ai-factory/flow.yaml'), own.replace('tracked: false', 'tracked: true'));
   assert.equal(readProject(project, '.gitignore').trim(), 'own/');

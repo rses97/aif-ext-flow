@@ -9,7 +9,10 @@ export const scriptsFolder = '.ai-factory/extensions/aif-workflow/scripts';
 
 export function findProject() {
   for (let folder = process.cwd(); ; folder = path.dirname(folder)) {
-    if (existsSync(path.join(folder, configFile))) return folder;
+    if (existsSync(path.join(folder, configFile))) {
+      return folder;
+    }
+
     if (folder === path.dirname(folder)) {
       throw new UserError(`${configFile} does not exist in this folder or above it. Run "ai-factory flow init".`);
     }
@@ -29,7 +32,10 @@ export function runScript(run) {
   try {
     run();
   } catch (error) {
-    if (!(error instanceof UserError)) throw error;
+    if (!(error instanceof UserError)) {
+      throw error;
+    }
+
     console.error(error.message);
     process.exitCode = 1;
   }

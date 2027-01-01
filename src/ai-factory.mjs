@@ -24,22 +24,32 @@ export function runAiFactory(project, args, { capture = false } = {}) {
     // Warnings always go to the terminal, so "capture" returns only the normal output.
     stdio: capture ? ['ignore', 'pipe', 'inherit'] : 'inherit',
   });
-  if (result.error) throw result.error;
+
+  if (result.error) {
+    throw result.error;
+  }
+
   if (result.status !== 0) {
     const details = capture ? `\n${result.stdout}` : '';
+
     throw new UserError(`The command "ai-factory ${args.join(' ')}" failed with exit code ${result.status}.${details}`);
   }
+
   return result.stdout ?? '';
 }
 
 export function listAvailableSkills() {
-  if (!existsSync(skillsFolder)) throw new UserError(`The skills of ai-factory are not in ${skillsFolder}.`);
+  if (!existsSync(skillsFolder)) {
+    throw new UserError(`The skills of ai-factory are not in ${skillsFolder}.`);
+  }
+
   return readdirSync(skillsFolder, { withFileTypes: true }).filter(entry => entry.isDirectory()).map(entry => entry.name).sort();
 }
 
 export function readInstallation(project) {
   const { agents } = JSON.parse(readFileSync(path.join(project, '.ai-factory.json'), 'utf8'));
   const available = new Set(listAvailableSkills());
+
   return agents.map(({ id, installedSkills, mcp }) => ({
     id,
     // The extension installs its own skills. "ai-factory init" does not accept their names.
@@ -56,10 +66,18 @@ export function planInstallation(installation, agents, skills) {
   // ai-factory adds this skill itself, because "aif" calls its scripts.
   const wanted = new Set(skills.includes('aif') ? [...skills, 'aif-skill-generator'] : skills);
   const sameSkills = installation.every(agent => agent.skills.length === wanted.size && agent.skills.every(skill => wanted.has(skill)));
-  if (sameAgents && sameSkills) return null;
+
+  if (sameAgents && sameSkills) {
+    return null;
+  }
+
   const args = ['init', '--agents', agents.join(','), '--skills', [...wanted].join(',')];
   // "--mcp" applies to all agents, so only a server that all of them have can stay in the state file.
   const shared = installation[0]?.servers.filter(name => installation.every(agent => agent.servers.includes(name))) ?? [];
-  if (shared.length > 0) args.push('--mcp', shared.map(name => serverNames[name] ?? name).join(','));
+
+  if (shared.length > 0) {
+    args.push('--mcp', shared.map(name => serverNames[name] ?? name).join(','));
+  }
+
   return args;
 }

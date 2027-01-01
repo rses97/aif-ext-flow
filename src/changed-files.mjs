@@ -13,13 +13,21 @@ export function listProjectFiles(project, folder = '.') {
 function findBase(project, settings, wanted) {
   const { production, integration } = settings.branches;
   const names = wanted ? [wanted] : settings.flow === 'simple' ? [production] : [integration, production];
+
   for (const name of names) {
     for (const ref of [`refs/remotes/origin/${name}`, `refs/heads/${name}`, ...(wanted ? [name] : [])]) {
       const commit = findCommit(project, ref);
-      if (commit) return { name: ref.replace(/^refs\/(remotes|heads)\//, ''), commit };
+
+      if (commit) {
+        return { name: ref.replace(/^refs\/(remotes|heads)\//, ''), commit };
+      }
     }
   }
-  if (wanted) throw new UserError(`The base "${wanted}" does not exist.`);
+
+  if (wanted) {
+    throw new UserError(`The base "${wanted}" does not exist.`);
+  }
+
   return null;
 }
 
@@ -28,12 +36,22 @@ export function findChangedFiles(project, settings, wanted) {
   if (readGit(project, ['rev-parse', '--git-dir']) === null) {
     throw new UserError('The project is not a Git repository, so the changed files are unknown. Give the paths, for example "src/file".');
   }
+
   const base = findBase(project, settings, wanted);
-  if (!findCommit(project, 'HEAD')) return { files: listProjectFiles(project), base: null };
+
+  if (!findCommit(project, 'HEAD')) {
+    return { files: listProjectFiles(project), base: null };
+  }
+
   // A copy of a repository with a short history possibly has no common commit. Then the list is longer than necessary.
   const start = base ? readGit(project, ['merge-base', base.commit, 'HEAD'])?.trim() || base.commit : 'HEAD';
   const changed = readGit(project, ['diff', '--name-only', '-z', '--no-renames', '--no-ext-diff', '--relative', start, '--']);
-  if (changed === null) throw new UserError('"git diff" failed. Make sure that the repository is correct.');
+
+  if (changed === null) {
+    throw new UserError('"git diff" failed. Make sure that the repository is correct.');
+  }
+
   const added = split(readGit(project, ['ls-files', '-z', '--others', '--exclude-standard']));
+
   return { files: [...new Set([...split(changed), ...added])].sort(), base: base?.name ?? null };
 }

@@ -9,9 +9,12 @@ export const contextFile = '.ai-factory/skill-context/global-skill-context.md';
 
 export function installExtension(t, name) {
   const repository = makeRepository(t);
+
   repository.publish();
   const project = initProject(t, name);
+
   aiFactory(project, ['extension', 'add', repository.url]);
+
   return { repository, project };
 }
 
@@ -26,6 +29,7 @@ export const answer = (...answers) => ({ input: `${answers.join('\n')}\n` });
 // The next version changes each kind of part, adds one file, and drops another one.
 export function publishNextVersion({ dir, publish }) {
   const manifest = readJson(path.join(dir, 'extension.json'));
+
   writeFiles(dir, {
     'extension.json': { ...manifest, version: '99.0.0' },
     'templates/agents-block.md': 'New block.\n',
@@ -40,10 +44,12 @@ export function publishNextVersion({ dir, publish }) {
 export function installOldVersion(t, name) {
   const setup = installExtension(t, name);
   const { repository, project } = setup;
+
   writeFiles(repository.dir, { 'old/file.md': 'Old.\n', 'templates/ai-factory/old-rules.md': 'Old rules.\n' });
   repository.publish();
   aiFactory(project, ['extension', 'update', 'aif-workflow', '--force']);
   aiFactory(project, ['flow', 'init', '--defaults']);
   rmSync(path.join(repository.dir, 'templates/ai-factory/old-rules.md'));
+
   return setup;
 }

@@ -12,14 +12,32 @@ const usage = `Usage: node tools.mjs <command>
 
 function run() {
   const { values, positionals } = readArguments({}, usage);
-  if (values.help) return console.log(usage);
+
+  if (values.help) {
+    return console.log(usage);
+  }
+
   const [command] = positionals;
-  if (positionals.length !== 1 || !['install', 'status'].includes(command)) throw new UserError(`The arguments are incorrect.\n\n${usage}`);
+
+  if (positionals.length !== 1 || !['install', 'status'].includes(command)) {
+    throw new UserError(`The arguments are incorrect.\n\n${usage}`);
+  }
+
   const project = findProject();
   const settings = readConfig(project).config.git;
-  if (command === 'install') for (const change of installTools(project, settings)) console.log(change);
+
+  if (command === 'install') {
+    for (const change of installTools(project, settings)) {
+      console.log(change);
+    }
+  }
+
   const problems = findToolProblems(project, settings);
-  if (problems.length > 0) throw new UserError(problems.join('\n'));
+
+  if (problems.length > 0) {
+    throw new UserError(problems.join('\n'));
+  }
+
   return console.log(`The Git tools are ready. "git.tools" is "${settings.tools}".`);
 }
 

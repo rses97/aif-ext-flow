@@ -6,6 +6,9 @@ If the script says that files are not in a commit, a stop possibly interrupted t
 plan. Complete the task and make its commit. Do not stash or delete the changes. If no other task is open, do not start the
 skill. Go to the end of this guide.
 
+If the script says that the plan is possibly old, read the changes in the files that it lists. Correct the open tasks of the
+plan, if they do not agree with the code. Then run `flow.mjs plan <path of the plan>`, also without a correction.
+
 If a task is open, start the skill `aif-implement` with this text. Replace the parts in `<>`:
 
 ```text
@@ -32,7 +35,7 @@ Stop and ask the user when:
 
 - the request or the plan contradicts the code;
 - the work grows to files or results that the plan does not contain. If it is now two or more results that can be merged
-  alone, propose to complete only the first one;
+  alone, propose an epic. If the user accepts, follow `epic-from-task.md` in the folder of this guide;
 - the same check fails again after three different corrections.
 
 If the plan changes, correct the plan file first. Do not change a complete task.

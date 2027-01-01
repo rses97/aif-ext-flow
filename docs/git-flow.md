@@ -92,6 +92,9 @@ the flow `staged`, the expression must also permit your `epic/` names.
 
 ## Work on an epic
 
+`/aif-flow` uses these commands itself, and [How it works](how-it-works.md#epics) describes an epic. Use them yourself only
+when you work without it.
+
 These commands work only in the flow `staged`.
 
 ```sh

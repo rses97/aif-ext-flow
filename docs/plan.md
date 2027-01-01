@@ -113,11 +113,11 @@ These parts have only tests of the script, and no live run:
 
 Goal: a large request becomes features that are planned and delivered in sequence.
 
-- [ ] 6.1 Compare the sources, and ask about contradictions.
-- [ ] 6.2 Cut vertical slices, and write the epic plan with the order and the dependencies.
-- [ ] 6.3 Plan each feature in its own run, and a dependent one only after the merge.
-- [ ] 6.4 Find an old plan by the files that changed after it was written.
-- [ ] 6.5 Change a small task into an epic during the work.
+- [x] 6.1 Compare the sources, and ask about contradictions.
+- [x] 6.2 Cut vertical slices, and write the epic plan with the order and the dependencies.
+- [x] 6.3 Plan each feature in its own run, and a dependent one only after the merge.
+- [x] 6.4 Find an old plan by the files that changed after it was written.
+- [x] 6.5 Change a small task into an epic during the work.
 
 Done when: an epic with three features passes in the monorepo, in `staged` and in `simple`.
 

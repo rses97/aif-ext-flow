@@ -4,10 +4,10 @@ One workflow for AI agents: request → plan → code → check → review → c
 extension of [ai-factory](https://github.com/lee-to/ai-factory) and does not depend on a language, a framework or a
 product.
 
-**Status: 0.5.0, phase 5 of 9.** The extension installs, updates and uninstalls, and a wizard sets up a project. The
+**Status: 0.6.0, phase 6 of 9.** The extension installs, updates and uninstalls, and a wizard sets up a project. The
 agents get the rules, the skills and the checks for the files that they change. Scripts create
-correct branches and examine commit messages. The skill `aif-flow` guides one request from the plan to the commits. Epics,
-releases and the mode without questions come in later versions.
+correct branches and examine commit messages. The skill `aif-flow` guides one request from the plan to the commits. A large
+request becomes an epic with several features. Releases and the mode without questions come in later versions.
 The design is in [docs/design.md](docs/design.md) and the work order is in [docs/plan.md](docs/plan.md).
 
 | Page | Content |
@@ -95,6 +95,7 @@ npm test
 - `git-tools-*.test.mjs` run the same tests for both values of `git.tools`. The packages come from the npm registry.
 - `hooks.test.mjs` and `init-tools.test.mjs` test the Git hook, and a project with its own hook manager.
 - `flow-script.test.mjs` tests the state and the sequence of the steps, and `gate-result.test.mjs` the result of a gate.
+- `epic.test.mjs` tests an epic with three features in the flows `staged` and `simple`.
 - `flow-skill.test.mjs` fails when an upstream skill loses a function that the guides use.
 - `agent-hook.test.mjs` tests the hook in the settings of Claude Code.
 - `config.test.mjs` tests the reader and the writer of `flow.yaml`.

@@ -97,15 +97,16 @@ function getFreshEpic(repository, epicName, base) {
  * @param {object} [options]
  * @param {string} [options.epic] - The epic branch that the feature starts from.
  * @param {string} [options.base] - The base. It is necessary in the flow "own", and not permitted in the other flows.
+ * @param {string[]} [options.openFiles] - Files without a commit that the new branch can take.
  * @returns {string} The result for the user.
  * @throws {UserError} When the name, the working tree or the base is not correct.
  */
-export function startBranch({ settings, repository }, wantedName, { epic: epicName, base: baseName } = {}) {
+export function startBranch({ settings, repository }, wantedName, { epic: epicName, base: baseName, openFiles } = {}) {
   const name = correctTicketCase(wantedName, settings);
 
   assertBaseOption(settings, baseName);
   assertNewName(name, settings, epicName);
-  repository.assertReady();
+  repository.assertReady(openFiles);
   repository.assertFreeName(name);
 
   const shared = getSharedBase(repository, baseName ?? listBaseBranches(settings)[0]);

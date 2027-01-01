@@ -4,8 +4,9 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
+import { readEpicPlan } from '../src/epic-plan.mjs';
 import { MINIMUM_SKILLS } from './support/flow.mjs';
-import { repoRoot } from './support/sandbox.mjs';
+import { createTempDir, repoRoot, writeFiles } from './support/sandbox.mjs';
 
 const EXTENSION_FOLDER = '.ai-factory/extensions/aif-workflow/';
 const read = file => readFileSync(path.join(repoRoot, file), 'utf8');
@@ -51,4 +52,17 @@ test('the main file of the skill is short', () => {
   for (const page of pages) {
     assert.ok(read(page).split('\n').length <= 100, page);
   }
+});
+
+test('the script accepts the form of an epic plan that the guide shows', t => {
+  const [, form] = /```markdown\n([\s\S]*?)```/.exec(read('guides/flow/epic-plan.md'));
+  const project = createTempDir(t);
+  // The second feature is not complete in the guide.
+  const text = form.replace('`feature/<text>`', '`feature/one`').replaceAll('<text>', 'two').replace('...\n', '- Result: a\n- Check: b\n');
+
+  writeFiles(project, { 'epic.md': text });
+  const { branch, features } = readEpicPlan(project, 'epic.md', { flow: 'staged', branch_names: 'conventional', ticket_case: 'lower' });
+
+  assert.equal(branch, 'epic/two');
+  assert.deepEqual(features.map(({ dependsOn }) => dependsOn), [[], [1]]);
 });

@@ -31,7 +31,7 @@ the review did not examine it. Then run `FLOW next`.
 1. If the script says that push is permitted, push the branch: `git push --set-upstream origin <branch>`. Never push a
    shared branch. If a draft merge request is also permitted, create one with `gh` or `glab`. Its target is the base of the
    branch.
-2. Run `FLOW close`.
+2. Run `FLOW close`. For a feature of an epic, the output shows the next step of the epic. Do part 3 first.
 3. Tell the user:
    - the result, and how the user can see it;
    - the commits and the branch, and each commit that the review did not examine;

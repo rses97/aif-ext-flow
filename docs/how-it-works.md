@@ -9,10 +9,11 @@ the work of each step. A script keeps the state, so you can stop at any time and
 | --- | --- |
 | `/aif-flow <request>` | starts a request. The agent proposes the size and the branch, and asks you one time |
 | `/aif-flow single <request>` | the same, but you decided that it is one plan |
+| `/aif-flow epic <request>` | the same, but you decided that it is an epic |
 | `/aif-flow next` | continues the open work of the selected branch |
 | `/aif-flow` | shows the open work |
 
-The words `epic`, `auto`, `release` and `hotfix` come in a later version. Codex uses `$aif-flow`.
+The words `auto`, `release` and `hotfix` come in a later version. Codex uses `$aif-flow`.
 
 Only you can start the skill. An agent does not start it itself, because the flow is larger than a small question needs.
 
@@ -32,8 +33,7 @@ Only you can start the skill. An agent does not start it itself, because the flo
 
 A bug uses the same steps. Its first task contains a test that fails because of the bug, and the correction.
 
-The size is an **epic** when the request has two or more results that you can check and merge alone. This version cannot
-plan an epic. The agent proposes to start with the first result.
+The size is an [epic](#epics) when the request has two or more results that you can check and merge alone.
 
 ## The gates
 
@@ -63,11 +63,39 @@ commit. The commits of the tasks already exist. After a stop, the script continu
 
 A change that these steps make does not go to the review.
 
+## Epics
+
+An epic is a plan that cuts a large request into features. Each feature is a result that you can see, check and merge
+alone. It then has the same steps as each other request, with its own plan.
+
+1. The agent compares your sources, for example the specification and the prototype, and asks you about contradictions.
+2. It writes the epic plan `epic-<text>.md` in the folder of the plans: the features, their sequence and their
+   dependencies. You accept it.
+3. It does one feature at a time. The plan of a feature is written only when the feature starts, because the code is
+   different then. A feature that depends on a different one starts only after the merge.
+4. At the end, it compares your original request with the code, and runs all checks.
+
+| | `staged` | `simple` |
+| --- | --- | --- |
+| Branch of the epic | `epic/<text>` | none, the epic is only a plan |
+| A feature starts from | the epic branch | the main branch |
+| Merge of a feature | the agent does it on your computer, as one commit, after your agreement | you do it, for example with a pull request |
+| At the end | you merge the epic branch into the integration branch | nothing, all features are in the main branch |
+
+**How the script finds a merge.** In `simple`, it reads the main branch in `origin`. It finds a merge commit, one commit for
+the complete branch, and new commits. If a later change of the same lines hides the merge, the agent uses `merged <number>`.
+This search needs Git 2.38 or later.
+
+**Old plans.** When a different feature or person changes a file that a plan names, the script shows this file. The agent
+then compares the plan with the code before it continues.
+
+**When a small task grows,** the agent stops and proposes an epic. The existing branch becomes its first feature.
+
 ## State and continuation
 
 The file `.ai-factory/flow-state.json` contains the open work of this computer, one record for each branch: the request,
-the start commit, the path of the plan, the results of the gates, and the number of complete `finish` steps. Git ignores
-it.
+the start commit, the path of the plan, the results of the gates, and the number of complete `finish` steps. For an epic, it
+contains the features that are complete or merged. Git ignores it.
 
 The next step is not in the file. The script finds it from the plan, the commits and the results, so a stop cannot make
 it incorrect. At most one task is not complete after a stop.
@@ -84,6 +112,10 @@ node .ai-factory/extensions/aif-workflow/scripts/flow.mjs next
 | `gate verify`, `gate review` | records the block `aif-gate-result` from the standard input |
 | `finish`, `finish --done` | does the steps from `finish` |
 | `close` | ends the complete work |
+| `epic <file>` | records the plan of an epic, also after a change of the plan |
+| `feature`, `feature <number>` | creates the branch of a feature, and records its work |
+| `merged <number>` | records a merge that the script did not find |
+| `close --epic <file>` | ends the epic. The plan, the branches and the commits stay |
 | `close --unfinished` | deletes the record of work that you do not want to continue. The branch and its commits stay |
 
 - To work on a second request, start it. It gets its own branch and its own record. Commit or stash the open files first.

@@ -139,6 +139,15 @@ signal.
 - Plan each feature in its own run. Plan a dependent feature only after the previous one is merged.
 - Before a feature starts, make sure that its plan still agrees with the merged code.
 
+**Epic plan.** It contains only decisions, and not the progress. Thus a merge does not change a file in Git, and this also
+works in `simple`, where nobody can make a commit in the main branch. The progress is in `flow-state.json`.
+
+- The script compares trees to find a merge: when a merge of the feature into the base changes nothing, the base has the
+  feature. This finds each type of merge, and a deleted branch is no problem.
+- A plan is possibly old when a file that it names changed in the base after the plan was recorded. This is a warning, and
+  the agent decides, because only it can compare the meaning.
+- The numbers of the features are the sequence, so a dependency can only name a smaller number, and a circle is impossible.
+
 **One writer.** One agent writes code, one feature at a time. Each plan task ends with a commit. Thus, when a
 usage limit stops the run, at most one task is not complete.
 

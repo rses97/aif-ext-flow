@@ -227,7 +227,7 @@ test('start needs a clean work branch, and a state file that Git ignores', t => 
 test('each branch has its own work, and the hook is silent without work', t => {
   const project = startWork(t);
 
-  assert.match(flow(project, ['next', '--hook']), /^The branch has open work of "aif-flow"\.[\s\S]*Next step: plan/);
+  assert.match(flow(project, ['next', '--hook']), /^This project has open work of "aif-flow"\.[\s\S]*Next step: plan/);
   git(project, ['switch', '--quiet', 'main']);
   assert.equal(flow(project, ['next', '--hook']), '');
   assert.match(flow(project, ['next']), /Open work on other branches:\n- feature\/export\n/);

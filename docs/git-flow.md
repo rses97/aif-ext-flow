@@ -91,6 +91,8 @@ the flow `staged`, the expression must also permit your `epic/` names.
 
 `node $flow/branch.mjs check` examines the name of the current branch. Give a name to examine a different one.
 
+`node $flow/branch.mjs select <branch>` selects a work branch, and refuses a shared one.
+
 `node $flow/branch.mjs push` pushes the selected work branch, if `git.push` is `true`. It refuses a shared branch, `hotfix/`,
 `release/` and `rc/`.
 

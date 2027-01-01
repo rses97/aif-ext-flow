@@ -216,6 +216,28 @@ export function squashFeature({ project, settings, repository }, name, { into, m
 }
 
 /**
+ * Selects a work branch. An autonomous run uses this, and not "git switch", so it cannot make a commit in a shared branch.
+ * @param {{ settings: object, repository: object }} context
+ * @param {string} name - A branch on this computer.
+ * @returns {string} The result for the user.
+ * @throws {UserError} When the branch is shared or does not exist, or a file is not in a commit.
+ */
+export function selectBranch({ settings, repository }, name) {
+  if (listSharedBranches(settings).includes(name)) {
+    throw new UserError(`"${name}" is a shared branch. The work must stay in its own branch.`);
+  }
+
+  if (!repository.findLocalCommit(name)) {
+    throw new UserError(`The branch "${name}" does not exist on this computer.`);
+  }
+
+  repository.assertReady();
+  repository.select(name);
+
+  return `Selected the branch "${name}".`;
+}
+
+/**
  * Pushes the selected work branch. The function accepts no name, so an agent cannot push a different branch by mistake.
  * @param {{ settings: object, repository: object }} context
  * @returns {string} The result for the user.

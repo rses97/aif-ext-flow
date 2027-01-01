@@ -1,19 +1,20 @@
 // The permission list of Claude Code for an autonomous run. With the permission mode "dontAsk", Claude Code refuses each
 // action that the list does not contain. The list limits mistakes. It is not a sandbox, because a check runs project code.
-import { listSharedBranches } from './branch-names.mjs';
 import { SCRIPTS_FOLDER } from './script.mjs';
 
 /** The start script sets this variable. Then "flow.mjs" refuses the decisions that only the user makes. */
 export const AUTO_VARIABLE = 'AIF_WORKFLOW_AUTO';
 
 const FLOW_SCRIPTS = ['flow', 'branch', 'rules', 'commits'];
-const GIT_COMMANDS = ['add', 'commit', 'switch', 'merge', 'restore --staged', 'status', 'diff', 'log', 'show', 'rev-parse', 'ls-files', 'merge-base', 'blame'];
+const GIT_COMMANDS = ['add', 'commit -m', 'commit --message', 'commit --file', 'commit --amend', 'merge', 'restore --staged', 'status', 'diff', 'log', 'show', 'rev-parse', 'ls-files', 'merge-base', 'blame'];
 // The agent must not change its own limits, or the record of its work.
 const PROTECTED_FILES = ['.ai-factory/flow.yaml', '.ai-factory/flow-state.json', '.ai-factory/flow-files.json', '.ai-factory/extensions/**', '.ai-factory/tools/**'];
 // Git accepts a short form of a long option, so some rules contain only its start. "--output" writes a file.
 const DENIED_GIT = [
   'push *', 'diff *--out*', 'log *--out*', 'show *--out*',
-  'switch -C*', 'switch * -C*', 'switch -f*', 'switch * -f*', 'switch *--forc*', 'switch *--di*', 'commit *--no-v*', 'commit -n*', 'commit * -n*',
+  // "branch.mjs select" replaces these, because it refuses a shared branch.
+  'switch *', 'checkout *',
+  'commit *--no-v*', 'commit * -n*',
 ];
 const REQUEST_COMMANDS = { github: 'gh pr create --draft', gitlab: 'glab mr create --draft' };
 
@@ -52,8 +53,8 @@ export function createPermissions(config) {
       deny: [
         ...PROTECTED_FILES.map(file => `Edit(./${file})`),
         ...DENIED_GIT.map(toGit),
-        ...listSharedBranches(git).map(name => toGit(`switch ${name} *`)),
-        ...(request ? [] : [toBash('gh *'), toBash('glab *')]),
+        // The request must go to the repository of the project.
+        ...(request ? ['--repo', '-R'].map(option => toBash(`${request} *${option}*`)) : [toBash('gh *'), toBash('glab *')]),
         toBash(`node ${SCRIPTS_FOLDER}/release.mjs *`),
       ],
     },

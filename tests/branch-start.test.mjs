@@ -154,3 +154,17 @@ test('a push accepts only the selected work branch, and only with a permission',
   assert.match(runScript(project, 'branch', 'push'), /Pushed the branch "feature\/a"/);
   assert.match(listRemote(), /refs\/heads\/feature\/a$/m);
 });
+
+test('"select" accepts only a work branch on this computer', t => {
+  const project = createProject(t, { flow: 'simple' });
+
+  runScript(project, 'branch', 'start', 'feature/a');
+  runScript(project, 'branch', 'start', 'feature/b');
+  assertRefused(project, ['select', 'main'], /is a shared branch/);
+  assertRefused(project, ['select', 'feature/c'], /does not exist/);
+  assertRefused(project, ['select', '--', '--detach'], /does not exist/);
+  writeFiles(project, { 'file.txt': 'two\n' });
+  assertRefused(project, ['select', 'feature/a'], /not clean/);
+  git(project, ['restore', 'file.txt']);
+  assert.match(runScript(project, 'branch', 'select', 'feature/a'), /Selected the branch "feature\/a"/);
+});

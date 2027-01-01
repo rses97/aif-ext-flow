@@ -49,6 +49,11 @@ export class Repository {
     return this.#call(['rev-parse', 'HEAD']).trim();
   }
 
+  /** @returns {string[]} One line of "git status" for each file that is not in a commit. A new file also counts. */
+  listOpenFiles() {
+    return splitLines(this.#call(['status', '--porcelain']).trimEnd());
+  }
+
   /**
    * A new file also counts, because it can enter a commit of the new branch by accident.
    * @throws {UserError} When the repository has no commit, or a file is not in a commit.
@@ -58,7 +63,7 @@ export class Repository {
       throw new UserError('The project must be a Git repository with one commit or more.');
     }
 
-    const files = splitLines(this.#call(['status', '--porcelain']).trimEnd());
+    const files = this.listOpenFiles();
 
     if (files.length === 0) {
       return;

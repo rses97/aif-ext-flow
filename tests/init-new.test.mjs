@@ -24,6 +24,7 @@ for (const name of PROJECT_NAMES) {
     assert.equal(readProject(project, 'CLAUDE.md'), '@AGENTS.md\n');
     assert.match(readProject(project, 'AGENTS.md'), /aif-workflow:start[\s\S]*flow\.yaml[\s\S]*aif-workflow:end/);
     assert.match(readProject(project, '.gitignore'), /^\/\.ai-factory\/plans\/$/m);
+    assert.match(readProject(project, '.gitignore'), /^\/\.ai-factory\/notes\/$/m);
 
     for (const agent of readJson(path.join(project, '.ai-factory.json')).agents) {
       assert.deepEqual(agent.installedSkills.toSorted(), UPSTREAM_SKILLS.toSorted(), agent.id);

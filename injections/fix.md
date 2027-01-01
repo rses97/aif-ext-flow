@@ -2,6 +2,7 @@
 
 These rules are stronger than the other text of this skill. A rule of the project in
 `.ai-factory/skill-context/aif-fix/SKILL.md` is stronger than these rules.
+Settings that `aif-flow` gives are also stronger.
 
 ### Find the cause first
 

@@ -36,8 +36,8 @@ the project is stronger than a rule in this file.
 A context summary or a new session loses them. Write them down at once: a rejected option and its reason, an instruction of the
 user, a trap, agreed work that is not done, a difference from the plan.
 
-- Write them into `notes/<branch>.md` next to the folder `paths.plans`. Replace each `/` in the name of the branch with `-`. Git
-  ignores this folder. A rule for all later work goes to the rules, and not to the notes.
+- Write them into `.ai-factory/notes/<branch>.md`. Replace each `/` in the name of the branch with `-`. Git ignores this
+  folder. A rule for all later work goes to the rules, and not to the notes.
 - Do not write a secret or the name of a person.
 - When you continue the work on a branch, read its notes first. If the branch has open work, `flow.mjs next` names the file.
 

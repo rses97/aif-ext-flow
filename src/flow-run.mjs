@@ -4,13 +4,13 @@ import { AutoMode } from './auto-mode.mjs';
 import { findNameProblem, isReleaseWork, listBaseBranches, listSharedBranches } from './branch-names.mjs';
 import { readText } from './changes.mjs';
 import { findNextStep, getTaskNumber, listPossibleTasks } from './flow-steps.mjs';
-import { assertStateIgnored, readEpics, readRuns, saveEpic, saveRun } from './flow-state.mjs';
+import { assertStateIgnored, NOTES_FOLDER, readEpics, readRuns, saveEpic, saveRun } from './flow-state.mjs';
 import { GATES, parseGateResult } from './gate-result.mjs';
 import { findChangedPlanFiles } from './plan-age.mjs';
 import { assertPlan, readTasks } from './plan-file.mjs';
 import { Repository } from './repository.mjs';
 import { UserError } from './user-error.mjs';
-import { getNotesFolder, getResearchFolder } from './upstream-paths.mjs';
+import { getResearchFolder } from './upstream-paths.mjs';
 
 const BRANCH_SCRIPT = 'branch.mjs start <type>/<text>';
 
@@ -43,7 +43,7 @@ export class FlowRun {
 
   /** @returns {string | null} The file with the notes about the selected branch, or null when it does not exist. */
   findNotes() {
-    const file = `${getNotesFolder(this.#project)}/${this.#branch?.replaceAll('/', '-')}.md`;
+    const file = `${NOTES_FOLDER}/${this.#branch?.replaceAll('/', '-')}.md`;
 
     return this.#branch && readText(this.#project, file) !== null ? file : null;
   }

@@ -170,7 +170,8 @@ shows this.
 
 - If `.ai-factory/DESCRIPTION.md` or `.ai-factory/ARCHITECTURE.md` does not exist, start `/aif` one time.
 - Run `node .ai-factory/extensions/aif-workflow/scripts/rules.mjs --check`. It now examines the size of each file that the agents
-  read, and reports old files that are too large. [Customization](customization.md#size-limits) describes what to do.
+  read, and reports old files that are too large. [Customization](customization.md#size-limits) describes what to do. If CI runs
+  this command, it can fail after the update. Correct the files, or increase the limit for now, in the same pull request.
 - If you have the folder `.ai-factory/architecture/`, the rule script now lists its files. Each one needs a header with `when`.
 - The update adds `/.ai-factory/notes/` to the block in `.gitignore`. If this folder exists and is in Git, move its files first.
 - The extension now adds rules to 11 upstream skills, and not to two. Your rules in `skill-context/<skill>/` are still stronger.

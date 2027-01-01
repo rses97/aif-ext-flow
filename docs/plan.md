@@ -207,7 +207,9 @@ Result of the trial runs, with agents of one Claude Code session:
   - Conditions for skills in `flow.yaml`, and one folder `.agents/skills/` for all agents.
   - Rules for 11 upstream skills, and notes about a branch.
   - Left out: rules about one framework or product, the reports about time, and the scripts that need a parser of one language.
-  - Not tested: a live run of `/aif` with the added rules.
+  - A live run of `/aif` in the test monorepo with Claude Code, and then `flow init`: `AGENTS.md` had 638 characters and no folder
+    tree, the rules had conditions, and `rules.mjs --check` found no problem. The run wrote no MCP servers, and proposed two checks.
+  - Not tested with an agent: the rules for the other ten upstream skills.
 - [ ] 9.4 Release 1.0.0 with the release commands of this workflow, after 9.5. Version 0.9.0 is the first release with these
   commands, and it also tests `gh` with the real GitHub.
 - [ ] 9.8 Do these tests after 1.0.0. The user decided on 2027-01-01 that the release does not wait for them:

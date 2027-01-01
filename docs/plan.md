@@ -188,18 +188,22 @@ Result of the trial runs, with agents of one Claude Code session:
   integration branch before the commit of the setup.
 - [x] 9.3 Write the upgrade procedure for a new ai-factory version: `upgrading-ai-factory.md`. No newer version existed, so nobody
   used the procedure yet.
-- [ ] 9.5 Do these tests with the user. They start an agent with its own permissions, or need a program that is not installed:
+- [ ] 9.5 Do these tests before 1.0.0. They start an agent with its own permissions:
   - In Claude Code: start a request with `/aif-flow`, and work until the context summary, to see the hook.
   - In Claude Code: run `auto.mjs start` with a small request, and examine if the permission list is sufficient.
     Look at commands that get their text from a heredoc, for example `branch.mjs commit`, because no test shows that a
     permission accepts them.
-  - In opencode: do one complete request.
-  - In Codex and Cursor: do one complete request, and examine if they read their MCP settings.
 - [x] 9.6 Install all upstream skills in each project, without a question, and add the missing ones in `flow init` and
   `flow update`. The user decided this on 2027-01-01, because a smaller set removes functions of ai-factory.
-- [x] 9.7 Add rules to `aif-explore`, and the skills `lplan` and `grilling` that these rules use. No live run tested them.
+- [x] 9.7 Add rules to `aif-explore`, and the skills `lplan` and `grilling` that these rules use. A live run
+  with Claude Code went from an open question to an accepted list of proposals, and wrote no code. A new session then started
+  `/aif-flow` with the research that was not in a commit: the step `plan` made the commit first, and the plan contains the
+  decisions. Not tested: an interview with `grilling` in this run, and the steps after the plan.
 - [ ] 9.4 Release 1.0.0 with the release commands of this workflow, after 9.5. Version 0.9.0 is the first release with these
   commands, and it also tests `gh` with the real GitHub.
+- [ ] 9.8 Do these tests after 1.0.0. The user decided on 2027-01-01 that the release does not wait for them:
+  - In opencode: do one complete request.
+  - In Codex and Cursor: do one complete request, and examine if they read their MCP settings.
 
 ## Documentation set
 

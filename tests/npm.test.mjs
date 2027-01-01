@@ -109,7 +109,7 @@ test('a version for approval is not public', t => {
   return stageVersion(t);
 });
 
-test('the package contains each licence, and its readme has no private link', () => {
+test('the package contains each licence, and its readme has no link to a file that it does not contain', () => {
   const read = file => readFileSync(path.join(repoRoot, file), 'utf8');
   const notices = read('THIRD-PARTY.md');
   const readme = read('build/package-readme.md');
@@ -128,6 +128,7 @@ test('the package contains each licence, and its readme has no private link', ()
   assert.deepEqual(skills.toSorted(), ['skills/grilling', 'skills/lplan']);
   assert.ok(notices.includes(`[yaml](https://github.com/eemeli/yaml) ${devDependencies.yaml} |`));
   assert.ok(readme.includes(`ai-factory@${devDependencies['ai-factory']}\n`));
-  assert.doesNotMatch(readme, /rses97|\]\(docs\//);
+  assert.match(readme, /\]\(https:\/\/github\.com\/rses97\/aif-ext-flow\)/);
+  assert.doesNotMatch(readme, /\]\(docs\//);
   assert.deepEqual(findNames(readme), []);
 });

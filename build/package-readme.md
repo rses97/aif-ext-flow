@@ -40,6 +40,10 @@ ai-factory extension remove aif-ext-flow
 
 An update shows all changes, and asks before it writes.
 
+## Documentation
+
+The [repository](https://github.com/rses97/aif-ext-flow) contains the full documentation and the source code.
+
 ## Licence
 
 MIT. The package also contains parts of other authors with their own licences. `THIRD-PARTY.md` lists them.

@@ -333,10 +333,15 @@ test('an agent can delete only a file of the project that Git can restore', t =>
   const outside = createTempDir(t);
 
   writeFiles(outside, { 'other.txt': 'x\n' });
-  writeFiles(project, { 'src/new.txt': 'x\n' });
+  const protectedFiles = ['.husky/pre-commit', '.mcp.json', 'lefthook.yml', 'sub/.claude/settings.json', '.Agents/skills/a/SKILL.md', 'own-hooks/pre-commit'];
+
+  writeFiles(project, { 'src/new.txt': 'x\n', ...Object.fromEntries(protectedFiles.map(file => [file, 'x\n'])) });
+  // Git follows the link, so the real folder is protected.
+  symlinkSync('own-hooks', path.join(project, 'hooks-link'));
+  git(project, ['config', 'core.hooksPath', 'hooks-link']);
   symlinkSync(outside, path.join(project, 'link'));
 
-  for (const file of ['.ai-factory/flow.yaml', 'src/../.ai-factory/flow.yaml', '.git/HEAD', 'src', '.', path.join(outside, 'other.txt'), 'link/other.txt']) {
+  for (const file of ['.ai-factory/flow.yaml', 'src/../.ai-factory/flow.yaml', '.git/HEAD', 'src', '.', path.join(outside, 'other.txt'), 'link/other.txt', ...protectedFiles]) {
     assertRefused(project, ['remove', file], /is not a file that this command can delete/);
   }
 
@@ -393,6 +398,9 @@ test('the start command gives the prompt, the permission list and the budget', {
 
   assert.deepEqual(args.slice(0, 5), ['--print', '/aif-flow auto Add "an export"; $(now)', '--permission-mode', 'dontAsk', '--settings']);
   assert.deepEqual(JSON.parse(args[5]), JSON.parse(auto('permissions').output));
+  writeFiles(project, { 'own-hooks/pre-commit': 'x\n' });
+  git(project, ['config', 'core.hooksPath', 'own-hooks']);
+  assert.ok(JSON.parse(auto('permissions').output).permissions.deny.includes('Edit(./own-hooks/**)'));
   assert.deepEqual(args.slice(6), ['--max-budget-usd', '2.5', '1']);
 
   const stopped = auto('next');

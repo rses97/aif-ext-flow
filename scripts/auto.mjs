@@ -2,6 +2,7 @@
 import { spawnSync } from 'node:child_process';
 import { AUTO_VARIABLE, createPermissions, listOpenChecks } from '../src/auto-permissions.mjs';
 import { readConfig } from '../src/config.mjs';
+import { findOwnHooksFolder } from '../src/hooks.mjs';
 import { formatJson } from '../src/json-text.mjs';
 import { findProject, readArguments, runScript } from '../src/script.mjs';
 import { UserError } from '../src/user-error.mjs';
@@ -22,13 +23,14 @@ const PROMPTS = { start: request => `/aif-flow auto ${request}`, next: () => '/a
 /**
  * @param {string} prompt
  * @param {object} config - The values of flow.yaml.
+ * @param {object} permissions - The result of "createPermissions".
  * @returns {string[]} The arguments for the program "claude".
  */
-function createArguments(prompt, config) {
+function createArguments(prompt, config, permissions) {
   const { budget } = config.auto;
 
   return [
-    '--print', prompt, '--permission-mode', 'dontAsk', '--settings', JSON.stringify(createPermissions(config)),
+    '--print', prompt, '--permission-mode', 'dontAsk', '--settings', JSON.stringify(permissions),
     ...(budget ? ['--max-budget-usd', String(budget)] : []),
   ];
 }
@@ -64,9 +66,10 @@ function run() {
 
   const project = findProject();
   const { config } = readConfig(project);
+  const permissions = createPermissions(config, findOwnHooksFolder(project));
 
   if (name === 'permissions') {
-    return console.log(formatJson(createPermissions(config)).trimEnd());
+    return console.log(formatJson(permissions).trimEnd());
   }
 
   if (config.auto === 'off') {
@@ -77,7 +80,7 @@ function run() {
     console.error(`Claude Code will refuse the check "${command}", because a permission cannot contain "*". Put the command into a script or a build file, and name this in "checks".`);
   }
 
-  return startClaude(project, createArguments(PROMPTS[name](request), config));
+  return startClaude(project, createArguments(PROMPTS[name](request), config, permissions));
 }
 
 runScript(run);

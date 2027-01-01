@@ -55,7 +55,7 @@ for (const [flow, base] of [['staged', 'integration'], ['simple', 'main']]) {
 
     refuse('feature/New_Page', /must contain only lowercase letters/);
     refuse('new-page', /must start with a type/);
-    refuse('hotfix/crash', /does not start a release or a hotfix/);
+    refuse('hotfix/crash', /A person starts a release or a hotfix/);
 
     writeFiles(project, { 'new.txt': 'x\n' });
     refuse('feature/a', /working tree is not clean[\s\S]*\?\? new\.txt/);

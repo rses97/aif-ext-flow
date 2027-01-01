@@ -139,6 +139,7 @@ export const SCHEMA = group({
     run: text({ fallback: null }),
     instruction: text({ fallback: null }),
   })),
+  release: group({ version_files: list(text({ problem: findPathProblem })) }),
   auto: group({
     fix_rounds: { type: 'number', whole: true, fallback: 3 },
     budget: { type: 'number', nullable: true, fallback: null },

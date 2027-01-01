@@ -25,7 +25,7 @@ scripts do not create a shared branch. If `integration` does not exist, a person
 ### `staged`
 
 ```text
-production   ──────────────────────────────── releases and hotfixes only
+production   ──────────────────────────────── releases and hotfixes only, see releasing.md
 integration  ──┬────────────────┬──────────── accepted work
 feature/a      └── commits ── merge request
 epic/orders    ──┬──────────────┬──────────── an epic, from integration
@@ -45,7 +45,7 @@ feature/b        └── commits ── one commit
 ### `own`
 
 - Write your rules in the file `git.rules`. `start` needs `--base`, because the script does not know your base.
-- The epic commands do not work.
+- The epic commands and the release commands do not work.
 
 ## Start a branch
 
@@ -70,7 +70,7 @@ The script refuses these states, and then it changes no branch:
 
 - If the local base is only older than `origin`, there is no problem, because the script uses `origin`.
 - Without a remote with the name `origin`, the script uses the local base.
-- `start` does not accept `hotfix/`, `release/` and `rc/` in this version.
+- `start` does not accept `hotfix/`, `release/` and `rc/`. [Releasing](releasing.md) describes the commands for them.
 - If the Git tools are not installed, `start` creates the branch and shows a message.
 
 ## Branch names
@@ -147,9 +147,9 @@ The export used the order of the database.
 
 | `git.tools` | What examines a message | Size on each computer |
 | --- | --- | --- |
-| `packages` | commitlint, with lefthook for the Git hook | about 45 MB in `.ai-factory/tools/node_modules/` |
-| `builtin` | a script of the extension, with only the rules above | none |
-| `own`, `none` | nothing from the extension | none |
+| `packages` | commitlint, with lefthook for the Git hook. release-it writes the changelog | about 80 MB in `.ai-factory/tools/node_modules/` |
+| `builtin` | a script of the extension, with only the rules above. It also writes the changelog | none |
+| `own`, `none` | nothing from the extension. Its script writes the changelog, if you use the release commands | none |
 
 With `packages`, you can add rules in `.ai-factory/tools/commitlint.config.mjs`. The file then belongs to the project, and
 an update does not change it. You can also add your own hooks to `lefthook.yml`, outside the marked block. The packages

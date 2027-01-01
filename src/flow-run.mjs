@@ -1,6 +1,6 @@
 // The work of one branch in "aif-flow": records the facts, and refuses a step when the previous one is not complete.
 import { spawnSync } from 'node:child_process';
-import { findNameProblem, listBaseBranches, listSharedBranches } from './branch-names.mjs';
+import { findNameProblem, isReleaseWork, listBaseBranches, listSharedBranches } from './branch-names.mjs';
 import { readText } from './changes.mjs';
 import { findNextStep } from './flow-steps.mjs';
 import { assertStateIgnored, readEpics, readRuns, saveEpic, saveRun } from './flow-state.mjs';
@@ -181,7 +181,12 @@ export class FlowRun {
       return this.#repository.findLocalCommit(this.#run.epic.branch);
     }
 
-    return settings.flow === 'own' ? null : this.#repository.listKnownCommits(listBaseBranches(settings)[0])[0] ?? null;
+    return settings.flow === 'own' ? null : this.#repository.listKnownCommits(this.#getBaseName(settings))[0] ?? null;
+  }
+
+  // A hotfix starts from the released work.
+  #getBaseName(settings) {
+    return isReleaseWork(this.#branch) ? settings.branches.production : listBaseBranches(settings)[0];
   }
 
   // A change is important only before the code of the plan is complete.

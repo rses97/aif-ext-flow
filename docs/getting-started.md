@@ -130,6 +130,9 @@ ai-factory flow update
 If the update changes the packages in `.ai-factory/tools/`, each developer must install the Git tools again. The command
 shows this.
 
+**From version 0.6.0:** with `git.tools: packages`, the update adds release-it to `.ai-factory/tools/`. Before the first release,
+write `release.version_files` into `flow.yaml`. [Releasing](releasing.md#before-the-first-release) describes this.
+
 **From version 0.4.0:** the update adds a hook to `.claude/settings.json`, if you use Claude Code, and one line to the block in
 `.gitignore`. Commit both changes before you start `/aif-flow`.
 

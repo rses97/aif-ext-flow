@@ -10,7 +10,7 @@ extension does not change it. Commit it, so all developers and agents use the sa
 - `.ai-factory/config.yaml` is a different file. It contains the settings of ai-factory, for example the language and the
   folders for plans.
 
-**Version 0.6.0 only records some settings.** The scripts that use them come in later versions. The column "Used" shows
+**Version 0.7.0 only records some settings.** The scripts that use them come in later versions. The column "Used" shows
 this:
 
 - "yes": a command or a script uses the setting.
@@ -141,6 +141,13 @@ After a change by hand, run `ai-factory flow init`, or `ai-factory flow update -
 | `finish[].instruction` | An instruction for the agent. | | agents |
 
 Each step contains `run` or `instruction`, but not both.
+
+## `release`
+
+| Key | Description | Default | Used |
+| --- | --- | --- | --- |
+| `release` | The settings of the release commands. | | yes |
+| `release.version_files` | The files that get the version in a release, relative to the root folder. [Releasing](releasing.md#before-the-first-release) describes the form of their lines. | empty | yes |
 
 ## `auto`
 

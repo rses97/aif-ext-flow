@@ -2,6 +2,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import { listCommits } from './commit-log.mjs';
 import { callGit, findCommit } from './git.mjs';
 import { hasGitTools, INSTALL_COMMAND, TOOLS_FOLDER } from './tools.mjs';
 import { UserError } from './user-error.mjs';
@@ -15,6 +16,9 @@ const AUTOMATIC_MESSAGES = [
   /^Automatic merge/, /^Auto-merged .+ into /, /^(Revert|Reapply) /, /^(amend|fixup|squash)!/, /^v?\d+\.\d+\.\d+(-[\w.-]+)?$/,
 ];
 
+/** @type {(header: string) => boolean} */
+export const isAutomaticMessage = header => AUTOMATIC_MESSAGES.some(pattern => pattern.test(header));
+
 function findRuleViolations(message) {
   const [header, second = ''] = message.split('\n');
 
@@ -22,7 +26,7 @@ function findRuleViolations(message) {
     return ['The message is empty.'];
   }
 
-  if (AUTOMATIC_MESSAGES.some(pattern => pattern.test(header))) {
+  if (isAutomaticMessage(header)) {
     return [];
   }
 
@@ -125,18 +129,6 @@ export function cleanMessage(project, text) {
   return callGit(project, ['stripspace', '--strip-comments'], { input: message });
 }
 
-function listCommits(project, start) {
-  return callGit(project, ['log', '--format=%H%n%B%x00', `${start}..HEAD`])
-    .split('\0')
-    .map(text => text.trimStart())
-    .filter(Boolean)
-    .map(text => {
-      const [hash, ...lines] = text.split('\n');
-
-      return { hash, message: lines.join('\n') };
-    });
-}
-
 /**
  * Examines the commits that are in HEAD and not in "from".
  * @param {string} project - The root folder of the project.
@@ -152,7 +144,7 @@ export function findRangeProblems(project, settings, from) {
     throw new UserError(`The commit "${from}" does not exist. In CI, get the full history of the repository.`);
   }
 
-  const commits = listCommits(project, start);
+  const commits = listCommits(project, start, 'HEAD');
 
   if (commits.length === 0) {
     return { count: 0, problems: null };

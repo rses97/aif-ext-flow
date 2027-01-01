@@ -25,8 +25,14 @@ function assertEpicFlow({ flow }) {
   }
 }
 
-// Accepted work comes to a shared branch through "origin", so a local commit in it is a mistake.
-function getSharedBase(repository, name) {
+/**
+ * Accepted work comes to a shared branch through "origin", so a local commit in it is a mistake.
+ * @param {import('./repository.mjs').Repository} repository
+ * @param {string} name - A shared branch.
+ * @returns {object} The result of "findNewest".
+ * @throws {UserError} When the branch does not exist, or has a commit that "origin" does not have.
+ */
+export function getSharedBase(repository, name) {
   const base = repository.findNewest(name);
 
   if (!base) {
@@ -76,7 +82,7 @@ function assertNewName(name, settings, epicName) {
   assertName(name, settings);
 
   if (settings.flow !== 'own' && isReleaseWork(name)) {
-    throw new UserError('This version does not start a release or a hotfix. A person does this work.');
+    throw new UserError('A person starts a release or a hotfix with "release.mjs start" or "release.mjs hotfix <text>".');
   }
 }
 

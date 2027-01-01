@@ -1,12 +1,10 @@
 // The branches of a repository, on this computer and in "origin". The class reads "origin" one time, and only when necessary.
-import { callGit, findCommit, readGit, runGit } from './git.mjs';
+import { callGit, findCommit, readGit, runGit, splitLines } from './git.mjs';
 import { UserError } from './user-error.mjs';
 
 const MAX_SHOWN_FILES = 10;
 const LOCAL_PREFIX = 'refs/heads/';
 const REMOTE_PREFIX = 'refs/remotes/origin/';
-
-const splitLines = text => text.split('\n').filter(Boolean);
 
 const parseBranches = (text, prefix) => new Map(splitLines(text).map(line => {
   const [commit, ref] = line.split(/\s+/);

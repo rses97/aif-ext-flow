@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1 (2027-01-02)
+
+### Bug Fixes
+
+* link the full documentation from the page of the package (7e73a50)
+
 ## 1.1.0 (2027-01-01)
 
 ### Features

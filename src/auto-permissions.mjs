@@ -1,19 +1,27 @@
 // The permission list of Claude Code for an autonomous run. With the permission mode "dontAsk", Claude Code refuses each
 // action that the list does not contain. The list limits mistakes. It is not a sandbox, because a check runs project code.
+import { HOOK_FILES } from './hooks.mjs';
+import { MCP_FILES } from './mcp.mjs';
 import { SCRIPTS_FOLDER } from './script.mjs';
 
 /** The start script sets this variable. Then "flow.mjs" refuses the decisions that only the user makes. */
 export const AUTO_VARIABLE = 'AIF_WORKFLOW_AUTO';
 
 const FLOW_SCRIPTS = ['flow', 'branch', 'rules', 'commits'];
-const GIT_COMMANDS = ['add', 'merge', 'restore --staged', 'status', 'diff', 'log', 'show', 'rev-parse', 'ls-files', 'merge-base', 'blame'];
-// The agent must not change its own limits, or the record of its work.
-const PROTECTED_FILES = ['.ai-factory/flow.yaml', '.ai-factory/flow-state.json', '.ai-factory/flow-files.json', '.ai-factory/extensions/**', '.ai-factory/tools/**'];
+const GIT_COMMANDS = ['add', 'merge', 'status', 'diff', 'log', 'show', 'rev-parse', 'ls-files', 'merge-base', 'blame'];
+const PROTECTED_FILES = [
+  // The agent must not change its own limits, or the record of its work.
+  '.ai-factory/flow.yaml', '.ai-factory/flow-state.json', '.ai-factory/flow-files.json', '.ai-factory/extensions/**', '.ai-factory/tools/**',
+  // These files give permissions, or start programs without a question, also after this run. A skill can do both.
+  '**/.claude/**', '**/.agents/**', '**/.opencode/**', '**/.codex/**', '**/.cursor/**', 'opencode.jsonc', '.git/**',
+  ...HOOK_FILES,
+  ...MCP_FILES,
+];
 // Git accepts a short form of a long option, so some rules contain only its start. "--output" writes a file.
 const DENIED_GIT = [
   'push *', 'diff *--out*', 'log *--out*', 'show *--out*',
-  // "branch.mjs" replaces these. It refuses a shared branch, and it cannot skip a hook.
-  'switch *', 'checkout *', 'commit *', 'merge *--no-v*',
+  // "branch.mjs" replaces these. It refuses a shared branch, and it cannot skip a hook or delete a change.
+  'switch *', 'checkout *', 'commit *', 'restore *', 'merge *--no-v*',
 ];
 
 const toBash = command => `Bash(${command})`;

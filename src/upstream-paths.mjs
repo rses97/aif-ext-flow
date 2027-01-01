@@ -27,14 +27,6 @@ export function readUpstreamPaths(project) {
 }
 
 /**
- * @param {string} project - The root folder of the project.
- * @returns {string} The folder with one file of notes for each branch, relative to the root folder.
- */
-export function getNotesFolder(project) {
-  return path.posix.join(path.posix.dirname(readUpstreamPaths(project).plans.replace(/\/$/, '')), 'notes');
-}
-
-/**
  * @param {string} architecture - The path of the file about the architecture, from "readUpstreamPaths".
  * @returns {string} The folder with one file for each topic of the architecture, relative to the root folder.
  */

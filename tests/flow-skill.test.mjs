@@ -5,7 +5,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { readEpicPlan } from '../src/epic-plan.mjs';
-import { MINIMUM_SKILLS } from './support/flow.mjs';
+import { UPSTREAM_SKILLS } from './support/flow.mjs';
 import { createTempDir, repoRoot, writeFiles } from './support/sandbox.mjs';
 
 const EXTENSION_FOLDER = '.ai-factory/extensions/aif-workflow/';
@@ -34,7 +34,7 @@ test('the gate contract has the version that the script reads', () => {
   assert.match(contract, /Orchestrators must parse the last `aif-gate-result` fenced block/);
 });
 
-test('the guides name only files and minimum skills that exist', () => {
+test('the guides name only files and skills that exist', () => {
   for (const page of pages) {
     const text = read(page);
 
@@ -43,7 +43,7 @@ test('the guides name only files and minimum skills that exist', () => {
     }
 
     for (const [, skill] of text.matchAll(/skills? [`"](aif-[a-z-]+)[`"]/g)) {
-      assert.ok(skill === 'aif-flow' || MINIMUM_SKILLS.includes(skill), `${page}: ${skill}`);
+      assert.ok(skill === 'aif-flow' || UPSTREAM_SKILLS.includes(skill), `${page}: ${skill}`);
     }
   }
 });

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test } from 'node:test';
-import { hasFile, installExtension, MINIMUM_SKILLS, readFlow, readProject } from './support/flow.mjs';
+import { hasFile, installExtension, readFlow, readProject, UPSTREAM_SKILLS } from './support/flow.mjs';
 import { aiFactory, PROJECT_NAMES, readJson, snapshot, tryNode } from './support/sandbox.mjs';
 
 const expectedChecks = {
@@ -26,10 +26,10 @@ for (const name of PROJECT_NAMES) {
     assert.match(readProject(project, '.gitignore'), /^\/\.ai-factory\/plans\/$/m);
 
     for (const agent of readJson(path.join(project, '.ai-factory.json')).agents) {
-      assert.deepEqual(agent.installedSkills.toSorted(), MINIMUM_SKILLS.toSorted(), agent.id);
+      assert.deepEqual(agent.installedSkills.toSorted(), UPSTREAM_SKILLS.toSorted(), agent.id);
 
       // ai-factory does not record the skills of an extension.
-      for (const skill of [...MINIMUM_SKILLS, 'aif-flow']) {
+      for (const skill of [...UPSTREAM_SKILLS, 'aif-flow']) {
         assert.ok(hasFile(project, path.join(agent.skillsDir, skill, 'SKILL.md')));
       }
 

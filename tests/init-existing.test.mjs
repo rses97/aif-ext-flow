@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { CONTEXT_FILE, installExtension, MINIMUM_SKILLS, readFlow, readParts, readProject } from './support/flow.mjs';
+import { CONTEXT_FILE, installExtension, readFlow, readParts, readProject, UPSTREAM_SKILLS } from './support/flow.mjs';
 import { aiFactory, git, createTempDir, readJson, snapshot, tryAiFactory, writeFiles } from './support/sandbox.mjs';
 
 test('init keeps all text of an existing project', t => {
@@ -59,14 +59,14 @@ test('init reads the host, the main branch and the package manager from the proj
   assert.deepEqual(checks, [{ name: 'lint', run: 'pnpm run lint', proves: 'style' }]);
 });
 
-test('init keeps the other skills and the MCP servers of the project', t => {
+test('init adds the missing upstream skills, and keeps the MCP servers of the project', t => {
   const { project } = installExtension(t, 'empty');
 
   aiFactory(project, ['init', '--agents', 'claude,cursor', '--skills', 'aif-plan,aif-docs', '--mcp', 'playwright,chrome-devtools']);
   aiFactory(project, ['flow', 'init', '--defaults']);
 
   for (const { id, installedSkills, mcp } of readJson(path.join(project, '.ai-factory.json')).agents) {
-    assert.deepEqual(installedSkills.toSorted(), ['aif-docs', ...MINIMUM_SKILLS].toSorted(), id);
+    assert.deepEqual(installedSkills.toSorted(), UPSTREAM_SKILLS.toSorted(), id);
     assert.deepEqual([mcp.playwright, mcp.chromeDevtools, mcp.github], [true, true, false], id);
   }
 });

@@ -34,13 +34,13 @@ Run these commands in the root folder of your project:
 
 ```sh
 npm install --global ai-factory@2.25.0
-ai-factory init --agents claude --skills aif-plan,aif-implement,aif-verify,aif-review,aif-commit,aif-fix --config
+ai-factory init --agents claude --config
 ai-factory extension add "https://github.com/rses97/aif-workflow.git#dist"
 ai-factory flow init
 ```
 
-If the project already uses ai-factory, do not run `ai-factory init` again. The last command shows all changes before it
-writes. [Getting started](docs/getting-started.md) describes each step.
+If the project already uses ai-factory, do not run `ai-factory init` again. The last command installs the upstream skills
+that the project does not have, and shows all changes before it writes. [Getting started](docs/getting-started.md) describes each step.
 
 The branch `dist` contains only the files of the extension. Without `#dist`, ai-factory copies the full repository into
 your project, with the documentation and the tests. Later updates use the same branch.
@@ -56,7 +56,8 @@ ai-factory flow update
 ```
 
 This installs the newest version, and then updates the files of the extension in the project. It asks before it
-replaces a file that you changed, and it never changes `flow.yaml` or your rules.
+replaces a file that you changed, and it never changes `flow.yaml` or your rules. If the project does not have all upstream
+skills, the update installs all of them again, and this replaces your changes in their files.
 
 ## Remove
 
@@ -107,7 +108,6 @@ npm test
 - `agent-hook.test.mjs` tests the hook in the settings of Claude Code.
 - `config.test.mjs` tests the reader and the writer of `flow.yaml`.
 - `documentation.test.mjs` fails when a key or a question has no description.
-- `minimum-skills.test.mjs` fails when an upstream skill gets a new dependency.
 - `publish.test.mjs` makes sure that `dist` contains only the files of the extension.
 - `upstream.test.mjs` shows that ai-factory has the functions that the design needs.
 - `core.test.mjs` finds names of frameworks, languages, trackers and companies in the core. The list is in

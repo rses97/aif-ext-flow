@@ -1,9 +1,9 @@
-import { existsSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { parseConfig } from '../../src/config.mjs';
-import { aiFactory, initProject, createRepository, readJson, writeFiles } from './sandbox.mjs';
+import { aiFactory, initProject, createRepository, readJson, repoRoot, writeFiles } from './sandbox.mjs';
 
-export const MINIMUM_SKILLS = ['aif-plan', 'aif-implement', 'aif-verify', 'aif-review', 'aif-commit', 'aif-fix'];
+export const UPSTREAM_SKILLS = readdirSync(path.join(repoRoot, 'node_modules/ai-factory/skills'));
 
 export const CONTEXT_FILE = '.ai-factory/skill-context/global-skill-context.md';
 

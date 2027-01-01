@@ -13,10 +13,10 @@ test('the wizard shows all changes, and writes nothing without an agreement', t 
     assert.ok(refused.includes(`Create ${file}\n`), file);
   }
 
-  assert.match(refused, /Run "ai-factory init --agents .* --skills aif-plan,/);
+  assert.match(refused, /Run "ai-factory init --agents [a-z,]+"\n/);
   assert.match(refused, /No file was changed/);
   assert.match(aiFactory(project, ['flow', 'init'], toAnswers('q')), /No file was changed/);
-  const stopped = tryAiFactory(project, ['flow', 'init'], toAnswers('7'));
+  const stopped = tryAiFactory(project, ['flow', 'init'], toAnswers('6'));
 
   assert.equal(stopped.code, 1);
   assert.match(stopped.output, /The input ended before all questions had an answer\. No file was changed\./);
@@ -30,7 +30,6 @@ test('the wizard asks each item, and repeats a question after an incorrect answe
   aiFactory(project, ['flow', 'init'], toAnswers(
     'x', 'd',
     '9', '1,2',
-    '3', 'aif-unknown', 'aif-docs, aif-improve',
     '3', 'a b', 'release-line', 'release-line', 'work', '-', 'missing.md', 'docs/branches.md',
     '2', '(', '^task/\\d+$',
     '2',
@@ -66,7 +65,6 @@ test('the wizard asks each item, and repeats a question after an incorrect answe
   const { agents } = readJson(path.join(project, '.ai-factory.json'));
 
   assert.deepEqual(agents.map(agent => agent.id).toSorted(), ['claude', 'opencode']);
-  assert.ok(agents.every(agent => agent.installedSkills.includes('aif-docs') && agent.installedSkills.includes('aif-improve')));
   assert.equal(hasFile(project, '.cursor/skills/aif-plan'), false);
 });
 
@@ -77,7 +75,7 @@ test('a second run changes one item, and keeps the comments and the other parts'
   const own = readProject(project, '.ai-factory/flow.yaml').replace('checks:', '# Our checks\nchecks:');
 
   writeFiles(project, { '.ai-factory/flow.yaml': own, '.gitignore': `own/\n\n${readProject(project, '.gitignore')}` });
-  const output = aiFactory(project, ['flow', 'init'], toAnswers('10', 'y', '', 'y'));
+  const output = aiFactory(project, ['flow', 'init'], toAnswers('9', 'y', '', 'y'));
 
   assert.doesNotMatch(output, /Run "ai-factory init/);
   assert.equal(readProject(project, '.ai-factory/flow.yaml'), own.replace('tracked: false', 'tracked: true'));

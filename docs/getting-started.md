@@ -9,12 +9,14 @@ Run these commands in the root folder of the project:
 
 ```sh
 npm install --global ai-factory@2.25.0
-ai-factory init --agents claude --skills aif-plan,aif-implement,aif-verify,aif-review,aif-commit,aif-fix --config
+ai-factory init --agents claude --config
 ai-factory extension add "https://github.com/rses97/aif-workflow.git#dist"
 ```
 
+- `ai-factory init` installs all skills of ai-factory. The flow calls only some of them, and you can start each one alone.
 - If the project already uses ai-factory, do not run `ai-factory init` again. A new run replaces your changes in the
-  files of the upstream skills.
+  files of the upstream skills. If the project does not have all upstream skills, `ai-factory flow init` runs it, after you
+  agree.
 - For other agents, use a list, for example `--agents claude,codex`. The names are `claude`, `opencode`, `codex` and
   `cursor`. The wizard can also change this later.
 - The warning "Failed to fetch extension manifest via GitHub API" is normal for a private repository.
@@ -39,7 +41,6 @@ stop before that, no file changes.
 | Question | What it decides | Files |
 | --- | --- | --- |
 | Agents | The programs that get the skills. | the skill folders |
-| Skills | The minimum for the flow, all, or your own list. | the skill folders |
 | Git flow | The branches that work goes through. [Git flow](git-flow.md) describes them. | only `flow.yaml` |
 | Branch names | The rule for the name of a new branch. | only `flow.yaml` |
 | Git tools | The tools for commit messages. If the project has a hook manager, the wizard asks if it stays. | `.ai-factory/tools/` and `lefthook.yml` for `packages`, and only `flow.yaml` for the others |
@@ -63,7 +64,8 @@ The wizard finds commands only in `package.json` and `composer.json`. For other 
 ai-factory flow init --defaults
 ```
 
-This accepts all values and asks nothing, for example in CI. It never replaces a file that you changed.
+This accepts all values and asks nothing, for example in CI. It does not replace a file that you changed, with one exception:
+if the project does not have all upstream skills, it installs all of them again, and replaces your changes in their files.
 
 ## 3. Install the Git tools
 
@@ -134,6 +136,10 @@ ai-factory flow update
 If the update changes the packages in `.ai-factory/tools/`, each developer must install the Git tools again. The command
 shows this.
 
+**From version 0.8.0:** the update installs all upstream skills, and not only the ones that you selected. It replaces your
+changes in the files of the upstream skills. Before the update, move these changes to
+`.ai-factory/skill-context/<skill>/SKILL.md`. Commit the new skill folders.
+
 **From version 0.7.0:** nothing changes until you start `/aif-flow auto`. [Modes](modes.md) describes its conditions.
 
 **From version 0.6.0:** with `git.tools: packages`, the update adds release-it to `.ai-factory/tools/`. Before the first release,
@@ -151,7 +157,9 @@ The command installs the newest version, shows the changes in the files of the p
   version, the file belongs to the project, and later updates do not change it. To get the version of the extension
   again, run `ai-factory flow init`.
 - The command deletes a file that the new version does not have.
-- `--defaults` asks nothing and keeps each file that you changed.
+- If the installed ai-factory has an upstream skill that the project does not have, the command installs all upstream
+  skills again. This replaces your changes in their files.
+- `--defaults` asks nothing and keeps each other file that you changed.
 - `--no-download` uses the installed version. Run it after `ai-factory extension update`.
 
 If you stop after the download, the extension is new but the files of the project are old. Run

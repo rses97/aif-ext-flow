@@ -49,13 +49,17 @@ Each item says what it is, which files and packages it adds, their size, and wha
 shows all changes before it writes, and it does not overwrite an existing file without a question. The answers
 go to `flow.yaml`, so other developers are not asked again. A second run changes single items.
 
-Agents and skills are not in `flow.yaml`, because `.ai-factory.json` already records them. The wizard changes them with
-`ai-factory init`, and only when the selection is different, because that command installs all selected skills again.
+Agents are not in `flow.yaml`, because `.ai-factory.json` already records them. The wizard changes them with
+`ai-factory init`, and only when the selection is different, because that command installs all skills again.
+
+Each agent always gets all upstream skills, and there is no question about them. The extension adds to ai-factory and must
+not remove its functions. In ai-factory 2.25.0, the descriptions of the 22 skills that an agent can start have about 5,900
+characters. The six skills that the flow calls have about 1,600. `flow init` and `flow update` add a skill that is not
+there, because `ai-factory update` does not add a new skill without a selection by the user.
 
 | Item | Options, the default first |
 | --- | --- |
 | Agents | Claude Code · opencode · Codex · Cursor (more than one is possible) |
-| Skills | the installed ones and the minimum for the flow · only the minimum · all · own list |
 | Git flow | `staged` · `simple` · own |
 | Branch names | Conventional Branch · own pattern |
 | Git tools | packages · built-in script · own commands · none |

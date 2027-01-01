@@ -33,7 +33,6 @@ npm test
 | Test that fails | What it means | What to do |
 | --- | --- | --- |
 | `upstream.test.mjs` | ai-factory itself changed: the install, the update, or a file format | correct the code that uses it. [design.md](design.md#14-verified-by-prototype) lists the facts |
-| `minimum-skills.test.mjs` | a skill names a new optional skill | read this place. If it is only advice, add the name to the list in the test. If the skill does not work without it, add it to the minimum set |
 | `flow-skill.test.mjs` | a guide uses a text or a function that does not exist now | correct the guide in `guides/flow/`, and then the test |
 | `gate-result.test.mjs` | the result of a gate has a new form | correct `src/gate-result.mjs`. Do not accept a form that you did not examine |
 | `install.test.mjs`, `init-*.test.mjs`, `update-*.test.mjs` | the files in a project are different | compare the files of a new project with the old ones |
@@ -56,7 +55,8 @@ If `aif-plan`, `aif-implement` or `aif-fix` changed their mode `HANDOFF_MODE`, a
 1. Change the version in `README.md`, `docs/getting-started.md` and `docs/design.md`. To find each place, run
    `git grep --fixed-strings "<old>"`.
 2. If the users must do something, write it into the part "Update" of [getting-started.md](getting-started.md#update). They install
-   the new ai-factory first, then run `ai-factory update` for the upstream skills, and `ai-factory flow update`.
+   the new ai-factory first, then run `ai-factory update` for the upstream skills, and `ai-factory flow update`. The last
+   command also adds the new upstream skills.
 3. Create a pull request. After the merge, release a new version of the extension.
 
 To go back to the old version, revert the commit, and release again. A project that already has the new ai-factory must also install

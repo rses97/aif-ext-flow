@@ -40,7 +40,7 @@ Goal: a user understands and selects what is installed.
 - [x] 2.6 Find check commands with `ai-factory commands`, and let the user correct them.
 - [x] 2.7 Find the minimum skill set, and prove that the flow works without the other skills. The set has six skills,
   and a test shows that they do not read a file of another skill. A live run in the Python project went from the plan
-  to the commit on 2026-12-31. It did not use `aif-fix`.
+  to the commit on 2026-12-31. It did not use `aif-fix`. Step 9.6 replaced this set with all skills.
 - [x] 2.8 Write `docs/getting-started.md` and `docs/configuration.md`. A test fails when a key has no description.
 
 Done when: init works in a new and in an existing project, and an update does not change a project file.
@@ -195,6 +195,8 @@ Result of the trial runs, with agents of one Claude Code session:
     permission accepts them.
   - In opencode: do one complete request.
   - In Codex and Cursor: do one complete request, and examine if they read their MCP settings.
+- [x] 9.6 Install all upstream skills in each project, without a question, and add the missing ones in `flow init` and
+  `flow update`. The user decided this on 2027-01-01, because a smaller set removes functions of ai-factory.
 - [ ] 9.4 Release 1.0.0 with the release commands of this workflow, after 9.5. Version 0.9.0 is the first release with these
   commands, and it also tests `gh` with the real GitHub.
 

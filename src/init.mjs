@@ -1,6 +1,6 @@
 // The command "ai-factory flow init".
 import { agreeAndWrite, createDecision, printToolProblems } from './agreement.mjs';
-import { MINIMUM_SKILLS, planInstallation, readInstallation } from './ai-factory.mjs';
+import { planInstallation, readInstallation } from './ai-factory.mjs';
 import { createChange } from './changes.mjs';
 import { findChecks } from './checks.mjs';
 import { changeConfigText, CONFIG_FILE, createConfigText, createDefaultConfig, parseConfig, readConfig } from './config.mjs';
@@ -38,8 +38,6 @@ function createState(project, existing, installed) {
     project,
     config: structuredClone(existing?.config ?? proposeConfig(project)),
     agents: installed.map(agent => agent.id),
-    // The skills that the project already has stay, unless the user selects a different set.
-    skills: [...new Set([...MINIMUM_SKILLS, ...installed.flatMap(agent => agent.skills)])],
   };
 }
 
@@ -55,7 +53,7 @@ async function writeSetup(terminal, { state, existing, installed }) {
     terminal,
     kept,
     changes: [createChange(project, { file: CONFIG_FILE, after: text }), claude, ...changes].filter(Boolean),
-    installation: planInstallation(installed, agents, state.skills),
+    installation: planInstallation(installed, agents),
   });
 
   if (isWritten) {

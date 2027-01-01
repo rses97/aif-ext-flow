@@ -115,7 +115,7 @@ test('a new agent keeps the servers that ai-factory writes in the same run', t =
 
   aiFactory(project, ['init', '--agents', 'claude', '--skills', 'aif-plan', '--mcp', 'filesystem']);
   // Item 1 selects Claude Code and Cursor. ai-factory then writes its own server for Cursor.
-  aiFactory(project, ['flow', 'init'], toAnswers('1', '1,4', '9', '1', '', 'y'));
+  aiFactory(project, ['flow', 'init'], toAnswers('1', '1,4', '8', '1', '', 'y'));
   assert.deepEqual(readFlow(project).mcp.sets, ['docs']);
 
   for (const file of ['.mcp.json', '.cursor/mcp.json']) {

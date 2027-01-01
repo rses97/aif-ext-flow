@@ -2,7 +2,7 @@
 import { statSync } from 'node:fs';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { listAvailableSkills, MINIMUM_SKILLS, SUPPORTED_AGENTS } from './ai-factory.mjs';
+import { SUPPORTED_AGENTS } from './ai-factory.mjs';
 import { findChecks, findTaskFiles, getPurpose, toFolderCommand } from './checks.mjs';
 import { findHookManager } from './hooks.mjs';
 import { findPathProblem, SCHEMA } from './schema.mjs';
@@ -160,34 +160,11 @@ async function askBranches(terminal, git) {
   branches.qa = answer === '-' ? null : answer;
 }
 
-function getSkillSet(skills, available) {
-  if (skills.length === MINIMUM_SKILLS.length) {
-    return 'minimum';
-  }
-
-  return skills.length === available.length ? 'all' : 'own';
-}
-
-const listOptionalSkills = skills => skills.filter(skill => !MINIMUM_SKILLS.includes(skill));
-const addMinimumSkills = skills => [...new Set([...MINIMUM_SKILLS, ...skills])];
-const parseList = text => text.split(',').map(part => part.trim()).filter(Boolean);
-
-async function askOwnSkills(terminal, current, available) {
-  terminal.print(`  Optional skills: ${listOptionalSkills(available).join(', ')}`);
-  const text = await terminal.askText('Skills with commas between them', listOptionalSkills(current).join(','), value => {
-    const unknown = parseList(value).filter(name => !available.includes(name));
-
-    return unknown.length > 0 ? `Unknown skills: ${unknown.join(', ')}.` : null;
-  });
-
-  return addMinimumSkills(parseList(text));
-}
-
 /** The questions of the wizard. */
 export const WIZARD_ITEMS = [
   {
     title: 'Agents',
-    about: 'The programs that get the skills. ai-factory copies the skills into one folder for each agent. An agent that you do not select gets no skills.',
+    about: 'The programs that get the skills. ai-factory copies all its skills into one folder for each agent. An agent that you do not select gets no skills.',
     show: ({ agents }) => formatNames(agents.map(id => getLabel(SUPPORTED_AGENTS, id))),
     async ask(terminal, state) {
       // The project can already use an agent that this extension does not test.
@@ -195,31 +172,6 @@ export const WIZARD_ITEMS = [
       const options = [...SUPPORTED_AGENTS, ...others.map(id => ({ value: id, label: `${id} (not tested with this extension)` }))];
 
       state.agents = await terminal.chooseSeveral(options, state.agents);
-    },
-  },
-  {
-    title: 'Skills',
-    about: `The instructions for the agents, from ai-factory. The flow needs ${MINIMUM_SKILLS.length} of them. An agent reads the description of each installed skill, so a small set uses less context.`,
-    show: ({ skills }) => {
-      const { length } = listOptionalSkills(skills);
-
-      return length === 0 ? `minimum for the flow (${skills.length})` : `minimum for the flow and ${length} more`;
-    },
-    async ask(terminal, state) {
-      const available = listAvailableSkills();
-      const current = addMinimumSkills(state.skills);
-      const answer = await terminal.choose([
-        { value: 'minimum', label: 'minimum for the flow', about: MINIMUM_SKILLS.join(', ') },
-        { value: 'all', label: `all (${available.length})`, about: 'Adds skills for documentation, CI, security, roadmaps and more.' },
-        { value: 'own', label: 'own list', about: 'The minimum, and the skills that you name.' },
-      ], getSkillSet(current, available));
-      const sets = {
-        minimum: () => [...MINIMUM_SKILLS],
-        all: () => available,
-        own: () => askOwnSkills(terminal, current, available),
-      };
-
-      state.skills = await sets[answer]();
     },
   },
   {
@@ -386,7 +338,7 @@ async function askItem(terminal, item, state) {
 /**
  * Shows all values, and lets the user change them.
  * @param {object} terminal - A result of "openTerminal".
- * @param {object} state - The project, its config, agents and skills. The wizard changes this object.
+ * @param {object} state - The project, its config and its agents. The wizard changes this object.
  * @returns {Promise<boolean>} False when the user stops.
  */
 export async function runWizard(terminal, state) {

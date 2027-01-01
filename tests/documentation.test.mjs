@@ -6,7 +6,6 @@ import { parseConfig } from '../src/config.mjs';
 import { SCHEMA } from '../src/schema.mjs';
 import { parseDocument } from '../third-party/yaml.mjs';
 import { WIZARD_ITEMS } from '../src/wizard.mjs';
-import { MINIMUM_SKILLS } from './support/flow.mjs';
 import { repoRoot } from './support/sandbox.mjs';
 
 const read = file => readFileSync(path.join(repoRoot, file), 'utf8');
@@ -91,7 +90,8 @@ test('docs/getting-started.md describes each question, and has the correct insta
   }
 
   for (const file of ['docs/getting-started.md', 'README.md']) {
-    assert.ok(read(file).includes(`--skills ${MINIMUM_SKILLS.join(',')}`), file);
+    // Without "--skills", ai-factory installs all skills.
+    assert.match(read(file), /^ai-factory init --agents claude --config$/m, file);
   }
 });
 

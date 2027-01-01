@@ -31,8 +31,7 @@ function printChanges(terminal, changes, installation) {
 
   if (installation) {
     terminal.print(`Run "ai-factory ${installation.join(' ')}"`);
-    terminal.print('  This installs the selected upstream skills again, and deletes the ones that you did not select. It replaces');
-    terminal.print('  your changes in the files of an upstream skill.\n');
+    terminal.print('  This installs all upstream skills again. It replaces your changes in their files.\n');
   }
 
   for (const change of changes) {

@@ -1,6 +1,6 @@
 // The command "ai-factory flow update".
 import { agreeAndWrite, createDecision, printToolProblems } from './agreement.mjs';
-import { readInstallation, runAiFactory } from './ai-factory.mjs';
+import { planInstallation, readInstallation, runAiFactory } from './ai-factory.mjs';
 import { CONFIG_FILE, readConfig } from './config.mjs';
 import { planUnusedFiles, version } from './installed-extension.mjs';
 import { planOwnedParts } from './owned-parts.mjs';
@@ -15,9 +15,17 @@ function downloadAndRestart(project, defaults) {
 }
 
 async function updateFiles(terminal, project, config) {
-  const agents = readInstallation(project).map(agent => agent.id);
+  const installed = readInstallation(project);
+  const agents = installed.map(agent => agent.id);
   const { changes, kept } = await planOwnedParts(project, config, { agents, decide: createDecision(terminal) });
-  const isWritten = await agreeAndWrite({ project, terminal, kept, changes: [...planUnusedFiles(project), ...changes] });
+  const isWritten = await agreeAndWrite({
+    project,
+    terminal,
+    kept,
+    changes: [...planUnusedFiles(project), ...changes],
+    // A new version of ai-factory can have new skills, and "ai-factory update" does not add them.
+    installation: planInstallation(installed, agents),
+  });
 
   if (isWritten) {
     terminal.print(`\nThe files of the project agree with aif-workflow ${version}.`);

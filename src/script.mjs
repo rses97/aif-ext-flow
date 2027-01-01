@@ -23,7 +23,7 @@ export function readArguments(options, usage) {
   try {
     return parseArgs({ allowPositionals: true, options: { ...options, help: { type: 'boolean' } } });
   } catch (error) {
-    throw new UserError(`${error.message}\n\n${usage}`);
+    throw new UserError(`${error.message}\n\n${usage}`, { cause: error });
   }
 }
 

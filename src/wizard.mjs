@@ -5,7 +5,8 @@ import { isDeepStrictEqual } from 'node:util';
 import { listAvailableSkills, MINIMUM_SKILLS, SUPPORTED_AGENTS } from './ai-factory.mjs';
 import { findChecks, findTaskFiles, getPurpose, toFolderCommand } from './checks.mjs';
 import { findHookManager } from './hooks.mjs';
-import { SCHEMA, findPathProblem } from './schema.mjs';
+import { findPathProblem, SCHEMA } from './schema.mjs';
+import { hasGitTools } from './tools.mjs';
 
 const GIT_KEYS = SCHEMA.keys.git.keys;
 const formatNames = names => (names.length > 0 ? names.join(', ') : 'none');
@@ -36,8 +37,6 @@ const SERVER_OPTIONS = [
   { value: 'browser-diagnostics', label: 'browser-diagnostics', about: 'Chrome DevTools: performance, memory, network and styles. Each computer downloads a package at the first start, and needs Chrome and Node 22.12 or later.' },
 ];
 
-const hasTools = git => ['packages', 'builtin'].includes(git.tools);
-
 function findOtherManager(project, git) {
   if (git.hook_manager === 'extension') {
     return null;
@@ -53,8 +52,10 @@ function findFolderProblem(project, folder) {
     return 'An area is a part of the project, so it cannot be the root folder.';
   }
 
-  if (findPathProblem(folder)) {
-    return `"${folder}" ${findPathProblem(folder)}.`;
+  const problem = findPathProblem(folder);
+
+  if (problem) {
+    return `"${folder}" ${problem}.`;
   }
 
   const isFolder = statSync(path.join(project, folder), { throwIfNoEntry: false })?.isDirectory();
@@ -65,7 +66,7 @@ function findFolderProblem(project, folder) {
 // Goes through the given checks one at a time, and then asks for new ones.
 async function editChecks(terminal, checks, folder) {
   const result = [];
-  const nameProblem = name => (result.some(check => check.name === name) ? `The name "${name}" is already in the list.` : null);
+  const findCheckNameProblem = name => (result.some(check => check.name === name) ? `The name "${name}" is already in the list.` : null);
 
   for (const check of checks) {
     const run = await terminal.askText(`${check.name}: Enter keeps the command, "-" removes it, or type a new one`, check.run);
@@ -82,14 +83,14 @@ async function editChecks(terminal, checks, folder) {
       return result;
     }
 
-    const name = await terminal.askText('A short name for it, for example "test"', null, nameProblem);
-    const proves = await terminal.askYesNo('Does it show that the code works (tests, types or a build)?', getPurpose(name) === 'behaviour');
+    const name = await terminal.askText('A short name for it, for example "test"', null, findCheckNameProblem);
+    const isBehaviour = await terminal.askYesNo('Does it show that the code works (tests, types or a build)?', getPurpose(name) === 'behaviour');
 
-    result.push({ name, run: toFolderCommand(folder, run), proves: proves ? 'behaviour' : 'style' });
+    result.push({ name, run: toFolderCommand(folder, run), proves: isBehaviour ? 'behaviour' : 'style' });
   }
 }
 
-async function askChecks(terminal, project, current, folder = '.') {
+async function askChecks(terminal, project, { current, folder = '.' }) {
   const found = findChecks(project, folder);
   const place = folder === '.' ? '' : ` in ${folder}`;
 
@@ -133,7 +134,7 @@ function createAreaName(folder, used) {
 async function askBranches(terminal, git) {
   const { production, integration, qa } = GIT_KEYS.branches.keys;
 
-  const problemOf = (rule, used = []) => value => {
+  const createProblemFinder = (rule, used = []) => value => {
     if (used.includes(value)) {
       return `The branch "${value}" already has a different role.`;
     }
@@ -145,18 +146,41 @@ async function askBranches(terminal, git) {
 
   const { branches } = git;
 
-  branches.production = await terminal.askText('Branch with the released work', branches.production, problemOf(production));
+  branches.production = await terminal.askText('Branch with the released work', branches.production, createProblemFinder(production));
 
   if (git.flow === 'simple') {
     return;
   }
 
-  branches.integration = await terminal.askText('Branch with the accepted work', branches.integration, problemOf(integration, [branches.production]));
+  branches.integration = await terminal.askText('Branch with the accepted work', branches.integration, createProblemFinder(integration, [branches.production]));
   const answer = await terminal.askText('Branch for tests, or "-" for none', branches.qa ?? '-', value => (
-    value === '-' ? null : problemOf(qa, [branches.production, branches.integration])(value)
+    value === '-' ? null : createProblemFinder(qa, [branches.production, branches.integration])(value)
   ));
 
   branches.qa = answer === '-' ? null : answer;
+}
+
+function getSkillSet(skills, available) {
+  if (skills.length === MINIMUM_SKILLS.length) {
+    return 'minimum';
+  }
+
+  return skills.length === available.length ? 'all' : 'own';
+}
+
+const listOptionalSkills = skills => skills.filter(skill => !MINIMUM_SKILLS.includes(skill));
+const addMinimumSkills = skills => [...new Set([...MINIMUM_SKILLS, ...skills])];
+const parseList = text => text.split(',').map(part => part.trim()).filter(Boolean);
+
+async function askOwnSkills(terminal, current, available) {
+  terminal.print(`  Optional skills: ${listOptionalSkills(available).join(', ')}`);
+  const text = await terminal.askText('Skills with commas between them', listOptionalSkills(current).join(','), value => {
+    const unknown = parseList(value).filter(name => !available.includes(name));
+
+    return unknown.length > 0 ? `Unknown skills: ${unknown.join(', ')}.` : null;
+  });
+
+  return addMinimumSkills(parseList(text));
 }
 
 // "later: true" marks an answer that this version only records.
@@ -177,45 +201,25 @@ export const WIZARD_ITEMS = [
     title: 'Skills',
     about: `The instructions for the agents, from ai-factory. The flow needs ${MINIMUM_SKILLS.length} of them. An agent reads the description of each installed skill, so a small set uses less context.`,
     show: ({ skills }) => {
-      const optional = skills.filter(skill => !MINIMUM_SKILLS.includes(skill));
+      const { length } = listOptionalSkills(skills);
 
-      return optional.length === 0 ? `minimum for the flow (${skills.length})` : `minimum for the flow and ${optional.length} more`;
+      return length === 0 ? `minimum for the flow (${skills.length})` : `minimum for the flow and ${length} more`;
     },
     async ask(terminal, state) {
       const available = listAvailableSkills();
-      const own = [...new Set([...MINIMUM_SKILLS, ...state.skills])];
-      const same = (a, b) => a.length === b.length;
-      const current = same(own, MINIMUM_SKILLS) ? 'minimum' : same(own, available) ? 'all' : 'own';
+      const current = addMinimumSkills(state.skills);
       const answer = await terminal.choose([
         { value: 'minimum', label: 'minimum for the flow', about: MINIMUM_SKILLS.join(', ') },
         { value: 'all', label: `all (${available.length})`, about: 'Adds skills for documentation, CI, security, roadmaps and more.' },
         { value: 'own', label: 'own list', about: 'The minimum, and the skills that you name.' },
-      ], current);
+      ], getSkillSet(current, available));
+      const sets = {
+        minimum: () => [...MINIMUM_SKILLS],
+        all: () => available,
+        own: () => askOwnSkills(terminal, current, available),
+      };
 
-      if (answer === 'minimum') {
-        state.skills = [...MINIMUM_SKILLS];
-      }
-
-      if (answer === 'all') {
-        state.skills = available;
-      }
-
-      if (answer !== 'own') {
-        return;
-      }
-
-      const optional = available.filter(skill => !MINIMUM_SKILLS.includes(skill));
-
-      terminal.print(`  Optional skills: ${optional.join(', ')}`);
-      const selected = own.filter(skill => !MINIMUM_SKILLS.includes(skill)).join(',');
-      const read = text => text.split(',').map(name => name.trim()).filter(Boolean);
-      const text = await terminal.askText('Skills with commas between them', selected, value => {
-        const unknown = read(value).filter(name => !available.includes(name));
-
-        return unknown.length > 0 ? `Unknown skills: ${unknown.join(', ')}.` : null;
-      });
-
-      state.skills = [...new Set([...MINIMUM_SKILLS, ...read(text)])];
+      state.skills = await sets[answer]();
     },
   },
   {
@@ -260,7 +264,7 @@ export const WIZARD_ITEMS = [
     title: 'Git tools',
     about: 'Tools that examine each commit message. In a later version they also make the version and the changelog.',
     show({ project, config: { git } }) {
-      const manager = hasTools(git) && findOtherManager(project, git);
+      const manager = hasGitTools(git) && findOtherManager(project, git);
 
       return `${getLabel(TOOL_OPTIONS, git.tools)}${manager ? `. The project keeps its hook manager: ${manager}` : ''}`;
     },
@@ -268,7 +272,7 @@ export const WIZARD_ITEMS = [
       git.tools = await terminal.choose(TOOL_OPTIONS, git.tools);
       const manager = findHookManager(project);
 
-      if (!hasTools(git) || (!manager && git.hook_manager !== 'project')) {
+      if (!hasGitTools(git) || (!manager && git.hook_manager !== 'project')) {
         return;
       }
 
@@ -292,7 +296,7 @@ export const WIZARD_ITEMS = [
     about: 'The commands that prove the work. The agents run them before they say that a task is complete. Without them, an agent must guess.',
     show: ({ config }) => formatChecks(config.checks),
     async ask(terminal, { project, config }) {
-      config.checks = await askChecks(terminal, project, config.checks);
+      config.checks = await askChecks(terminal, project, { current: config.checks });
     },
   },
   {
@@ -322,7 +326,7 @@ export const WIZARD_ITEMS = [
         // An area that exists keeps its name, its skills and its checks.
         const [name, area] = current.find(([, { paths: [first] }]) => first === paths[0]) ?? [createAreaName(folder, new Set(Object.keys(areas))), null];
 
-        areas[name] = { paths, skills: area?.skills ?? [], checks: await askChecks(terminal, project, area?.checks ?? [], folder) };
+        areas[name] = { paths, skills: area?.skills ?? [], checks: await askChecks(terminal, project, { current: area?.checks ?? [], folder }) };
       }
 
       config.areas = areas;

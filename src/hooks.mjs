@@ -6,12 +6,12 @@ import { SCRIPTS_FOLDER } from './script.mjs';
 
 export const MESSAGE_COMMAND = `node ${SCRIPTS_FOLDER}/commits.mjs --file "$1"`;
 
-const lefthookFiles = ['', '.', '.config/'].flatMap(prefix => (
+const LEFTHOOK_FILES = ['', '.', '.config/'].flatMap(prefix => (
   ['yml', 'yaml', 'toml', 'json', 'jsonc'].map(extension => `${prefix}lefthook.${extension}`)
 ));
 
 const HOOK_MANAGERS = {
-  lefthook: lefthookFiles,
+  lefthook: LEFTHOOK_FILES,
   husky: ['.husky'],
   'pre-commit': ['.pre-commit-config.yaml', '.pre-commit-config.yml'],
   'simple-git-hooks': ['.simple-git-hooks.json', '.simple-git-hooks.js', '.simple-git-hooks.cjs', '.simple-git-hooks.mjs', 'simple-git-hooks.json'],
@@ -19,9 +19,9 @@ const HOOK_MANAGERS = {
   captainhook: ['captainhook.json'],
 };
 
-const read = (project, file) => (existsSync(path.join(project, file)) ? readFileSync(path.join(project, file), 'utf8') : '');
+const readIfExists = (project, file) => (existsSync(path.join(project, file)) ? readFileSync(path.join(project, file), 'utf8') : '');
 
-const isOwnLefthookFile = (project, file) => file === 'lefthook.yml' && read(project, file).includes('# aif-workflow:start');
+const isOwnLefthookFile = (project, file) => file === 'lefthook.yml' && readIfExists(project, file).includes('# aif-workflow:start');
 
 const readHooksPath = project => readGit(project, ['config', '--get', 'core.hooksPath'])?.trim() || null;
 
@@ -33,7 +33,7 @@ function findHookFile(project) {
 }
 
 export function findLefthookFile(project) {
-  return lefthookFiles.find(file => existsSync(path.join(project, file))) ?? null;
+  return LEFTHOOK_FILES.find(file => existsSync(path.join(project, file))) ?? null;
 }
 
 // "extension": written by this extension. "orphan": lefthook wrote it, but its settings do not exist now.
@@ -70,7 +70,7 @@ function findSharedManager(project) {
     }
   }
 
-  return /"simple-git-hooks"\s*:\s*\{/.test(read(project, 'package.json')) ? 'simple-git-hooks' : null;
+  return /"simple-git-hooks"\s*:\s*\{/.test(readIfExists(project, 'package.json')) ? 'simple-git-hooks' : null;
 }
 
 // These facts are only on this computer.
@@ -98,5 +98,5 @@ export function hasMessageCheck(project) {
     ...(folder ? [path.relative(project, path.resolve(project, folder, 'commit-msg'))] : []),
   ];
 
-  return readHook(project).text.includes('commits.mjs') || places.some(file => read(project, file).includes('commits.mjs'));
+  return readHook(project).text.includes('commits.mjs') || places.some(file => readIfExists(project, file).includes('commits.mjs'));
 }

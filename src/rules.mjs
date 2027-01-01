@@ -1,17 +1,23 @@
 // Finds the rules, the skills and the checks for a list of files.
-// A rule is a Markdown file. "when" and "paths" at its start say when an agent must read it.
+// A rule or a topic of the architecture is a Markdown file. "when" and "paths" at its start say when an agent must read it.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { listProjectFiles } from './changed-files.mjs';
 import { findLessonProblems } from './lessons.mjs';
 import { createMatcher } from './patterns.mjs';
 import { group, PATTERNS_RULE, text } from './schema.mjs';
-import { readUpstreamPaths } from './upstream-paths.mjs';
+import { SCRIPTS_FOLDER } from './script.mjs';
+import { listSkills, SHARED_SKILLS_FOLDER } from './shared-skills.mjs';
+import { getArchitectureFolder, readUpstreamPaths } from './upstream-paths.mjs';
 import { UserError } from './user-error.mjs';
 import { parseYaml } from './yaml-reader.mjs';
 
 /** The folder with one folder for each area. */
 export const AREAS_FOLDER = '.ai-factory/areas';
+
+const AGENTS_FILE = 'AGENTS.md';
+const CONTEXT_FOLDER = '.ai-factory/skill-context';
+const SIZE_GUIDE = `${path.posix.dirname(SCRIPTS_FOLDER)}/guides/size-limits.md`;
 
 const HEADER_RULE = group({ when: text({ fallback: null }), paths: PATTERNS_RULE });
 
@@ -50,18 +56,25 @@ function readTopic(project, file, area) {
   }
 }
 
+const listExisting = (project, files) => files.filter(file => isFile(path.join(project, file)));
+
 /**
- * Lists all rule files. The shared rules come first, because a later rule is stronger.
+ * Lists the files about the architecture and all rule files. A later file is stronger, so the architecture comes first, and
+ * the shared rules come before the rules of an area.
  * @param {string} project - The root folder of the project.
  * @param {object} config - The values of flow.yaml.
  * @returns {object[]} The file, its content, its area or null, "when", "paths", and the problems of its header.
  */
 export function listTopics(project, config) {
-  const { rules, rules_file: rulesFile } = readUpstreamPaths(project);
-  const shared = [...(isFile(path.join(project, rulesFile)) ? [rulesFile] : []), ...listMarkdown(project, rules)];
+  const { architecture, rules, rules_file: rulesFile } = readUpstreamPaths(project);
+  const architectureTopics = listMarkdown(project, getArchitectureFolder(architecture));
+  const shared = [...listExisting(project, [architecture]), ...architectureTopics, ...listExisting(project, [rulesFile]), ...listMarkdown(project, rules)];
 
   return [
-    ...[...new Set(shared)].map(file => readTopic(project, file, null)),
+    ...[...new Set(shared)].map(file => ({
+      ...readTopic(project, file, null),
+      isArchitecture: file === architecture || architectureTopics.includes(file),
+    })),
     ...Object.keys(config.areas).flatMap(area => (
       listMarkdown(project, `${AREAS_FOLDER}/${area}/rules`).map(file => readTopic(project, file, area))
     )),
@@ -144,26 +157,60 @@ function listInstalledSkills(project) {
 
   const { agents = [] } = JSON.parse(readFileSync(file, 'utf8'));
 
-  return new Set(agents.flatMap(({ skillsDir }) => {
-    const folder = path.join(project, skillsDir);
+  return new Set([SHARED_SKILLS_FOLDER, ...agents.map(({ skillsDir }) => skillsDir)].flatMap(folder => listSkills(path.join(project, folder))));
+}
 
-    return existsSync(folder) ? readdirSync(folder).filter(name => existsSync(path.join(folder, name, 'SKILL.md'))) : [];
-  }));
+// An agent does not pay for the spaces that align a table.
+const countCharacters = content => content.replace(/-{4,}/g, '---').replace(/(?<=\S) {2,}/g, ' ').length;
+
+function findSizeProblems({ file, content }, limit) {
+  const size = countCharacters(content);
+
+  return size > limit ? [`${file}: The file has ${size} characters, and the maximum is ${limit}. Follow ${SIZE_GUIDE}.`] : [];
+}
+
+// "skill-context/<skill>/references/a.md" is visible only when the SKILL.md of this folder names it.
+function findUnnamedFiles(files) {
+  return files.flatMap(({ file }) => {
+    const [folder] = file.slice(CONTEXT_FOLDER.length + 1).split('/');
+    const main = files.find(other => other.file === `${CONTEXT_FOLDER}/${folder}/SKILL.md`);
+    const name = file.slice(CONTEXT_FOLDER.length + folder.length + 2);
+
+    return !main || main.file === file || main.content.includes(name) ? [] : [`${file}: ${main.file} does not name "${name}", so no agent reads the file.`];
+  });
+}
+
+// The files that an agent reads without the list of this script.
+function findContextProblems(project, { rules }) {
+  const read = files => files.map(file => ({ file, content: readFileSync(path.join(project, file), 'utf8') }));
+  const context = read(listMarkdown(project, CONTEXT_FOLDER));
+  const findAll = (files, limit) => files.flatMap(item => findSizeProblems(item, limit));
+
+  return [
+    ...findAll(read(listExisting(project, [AGENTS_FILE])), rules.max_agents_file_characters),
+    ...findAll([...read(listExisting(project, [readUpstreamPaths(project).description])), ...context], rules.max_characters),
+    ...findUnnamedFiles(context),
+  ];
 }
 
 const findUnusedPatterns = (list, files) => list.filter(pattern => !files.some(createMatcher([pattern])));
 
 function findTopicProblems(project, topic, { files, config }) {
-  const { file, content, area, paths } = topic;
-  const maxLines = config.rules.max_lines;
+  const { file, content, area, when, paths, isArchitecture = false } = topic;
+  const { max_lines: maxLines, max_characters: maxCharacters } = config.rules;
   const lineCount = content.trimEnd().split('\n').length;
+  // A long text about the architecture can have many short lines, for example a tree of folders.
+  const hasTooManyLines = !isArchitecture && lineCount > maxLines;
+  const needsCondition = isArchitecture && file !== readUpstreamPaths(project).architecture && !when && topic.problems.length === 0;
   const candidates = area === null ? files : files.filter(createMatcher(config.areas[area].paths));
   const place = area === null ? '' : ` of the area "${area}"`;
 
   return [
     ...topic.problems,
+    ...(needsCondition ? [`${file}: The header has no "when", so each change must read the file.`] : []),
     ...(content.trim() === '' ? [`${file}: The file is empty.`] : []),
-    ...(lineCount > maxLines ? [`${file}: The file has ${lineCount} lines, and the maximum is ${maxLines}. Divide it into topics.`] : []),
+    ...(hasTooManyLines ? [`${file}: The file has ${lineCount} lines, and the maximum is ${maxLines}. Follow ${SIZE_GUIDE}.`] : []),
+    ...findSizeProblems(topic, maxCharacters),
     ...findBrokenLinks(project, topic).map(link => `${file}: The link "${link}" leads to no file.`),
     ...findUnusedPatterns(paths, candidates).map(pattern => `${file}: The pattern "${pattern}" selects no file${place}.`),
   ];
@@ -205,6 +252,7 @@ export function findRuleProblems(project, config) {
 
   return [
     ...listTopics(project, config).flatMap(topic => findTopicProblems(project, topic, context)),
+    ...findContextProblems(project, config),
     ...findSelectionProblems(project, context),
     ...findUnknownAreas(project, config),
     ...findLessonProblems(project),

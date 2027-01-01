@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test } from 'node:test';
-import { toAnswers, CONTEXT_FILE, hasFile, installExtension, readFlow, readProject } from './support/flow.mjs';
+import { toAnswers, CONTEXT_FILE, installExtension, readFlow, readProject } from './support/flow.mjs';
 import { aiFactory, readJson, snapshot, tryAiFactory, writeFiles } from './support/sandbox.mjs';
 
 test('the wizard shows all changes, and writes nothing without an agreement', t => {
@@ -27,7 +27,7 @@ test('the wizard asks each item, and repeats a question after an incorrect answe
   const { project } = installExtension(t, 'monorepo');
 
   writeFiles(project, { 'docs/branches.md': 'Our rules.\n' });
-  aiFactory(project, ['flow', 'init'], toAnswers(
+  const output = aiFactory(project, ['flow', 'init'], toAnswers(
     'x', 'd',
     '9', '1,2',
     '3', 'a b', 'release-line', 'release-line', 'work', '-', 'missing.md', 'docs/branches.md',
@@ -65,7 +65,8 @@ test('the wizard asks each item, and repeats a question after an incorrect answe
   const { agents } = readJson(path.join(project, '.ai-factory.json'));
 
   assert.deepEqual(agents.map(agent => agent.id).toSorted(), ['claude', 'opencode']);
-  assert.equal(hasFile(project, '.cursor/skills/aif-plan'), false);
+  assert.match(output, /does not use cursor now, but some skills are still in \.cursor\/skills\./);
+  assert.match(output, /does not use codex now/);
 });
 
 test('a second run changes one item, and keeps the comments and the other parts', t => {

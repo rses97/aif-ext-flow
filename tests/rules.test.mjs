@@ -216,7 +216,7 @@ test('--check finds each problem', t => {
   assert.equal(code, 1);
   assert.deepEqual(output.trim().replaceAll('.ai-factory/', '').split('\n'), [
     'rules/empty.md: The file is empty.',
-    'rules/errors.md: The file has 11 lines, and the maximum is 9. Divide it into topics.',
+    'rules/errors.md: The file has 11 lines, and the maximum is 9. Follow extensions/aif-workflow/guides/size-limits.md.',
     'rules/header.md:2: "paths" must be a list.',
     'rules/links.md: The link "missing.md" leads to no file.',
     'rules/links.md: The link "../with space.md" leads to no file.',
@@ -226,6 +226,67 @@ test('--check finds each problem', t => {
     'Area "api": The pattern "apps/none/**" selects no file.',
     'areas/old: The area "old" is not in flow.yaml, so no agent reads its rules.',
     'patches/2026-01-01-10.00.md: The rule "rules/gone.md" does not exist.',
+  ]);
+});
+
+test('the topics of the architecture are in the list before the rules', t => {
+  const project = createProject(t);
+
+  writeFiles(project, {
+    '.ai-factory/ARCHITECTURE.md': rule('Architecture'),
+    '.ai-factory/architecture/data.md': rule('Data', "when: you change a table\npaths: ['apps/api/**']"),
+    '.ai-factory/architecture/start.md': rule('Start', 'when: you change the start of the program'),
+  });
+  const own = ['ARCHITECTURE.md', 'architecture/data.md', 'architecture/start.md'];
+
+  assert.deepEqual(listed(show(project, ['apps/api/new.py'])), [...own, ...api]);
+  assert.deepEqual(listed(show(project, ['README.md'])), ['ARCHITECTURE.md', 'architecture/start.md', ...shared]);
+  assert.match(show(project, ['--check']), /Number of files: 9\./);
+
+  writeFiles(project, {
+    '.ai-factory/architecture/start.md': rule('Start'),
+    // A tree of folders has many short lines.
+    '.ai-factory/architecture/data.md': `${rule('Data', 'when: you change a table')}${'- a\n'.repeat(300)}`,
+  });
+  assert.equal(tryNode(project, [script, '--check']).output.trim(), '.ai-factory/architecture/start.md: The header has no "when", so each change must read the file.');
+
+  // The user can move the file, and the folder of the topics is always next to it.
+  writeFiles(project, { '.ai-factory/config.yaml': 'paths: { architecture: docs/structure.md }\n', 'docs/structure.md': '# S\n', 'docs/architecture/a.md': '# A\n' });
+  assert.deepEqual(listed(show(project, ['README.md'])), ['docs/structure.md', 'docs/architecture/a.md', ...shared]);
+});
+
+test('--check finds each file for agents that is too large, and each one that no agent finds', t => {
+  const project = createProject(t);
+  const limits = 'rules: { max_characters: 100, max_agents_file_characters: 50 }\n';
+  const text = size => `${'a'.repeat(size - 1)}\n`;
+
+  writeFiles(project, {
+    '.ai-factory/flow.yaml': settings + limits,
+    'AGENTS.md': text(50),
+    '.ai-factory/DESCRIPTION.md': text(100),
+    '.ai-factory/rules/errors.md': `| a |${' '.repeat(200)}|\n| ${'-'.repeat(200)} |\n`,
+    '.ai-factory/skill-context/aif-fix/SKILL.md': 'Read references/known.md.\n',
+    '.ai-factory/skill-context/aif-fix/references/known.md': text(100),
+  });
+  assert.match(show(project, ['--check']), /The rules are correct/);
+
+  writeFiles(project, {
+    'AGENTS.md': text(51),
+    '.ai-factory/DESCRIPTION.md': text(101),
+    '.ai-factory/ARCHITECTURE.md': text(101),
+    '.ai-factory/skill-context/global-skill-context.md': text(101),
+    '.ai-factory/skill-context/aif-fix/references/lost.md': 'Text.\n',
+  });
+  const { code, output } = tryNode(project, [script, '--check']);
+  const advice = 'Follow .ai-factory/extensions/aif-workflow/guides/size-limits.md.';
+
+  assert.equal(code, 1);
+  assert.deepEqual(output.trim().split('\n'), [
+    `.ai-factory/ARCHITECTURE.md: The file has 101 characters, and the maximum is 100. ${advice}`,
+    `AGENTS.md: The file has 51 characters, and the maximum is 50. ${advice}`,
+    `.ai-factory/DESCRIPTION.md: The file has 101 characters, and the maximum is 100. ${advice}`,
+    `.ai-factory/skill-context/global-skill-context.md: The file has 101 characters, and the maximum is 100. ${advice}`,
+    '.ai-factory/skill-context/aif-fix/references/lost.md: .ai-factory/skill-context/aif-fix/SKILL.md does not name "references/lost.md", so no agent reads the file.',
   ]);
 });
 

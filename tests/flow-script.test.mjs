@@ -98,6 +98,22 @@ test('a request goes from the plan to the end', t => {
   assert.equal(git(project, ['status', '--porcelain']), '');
 });
 
+test('"next" names the notes of the branch, and the missing description of the project', t => {
+  const project = startWork(t);
+  const notes = `.ai-factory/notes/${git(project, ['branch', '--show-current']).trim().replaceAll('/', '-')}.md`;
+
+  assert.doesNotMatch(flow(project, ['next']), /notes|ARCHITECTURE/);
+  writeFiles(project, { [notes]: '- The user does not want a second button.\n' });
+  assert.ok(flow(project, ['next']).endsWith(`Read the notes about this branch first: ${notes}\n`));
+  assert.ok(flow(project, ['next', '--hook']).includes(notes));
+
+  flow(project, ['close', '--unfinished']);
+  assert.match(flow(project, ['next']), /DESCRIPTION\.md and \.ai-factory\/ARCHITECTURE\.md do not exist/);
+  writeFiles(project, { '.ai-factory/DESCRIPTION.md': '# D\n', '.ai-factory/ARCHITECTURE.md': '# A\n' });
+  assert.doesNotMatch(flow(project, ['next']), /do not exist/);
+  assert.equal(flow(project, ['next', '--hook']).trim(), '');
+});
+
 test('a blocked result goes to a fix round, and then to the same gate again', t => {
   const project = startWork(t);
 

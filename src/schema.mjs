@@ -120,7 +120,11 @@ export const SCHEMA = group({
     fallback: {},
   },
   skills: list(group({ name: text(), when: text({ fallback: null }), paths: PATTERNS_RULE })),
-  rules: group({ max_lines: { type: 'number', whole: true, fallback: 200 } }),
+  rules: group({
+    max_lines: { type: 'number', whole: true, fallback: 200 },
+    max_characters: { type: 'number', whole: true, fallback: 15_000 },
+    max_agents_file_characters: { type: 'number', whole: true, fallback: 6000 },
+  }),
   mcp: group({
     sets: list(choice(['docs', 'browser', 'browser-diagnostics'])),
     servers: {

@@ -17,13 +17,35 @@ ai-factory extension add "https://github.com/rses97/aif-workflow.git#dist"
 - If the project already uses ai-factory, do not run `ai-factory init` again. A new run replaces your changes in the
   files of the upstream skills. If the project does not have all upstream skills, `ai-factory flow init` runs it, after you
   agree.
+- Claude Code is the main agent, and the complete flow is tested with it. opencode, Codex and Cursor get the same skills,
+  rules and servers, but support for them is experimental.
 - For other agents, use a list, for example `--agents claude,codex`. The names are `claude`, `opencode`, `codex` and
   `cursor`. The wizard can also change this later.
 - The extension adds the skills `aif-flow`, `lplan` and `grilling`. If the project has its own skill with one of these names,
   the install replaces it without a question. Rename your skill first.
 - The warning "Failed to fetch extension manifest via GitHub API" is normal for a private repository.
 
-## 2. Set up the project
+## 2. Let the agent examine the project
+
+Start this skill in your agent, in the root folder of the project:
+
+```text
+/aif
+```
+
+Do not omit this step, also in a project that exists. The skill reads the code, or asks you about a new project. Then it writes
+`DESCRIPTION.md`, `ARCHITECTURE.md` and `rules/base.md` into `.ai-factory/`, and `AGENTS.md`. All other skills read these
+files. Without them, the agents do not know the technologies and the structure of the project.
+
+- The extension adds rules to this skill: the files stay short, and details of the architecture go to topics in
+  `.ai-factory/architecture/`. The MCP servers come from the next step.
+- The skill can propose skills from the internet. Examine each one before you accept it. Put the accepted ones into
+  [`skills`](customization.md#skills) of `flow.yaml` after the next step.
+- To describe the architecture again later, start `/aif-architecture`.
+
+If you run the next step first, this is no problem. It only tells you that the files are not there.
+
+## 3. Set up the workflow
 
 ```sh
 ai-factory flow init
@@ -42,7 +64,7 @@ stop before that, no file changes.
 
 | Question | What it decides | Files |
 | --- | --- | --- |
-| Agents | The programs that get the skills. | the skill folders |
+| Agents | The programs that get the skills. If you remove an agent, ai-factory keeps the skills that have a text of the extension. The wizard names the folder, and you delete it. | the skill folders |
 | Git flow | The branches that work goes through. [Git flow](git-flow.md) describes them. | only `flow.yaml` |
 | Branch names | The rule for the name of a new branch. | only `flow.yaml` |
 | Git tools | The tools for commit messages. If the project has a hook manager, the wizard asks if it stays. | `.ai-factory/tools/` and `lefthook.yml` for `packages`, and only `flow.yaml` for the others |
@@ -70,7 +92,7 @@ ai-factory flow init --defaults
 This accepts all values and asks nothing, for example in CI. It does not replace a file that you changed, with one exception:
 if the project does not have all upstream skills, it installs all of them again, and replaces your changes in their files.
 
-## 3. Install the Git tools
+## 4. Install the Git tools
 
 If you selected `packages` or `built-in script`, each developer runs this command one time on the computer:
 
@@ -81,13 +103,13 @@ node .ai-factory/extensions/aif-workflow/scripts/tools.mjs install
 It installs the packages and the Git hook that examines the commit messages. [Git flow](git-flow.md#git-tools) describes
 the tools, the CI examples, and a project with its own hook manager.
 
-## 4. Commit
+## 5. Commit
 
 Commit these files in the main branch, for example with the message `chore: set up the workflow`:
 
 - `.ai-factory.json`, `.ai-factory/`, `AGENTS.md`, `CLAUDE.md` and `.gitignore`;
 - `lefthook.yml` and `.claude/settings.json`, if they exist;
-- the skill folders of your agents, and the MCP settings files, if you selected a server.
+- the skill folders of your agents, `.agents/skills/` if it exists, and the MCP settings files, if you selected a server.
 
 Then other developers and CI get the same setup, and they do not need access to this repository.
 
@@ -96,7 +118,7 @@ Make sure that your `.gitignore` does not exclude `.ai-factory/extensions/`.
 In the flow `staged`, the integration branch must exist, and it must contain this commit. If the branch does not exist, create it
 now: `git branch integration main` and `git push origin integration`. If it exists, merge the commit into it.
 
-## 5. Start to work
+## 6. Start to work
 
 Type this in your agent:
 
@@ -123,7 +145,9 @@ write rules, and how to add areas, skills and MCP servers.
 
 | File | Owner | On update |
 | --- | --- | --- |
-| `.ai-factory/flow.yaml`, `rules/`, `areas/`, `skill-context/<skill>/` in `.ai-factory/` | the project | not changed |
+| `.ai-factory/flow.yaml`, `DESCRIPTION.md`, `ARCHITECTURE.md`, `architecture/`, `rules/`, `areas/`, `skill-context/<skill>/` in `.ai-factory/` | the project | not changed |
+| `.agents/skills/` | the project | not changed. The links to it are added and deleted |
+| `.ai-factory/notes/` | this computer | not changed, and not in Git |
 | `global-skill-context.md` and `build-skill-context.md` in `.ai-factory/skill-context/` | the extension | replaced |
 | The MCP servers from `mcp` in `flow.yaml`, in the settings file of each agent | the extension | only these servers are replaced |
 | `.ai-factory/tools/` | the extension | replaced |
@@ -141,6 +165,15 @@ ai-factory flow update
 
 If the update changes the packages in `.ai-factory/tools/`, each developer must install the Git tools again. The command
 shows this.
+
+**From version 0.9.0:**
+
+- If `.ai-factory/DESCRIPTION.md` or `.ai-factory/ARCHITECTURE.md` does not exist, start `/aif` one time.
+- Run `node .ai-factory/extensions/aif-workflow/scripts/rules.mjs --check`. It now examines the size of each file that the agents
+  read, and reports old files that are too large. [Customization](customization.md#size-limits) describes what to do.
+- If you have the folder `.ai-factory/architecture/`, the rule script now lists its files. Each one needs a header with `when`.
+- The update adds `/.ai-factory/notes/` to the block in `.gitignore`. If this folder exists and is in Git, move its files first.
+- The extension now adds rules to 11 upstream skills, and not to two. Your rules in `skill-context/<skill>/` are still stronger.
 
 **From version 0.8.0:** the update installs all upstream skills, and not only the ones that you selected. It replaces your
 changes in the files of the upstream skills. Before the update, move these changes to
@@ -181,8 +214,8 @@ and then `ai-factory flow init`.
 ai-factory extension remove aif-workflow
 ```
 
-This deletes the extension, its skills `aif-flow`, `lplan` and `grilling`, and its text in `aif-review` and `aif-explore`. Delete these parts yourself, if you do not need
-them: the block in `AGENTS.md`, `.gitignore` and `lefthook.yml`, the folder `.ai-factory/tools/`, the MCP servers, the hook in `.claude/settings.json`,
+This deletes the extension, its skills `aif-flow`, `lplan` and `grilling`, and its text in the upstream skills. Delete these
+parts yourself, if you do not need them: the block in `AGENTS.md`, `.gitignore` and `lefthook.yml`, the folder `.ai-factory/tools/`, the MCP servers, the hook in `.claude/settings.json`,
 `flow.yaml`, `flow-files.json`, `flow-state.json`, and in
 `skill-context/` the files `global-skill-context.md` and `build-skill-context.md`.
 

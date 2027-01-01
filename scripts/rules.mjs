@@ -14,7 +14,7 @@ Without a path, the script uses the files that the current branch changes.
 
   --base <branch>  compare with this branch, and not with the one in flow.yaml
   --map            show all rules and skills
-  --check          examine the size, the header and the links of all rules
+  --check          examine the size, the header and the links of all rules, and the size of the other files for agents
   --lessons        show the lessons without a decision, and the general ones
   --help           show this text`;
 
@@ -63,7 +63,7 @@ function showSelection(project, config, { paths, base: wantedBase }) {
   lines.push('');
 
   if (topics.length > 0) {
-    lines.push('Rules. Read each one, unless its condition does not fit your change. A later rule is stronger:', ...topics.map(topic => formatTopic(topic)));
+    lines.push('Architecture and rules. Read each file completely, unless its condition does not fit your change. A later rule is stronger:', ...topics.map(topic => formatTopic(topic)));
   } else {
     lines.push('Rules: none');
   }

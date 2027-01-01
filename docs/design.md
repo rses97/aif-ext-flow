@@ -31,6 +31,14 @@ mobile app and infrastructure code. All other content belongs to the project.
 - A file of the project is stronger than a file of the extension. Upstream already reads the layers in this
   order: skill, then build, then global.
 - `aif-review` does not read the build layer, so the extension adds a pointer with an upstream injection.
+- The extension changes 11 upstream skills with such an injection. `skill-context/<skill>/` is not possible for this, because it
+  belongs to the project. Each injection says that a rule of the project is stronger. A rule that more than one skill needs
+  is in the global file or the build file, and not in an injection.
+- `/aif` is a necessary step of the setup, because the other skills read its files. The wizard cannot do it, because it needs an
+  agent. `flow init` and `flow.mjs next` show a note when the files are not there. They do not refuse the work, because a
+  project can describe itself in a different way.
+- `.agents/skills/` is the one place for the skills of a project. Links give them to the agents that do not read this folder.
+  Copies would become different from each other.
 - If a user changed a file that the extension owns, the update shows the difference and asks. If the user keeps the
   file, it belongs to the project from then on. `.ai-factory/flow-files.json` records a hash of each part for this.
 - The branch `dist` contains `files.json`, the list of its files. `flow update` deletes each other file in the folder of
@@ -104,6 +112,8 @@ areas:
 skills: [] # { name, when, paths }
 rules:
   max_lines: 200
+  max_characters: 15000
+  max_agents_file_characters: 6000
 mcp:
   sets: [] # docs, browser, browser-diagnostics
   servers: {}
@@ -314,7 +324,9 @@ describe an HTTP server.
 
 Claude Code has full support. opencode, Codex and Cursor get the same flow through `AGENTS.md` and skills, but
 hooks and subagents are not guaranteed. [how-it-works.md](how-it-works.md#other-agents) shows what was tested. In Claude Code, a hook for the event `SessionStart` shows the open work after a
-context summary. `PreCompact` is not necessary, because the state is always in the file. `CLAUDE.md` contains `@AGENTS.md`. No model name is fixed.
+context summary. `PreCompact` is not necessary, because the state is always in the file. Facts that only the
+conversation has go to `.ai-factory/notes/<branch>.md`. The agent writes them at once, so no event is necessary, and this
+also works in the other agents. `CLAUDE.md` contains `@AGENTS.md`. No model name is fixed.
 
 ## 13. Rules and lessons
 
@@ -323,6 +335,13 @@ context summary. `PreCompact` is not necessary, because the state is always in t
 - `scripts/rules.mjs` finds the topics, the skills and the checks for the changed files, and checks sizes and links. It
   is a script and not an `ai-factory` command, thus CI and other developers need only Node and Git.
 - A rule without `paths` is always listed. The agent sees the condition and decides if it reads the file.
+- `ARCHITECTURE.md` and the topics in the folder `architecture/` next to it have the same form, and the script lists them
+  before the rules. The list of the topics comes only from the headers. A written index would be a second copy, and each
+  merge could make it incorrect.
+- Each file that an agent reads has a limit in characters. A limit in lines alone is not sufficient, because then the lines
+  become longer. ai-factory has no limits, and its skills load complete files.
+- `guides/size-limits.md` says what to do with a file that is too large: first remove, then divide by topic, and never
+  increase the limit. A script cannot divide a text correctly, so it only finds the problem.
 - A skill has the same two conditions as a rule, in `skills` of `flow.yaml`. Its own description says what it can do, and not
   when a project needs it. The list is in `flow.yaml` and not in the skill, because the skill can come from a different author.
 - A subagent possibly has no tool that starts a skill, so the rule for all skills tells it to read the complete file.

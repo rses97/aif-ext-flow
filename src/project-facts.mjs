@@ -1,5 +1,8 @@
 // Reads facts about the project that give better first answers than fixed values.
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { readGit } from './git.mjs';
+import { readUpstreamPaths } from './upstream-paths.mjs';
 
 const readGitValue = (project, args) => readGit(project, args)?.trim() ?? '';
 
@@ -35,4 +38,17 @@ export function findProductionBranch(project) {
   const remote = readGitValue(project, ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD']).replace(/^origin\//, '');
 
   return remote || readGitValue(project, ['symbolic-ref', '--short', 'HEAD']) || null;
+}
+
+/**
+ * @param {string} project - The root folder of the project.
+ * @returns {string | null} The advice to the user when the skill "aif" did not describe the project yet.
+ */
+export function findMissingContext(project) {
+  const { description, architecture } = readUpstreamPaths(project);
+  const missing = [description, architecture].filter(file => !existsSync(path.join(project, file)));
+
+  return missing.length > 0
+    ? `The agents do not know this project yet, because ${missing.join(' and ')} ${missing.length > 1 ? 'do' : 'does'} not exist. Start the skill "aif" in your agent one time, for example "/aif" in Claude Code.`
+    : null;
 }
